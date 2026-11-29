@@ -1,0 +1,564 @@
+import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import { X, Calendar, User, Phone, Tag, DollarSign, Clock, CheckCircle2 } from 'lucide-react';
+import { formatCurrency } from '../../utils/formatCurrency';
+
+export const ApartadoModal = ({
+  isOpen,
+  onClose,
+  onSave,
+  apartado = null,
+  clients = [],
+  employees = [],
+}) => {
+  const activeEmployees = (employees || []).filter(
+    (e) => e && e.estado !== false && e.activo !== false && e.estado !== 'Inactivo'
+  );
+  const [formData, setFormData] = useState({
+    idOriginal: '',
+    idCliente: '',
+    nombreCliente: '',
+    telefonoCliente: '',
+    descripcionProducto: '',
+    marca: '',
+    precioVenta: '',
+    saldoAnterior: '',
+    abono: '',
+    saldoActual: 0,
+    cobroPorDesistir: '5.00',
+    fechaApartado: '',
+    fechaVencimientoReserva: '',
+    idEmpleado: '',
+    nombreEmpleado: '',
+    notas: '',
+  });
+
+  const [clientSearch, setClientSearch] = useState('');
+  const [showClientSuggestions, setShowClientSuggestions] = useState(false);
+  const [errors, setErrors] = useState({});
+
+  useEffect(() => {
+    if (apartado) {
+      setFormData({
+        idApartado: apartado.idApartado,
+        idOriginal: apartado.idOriginal || '',
+        numeroRecibo: apartado.numeroRecibo || '',
+        idCliente: apartado.idCliente || '',
+        nombreCliente: apartado.nombreCliente || '',
+        telefonoCliente: apartado.telefonoCliente || '',
+        descripcionProducto: apartado.descripcionProducto || '',
+        marca: apartado.marca || '',
+        precioVenta: apartado.precioVenta || '',
+        saldoAnterior: apartado.saldoAnterior !== undefined ? apartado.saldoAnterior : (apartado.precioVenta || ''),
+        abono: apartado.abono || '',
+        saldoActual: apartado.saldoActual || 0,
+        cobroPorDesistir: apartado.cobroPorDesistir !== undefined ? apartado.cobroPorDesistir : '5.00',
+        fechaApartado: apartado.fechaApartado || '',
+        fechaVencimientoReserva: apartado.fechaVencimientoReserva || '',
+        idEmpleado: apartado.idEmpleado || '',
+        nombreEmpleado: apartado.nombreEmpleado || '',
+        notas: apartado.notas || '',
+        estado: apartado.estado || 'Activo',
+        activo: apartado.activo !== undefined ? apartado.activo : (apartado.estado !== 'Cancelado'),
+      });
+      setClientSearch(apartado.nombreCliente || '');
+    } else {
+      const today = new Date();
+      const todayStr = today.toISOString().slice(0, 10);
+      const expiry = new Date();
+      expiry.setDate(expiry.getDate() + 30);
+      const expiryStr = expiry.toISOString().slice(0, 10);
+
+      const defaultEmp = activeEmployees.length > 0 ? activeEmployees[0] : (employees[0] || null);
+
+      setFormData({
+        idOriginal: '',
+        idCliente: '',
+        nombreCliente: '',
+        telefonoCliente: '',
+        descripcionProducto: '',
+        marca: '',
+        precioVenta: '',
+        saldoAnterior: '',
+        abono: '',
+        saldoActual: 0,
+        cobroPorDesistir: '5.00',
+        fechaApartado: todayStr,
+        fechaVencimientoReserva: expiryStr,
+        idEmpleado: defaultEmp ? defaultEmp.idEmpleado : 1,
+        nombreEmpleado: defaultEmp ? defaultEmp.nombreEmpleado : 'Administrador',
+        notas: '',
+        estado: 'Activo',
+        activo: true,
+      });
+      setClientSearch('');
+    }
+    setErrors({});
+  }, [apartado, isOpen, employees]);
+
+  if (!isOpen) return null;
+
+  // Auto calculate saldoActual
+  const handleFinancialChange = (field, value) => {
+    setFormData((prev) => {
+      const updated = { ...prev, [field]: value };
+      const precio = parseFloat(field === 'precioVenta' ? value : updated.precioVenta) || 0;
+      const abono = parseFloat(field === 'abono' ? value : updated.abono) || 0;
+      const saldoAnt = updated.saldoAnterior !== '' ? (parseFloat(field === 'saldoAnterior' ? value : updated.saldoAnterior) || precio) : precio;
+
+      updated.saldoActual = Math.max(0, saldoAnt - abono);
+      if (field === 'precioVenta' && (!prev.saldoAnterior || prev.saldoAnterior === prev.precioVenta)) {
+        updated.saldoAnterior = value;
+      }
+      return updated;
+    });
+  };
+
+  const handleSelectClient = (c) => {
+    setFormData((prev) => ({
+      ...prev,
+      idCliente: c.idCliente,
+      nombreCliente: c.nombreCliente,
+      telefonoCliente: c.telefonoCliente || c.telefono || prev.telefonoCliente,
+    }));
+    setClientSearch(c.nombreCliente);
+    setShowClientSuggestions(false);
+  };
+
+  const filteredClients = clients.filter((c) =>
+    (c.nombreCliente && c.nombreCliente.toLowerCase().includes(clientSearch.toLowerCase())) ||
+    (c.duiCliente && c.duiCliente.includes(clientSearch)) ||
+    (c.telefonoCliente && c.telefonoCliente.includes(clientSearch))
+  ).slice(0, 5);
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    const newErrors = {};
+
+    if (!formData.nombreCliente.trim()) {
+      newErrors.nombreCliente = 'El nombre del cliente es requerido';
+    }
+    if (!formData.descripcionProducto.trim()) {
+      newErrors.descripcionProducto = 'La descripción de la prenda es requerida';
+    }
+    const precio = parseFloat(formData.precioVenta);
+    if (isNaN(precio) || precio <= 0) {
+      newErrors.precioVenta = 'Ingrese un precio de venta válido mayor a 0';
+    }
+    const abonoStr = String(formData.abono ?? '').trim();
+    let parsedAbono = null;
+    if (abonoStr !== '') {
+      parsedAbono = parseFloat(abonoStr);
+      if (isNaN(parsedAbono) || parsedAbono < 0) {
+        newErrors.abono = 'El abono debe ser mayor o igual a 0';
+      } else if (parsedAbono > precio) {
+        newErrors.abono = 'El abono no puede ser superior al precio de venta';
+      }
+    }
+
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
+      return;
+    }
+
+    onSave({
+      ...formData,
+      precioVenta: parseFloat(formData.precioVenta) || 0,
+      saldoAnterior: parseFloat(formData.saldoAnterior || formData.precioVenta) || 0,
+      abono: parsedAbono,
+      saldoActual: parseFloat(formData.saldoActual) || 0,
+      cobroPorDesistir: parseFloat(formData.cobroPorDesistir) || 0,
+    });
+  };
+
+  return (
+    <AnimatePresence>
+      <div className="fixed inset-0 z-[999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95, y: 15 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 0.95, y: 15 }}
+          transition={{ duration: 0.2 }}
+          className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden flex flex-col max-h-[92vh]"
+        >
+          {/* Header */}
+          <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <div className="p-2 bg-[#ecfdf5] text-[#059669] rounded-xl border border-[#a7f3d0]">
+                <Tag size={18} />
+              </div>
+              <div>
+                <h3 className="text-base font-extrabold text-[#0f172a]">
+                  {apartado ? 'Editar Prenda' : 'Nueva Prenda (Reserva / Apartado)'}
+                </h3>
+                <p className="text-xs text-[#64748b]">
+                  Complete los datos de la prenda y se generará su recibo correspondiente
+                </p>
+              </div>
+            </div>
+
+            <button
+              onClick={onClose}
+              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition"
+            >
+              <X size={18} />
+            </button>
+          </div>
+
+          {/* Form Content */}
+          <form onSubmit={handleSubmit} className="p-6 overflow-y-auto space-y-4 flex-1">
+            {/* Cliente */}
+            <div className="bg-slate-50/70 p-4 rounded-xl border border-slate-200 space-y-3">
+              <span className="text-xs font-bold text-[#059669] uppercase tracking-wider flex items-center gap-1.5">
+                <User size={14} /> Datos del Cliente
+              </span>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 relative">
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Nombre del Cliente *
+                  </label>
+                  <div className="relative">
+                    <input
+                      type="text"
+                      value={clientSearch}
+                      onChange={(e) => {
+                        setClientSearch(e.target.value);
+                        setFormData((prev) => ({ ...prev, nombreCliente: e.target.value }));
+                        setShowClientSuggestions(true);
+                      }}
+                      onFocus={() => setShowClientSuggestions(true)}
+                      placeholder="Escriba o busque cliente..."
+                      className={`w-full px-3 py-2 text-sm rounded-lg border ${
+                        errors.nombreCliente ? 'border-red-500' : 'border-slate-300'
+                      } bg-white text-slate-900 outline-none focus:border-[#059669] focus:ring-1 focus:ring-[#059669]`}
+                    />
+                    {showClientSuggestions && filteredClients.length > 0 && (
+                      <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-lg shadow-lg z-50 max-h-48 overflow-y-auto">
+                        {filteredClients.map((c) => (
+                          <div
+                            key={c.idCliente}
+                            onClick={() => handleSelectClient(c)}
+                            className="px-3 py-2 hover:bg-emerald-50 cursor-pointer text-xs text-slate-700 flex justify-between items-center"
+                          >
+                            <span className="font-semibold text-slate-900">{c.nombreCliente}</span>
+                            <span className="text-slate-400 font-mono">{c.telefonoCliente || c.duiCliente || ''}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  {errors.nombreCliente && (
+                    <p className="text-xs text-red-500 mt-1">{errors.nombreCliente}</p>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Teléfono de Contacto
+                  </label>
+                  <div className="relative">
+                    <Phone size={14} className="text-slate-400 absolute left-3 top-2.5" />
+                    <input
+                      type="text"
+                      value={formData.telefonoCliente}
+                      onChange={(e) => setFormData({ ...formData, telefonoCliente: e.target.value })}
+                      placeholder="Ej: 7890-1234"
+                      className="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-slate-300 bg-white text-slate-900 outline-none focus:border-[#059669] focus:ring-1 focus:ring-[#059669]"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Producto / Prenda */}
+            <div className="bg-slate-50/70 p-4 rounded-xl border border-slate-200 space-y-3">
+              <span className="text-xs font-bold text-[#059669] uppercase tracking-wider flex items-center gap-1.5">
+                <Tag size={14} /> Datos de la Prenda
+              </span>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div className="md:col-span-2">
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Descripción de la Prenda / Producto *
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.descripcionProducto}
+                    onChange={(e) => setFormData({ ...formData, descripcionProducto: e.target.value })}
+                    placeholder="Ej: 1 Torre de Sonido marca LG, color negro"
+                    className={`w-full px-3 py-2 text-sm rounded-lg border ${
+                      errors.descripcionProducto ? 'border-red-500' : 'border-slate-300'
+                    } bg-white text-slate-900 outline-none focus:border-[#059669] focus:ring-1 focus:ring-[#059669]`}
+                  />
+                  {errors.descripcionProducto && (
+                    <p className="text-xs text-red-500 mt-1">{errors.descripcionProducto}</p>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Marca / Modelo
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.marca}
+                    onChange={(e) => setFormData({ ...formData, marca: e.target.value })}
+                    placeholder="Ej: LG, Sony..."
+                    className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white text-slate-900 outline-none focus:border-[#059669] focus:ring-1 focus:ring-[#059669]"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Valores Financieros */}
+            <div className="bg-slate-50/80 p-4 rounded-xl border border-slate-200 space-y-3.5">
+              <div className="flex items-center justify-between pb-1.5 border-b border-slate-200/80">
+                <span className="text-xs font-bold text-[#059669] uppercase tracking-wider flex items-center gap-1.5">
+                  <DollarSign size={15} /> Valores Financieros y Anticipo
+                </span>
+                <span className="text-[0.7rem] text-slate-400 font-medium">
+                  Cálculo automático de saldos
+                </span>
+              </div>
+
+              {/* Fila 1: Montos y Saldo Resultante */}
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 items-start">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Precio de Venta *
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xs select-none">$</span>
+                    <input
+                      type="number"
+                      step="0.01"
+                      value={formData.precioVenta}
+                      onChange={(e) => handleFinancialChange('precioVenta', e.target.value)}
+                      placeholder="0.00"
+                      className={`w-full pl-7 pr-3 py-2 text-sm font-semibold rounded-lg border ${
+                        errors.precioVenta ? 'border-red-500' : 'border-slate-300'
+                      } bg-white text-slate-900 outline-none focus:border-[#059669] focus:ring-1 focus:ring-[#059669] [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none`}
+                    />
+                  </div>
+                  {errors.precioVenta && (
+                    <p className="text-xs text-red-500 mt-1">{errors.precioVenta}</p>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Saldo Anterior
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xs select-none">$</span>
+                    <input
+                      type="number"
+                      step="0.01"
+                      value={formData.saldoAnterior}
+                      onChange={(e) => handleFinancialChange('saldoAnterior', e.target.value)}
+                      placeholder="0.00"
+                      className="w-full pl-7 pr-3 py-2 text-sm rounded-lg border border-slate-300 bg-white text-slate-900 outline-none focus:border-[#059669] focus:ring-1 focus:ring-[#059669] [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Abono / Anticipo ($)
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-emerald-600 font-bold text-xs select-none">$</span>
+                    <input
+                      type="number"
+                      step="0.01"
+                      value={formData.abono}
+                      onChange={(e) => handleFinancialChange('abono', e.target.value)}
+                      placeholder="0.00"
+                      className={`w-full pl-7 pr-3 py-2 text-sm font-bold text-[#059669] rounded-lg border ${
+                        errors.abono ? 'border-red-500' : 'border-slate-300'
+                      } bg-white outline-none focus:border-[#059669] focus:ring-1 focus:ring-[#059669] [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none`}
+                    />
+                  </div>
+                  {errors.abono && (
+                    <p className="text-xs text-red-500 mt-1">{errors.abono}</p>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Saldo Pendiente
+                  </label>
+                  <div className="h-[38px] px-3.5 rounded-lg border border-rose-200 bg-rose-50/70 flex items-center justify-center shadow-2xs">
+                    <span className="text-sm font-black text-rose-700 tracking-tight">
+                      {formatCurrency(formData.saldoActual)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Fila 2: Reserva Original, Cobro Desistir y Empleado */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1 border-t border-slate-200/60">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1 whitespace-nowrap">
+                    Reserva Original # <span className="font-normal text-slate-400">(Opcional)</span>
+                  </label>
+                  <input
+                    type="number"
+                    value={formData.idOriginal}
+                    onChange={(e) => setFormData({ ...formData, idOriginal: e.target.value })}
+                    placeholder="Ej: 101"
+                    className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white text-slate-900 outline-none focus:border-[#059669] focus:ring-1 focus:ring-[#059669] [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                  />
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    Dejar vacío si es una reserva inicial
+                  </p>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1 whitespace-nowrap">
+                    Cobro por Desistir
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xs select-none">$</span>
+                    <input
+                      type="number"
+                      step="0.01"
+                      value={formData.cobroPorDesistir}
+                      onChange={(e) => setFormData({ ...formData, cobroPorDesistir: e.target.value })}
+                      placeholder="5.00"
+                      className="w-full pl-7 pr-3 py-2 text-sm rounded-lg border border-slate-300 bg-white text-slate-900 outline-none focus:border-[#059669] focus:ring-1 focus:ring-[#059669] [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    />
+                  </div>
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    Penalización si el cliente desiste (en recibo)
+                  </p>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1 whitespace-nowrap">
+                    Empleado Responsable
+                  </label>
+                  <select
+                    value={formData.idEmpleado}
+                    onChange={(e) => {
+                      const empId = e.target.value;
+                      const emp = activeEmployees.find((x) => String(x.idEmpleado) === String(empId)) || employees.find((x) => String(x.idEmpleado) === String(empId));
+                      setFormData({
+                        ...formData,
+                        idEmpleado: empId,
+                        nombreEmpleado: emp ? emp.nombreEmpleado : formData.nombreEmpleado,
+                      });
+                    }}
+                    className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white text-slate-900 outline-none focus:border-[#059669] focus:ring-1 focus:ring-[#059669]"
+                  >
+                    {activeEmployees.map((emp) => (
+                      <option key={emp.idEmpleado} value={emp.idEmpleado}>
+                        {emp.nombreEmpleado}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    Personal que atiende el registro
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Fechas */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">
+                  Fecha del Apartado *
+                </label>
+                <div className="relative">
+                  <Calendar size={14} className="text-slate-400 absolute left-3 top-2.5" />
+                  <input
+                    type="date"
+                    value={formData.fechaApartado}
+                    onChange={(e) => setFormData({ ...formData, fechaApartado: e.target.value })}
+                    className="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-slate-300 bg-white text-slate-900 outline-none focus:border-[#059669] focus:ring-1 focus:ring-[#059669]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">
+                  Fecha de Vencimiento de la Reserva *
+                </label>
+                <div className="relative">
+                  <Clock size={14} className="text-slate-400 absolute left-3 top-2.5" />
+                  <input
+                    type="date"
+                    value={formData.fechaVencimientoReserva}
+                    onChange={(e) => setFormData({ ...formData, fechaVencimientoReserva: e.target.value })}
+                    className="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-slate-300 bg-white text-slate-900 outline-none focus:border-[#059669] focus:ring-1 focus:ring-[#059669]"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Estado de la Reserva (al editar) */}
+            {apartado && (
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">
+                  Estado de la Reserva
+                </label>
+                <select
+                  value={formData.estado || 'Activo'}
+                  onChange={(e) => {
+                    const newEstado = e.target.value;
+                    setFormData((prev) => ({
+                      ...prev,
+                      estado: newEstado,
+                      activo: newEstado !== 'Cancelado',
+                    }));
+                  }}
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white text-slate-900 outline-none focus:border-[#059669] focus:ring-1 focus:ring-[#059669]"
+                >
+                  <option value="Activo">Activo</option>
+                  <option value="Cancelado">Cancelado</option>
+                  <option value="Pagado">Pagado</option>
+                  <option value="Vencido">Vencido</option>
+                  <option value="Desistido">Desistido</option>
+                </select>
+              </div>
+            )}
+
+            {/* Notas opcionales */}
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                Notas / Observaciones
+              </label>
+              <textarea
+                value={formData.notas}
+                onChange={(e) => setFormData({ ...formData, notas: e.target.value })}
+                rows="2"
+                placeholder="Detalles sobre el estado físico de la prenda o condiciones de entrega..."
+                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white text-slate-900 outline-none focus:border-[#059669] focus:ring-1 focus:ring-[#059669]"
+              />
+            </div>
+
+            {/* Buttons */}
+            <div className="pt-2 flex items-center justify-end gap-3 border-t border-slate-200">
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-5 py-2 text-xs font-semibold rounded-full border border-slate-300 text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                className="inline-flex items-center gap-1.5 px-6 py-2 text-xs font-bold rounded-full bg-(--accent) text-white shadow-md hover:bg-(--accent-hover) transition-all cursor-pointer"
+              >
+                <CheckCircle2 size={14} />
+                {apartado ? 'Guardar Cambios' : 'Registrar Prenda'}
+              </button>
+            </div>
+          </form>
+        </motion.div>
+      </div>
+    </AnimatePresence>
+  );
+};

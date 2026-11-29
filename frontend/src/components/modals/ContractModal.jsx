@@ -1,0 +1,1513 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { Modal } from '../ui/Modal';
+import { DatePicker } from '../ui/DatePicker';
+import { contractService, calculateContractFields } from '../../services/contractService';
+import { clientService } from '../../services/clientService';
+import { User, FileText, Printer, Copy, RotateCw, RefreshCw, Check, XCircle, UserPlus, Pencil, Loader2, ShieldAlert, ArrowDownUp, Zap } from 'lucide-react';
+import { formatCurrency } from '../../utils/formatCurrency';
+import { ClientModal } from './ClientModal';
+import { authService } from '../../services/authService';
+
+const calcVencimiento = (fechaExp, plazo = 30) => {
+  if (!fechaExp) return '';
+  try {
+    const d = new Date(fechaExp.replace(' ', 'T'));
+    if (isNaN(d.getTime())) return '';
+    d.setDate(d.getDate() + (parseInt(plazo, 10) || 30));
+    return d.toISOString().slice(0, 10);
+  } catch (_) {
+    return '';
+  }
+};
+
+const parseAmount = (val) => {
+  if (val == null || val === '') return 0;
+  const normalized = String(val).replace(',', '.');
+  const num = parseFloat(normalized);
+  return isNaN(num) ? 0 : num;
+};
+
+export const ContractModal = ({
+  isOpen,
+  onClose,
+  contract = null,
+  preselectedClientId = null,
+  clients = [],
+  employees = [],
+  defaultInterest = 9.4,
+  onSave,
+  onOpenClientDetails,
+  onOpenDocument,
+  onOpenStatusModal,
+  onDuplicate,
+  onClientCreated,
+  onRenew,
+  simplified = false
+}) => {
+  const [isDuplicateMode, setIsDuplicateMode] = useState(false);
+  const [isRenewMode, setIsRenewMode] = useState(false);
+  const [renewingContractId, setRenewingContractId] = useState(null);
+  const [clientContracts, setClientContracts] = useState([]);
+  const [isApplyingTransaction, setIsApplyingTransaction] = useState(false);
+  const [transactionConfirmOpen, setTransactionConfirmOpen] = useState(false);
+  const [userEditedCalcFields, setUserEditedCalcFields] = useState(new Set());
+
+  const isViewing = !isDuplicateMode && !isRenewMode && !!contract?.idContrato;
+  const isSimplified = Boolean(simplified && !isViewing && !isDuplicateMode && !isRenewMode);
+  const prevOpenRef = useRef(false);
+  const prevContractRef = useRef(null);
+
+  const [clientSearch, setClientSearch] = useState('');
+  const [isClientDropdownOpen, setIsClientDropdownOpen] = useState(false);
+  const [isNewClientModalOpen, setIsNewClientModalOpen] = useState(false);
+  const [downloadingDoc, setDownloadingDoc] = useState(null);
+  const [isCancelConfirmOpen, setIsCancelConfirmOpen] = useState(false);
+  const [isCancelling, setIsCancelling] = useState(false);
+  const clientDropdownRef = useRef(null);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (clientDropdownRef.current && !clientDropdownRef.current.contains(event.target)) {
+        setIsClientDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const currentUser = authService.getCurrentUser();
+
+  const activeEmployees = (employees || []).filter(
+    (e) => e && e.estado !== false && e.activo !== false && e.estado !== 'Inactivo'
+  );
+  const savedLastEmpId = localStorage.getItem('lastEmployee');
+  const savedEmp = savedLastEmpId ? activeEmployees.find(e => String(e.idEmpleado) === String(savedLastEmpId)) : null;
+  const defaultInitialEmp = savedEmp || ((currentUser && currentUser.estado !== false && currentUser.activo !== false && currentUser.estado !== 'Inactivo')
+    ? currentUser
+    : (activeEmployees[0] || null));
+
+  const [formData, setFormData] = useState({
+    idContrato: '',
+    estado: 'Activo',
+    idEmpleado: defaultInitialEmp?.idEmpleado || '',
+    nombreEmpleado: defaultInitialEmp?.nombreEmpleado || '',
+    idCliente: preselectedClientId || '',
+    idOriginal: '',
+    plazo: 30,
+    interes: defaultInterest,
+    fechaExpedicion: new Date().toISOString().slice(0, 10),
+    fechaVencimiento: '',
+    fechaTramite: new Date().toISOString().slice(0, 10),
+    fechaEstimada: new Date().toISOString().slice(0, 10),
+    fechaMora: '',
+    fechaVenta: '',
+    factura: '',
+    cantidadPrestada: '',
+    renovar: '',
+    iva: '',
+    cantidadPagar: '',
+    prenda: '',
+    motivo: '',
+    comentarios: '',
+    notas: '',
+    tipoTransaccion: '',
+    montoTransaccion: '',
+    idEmpleadoTransaccion: currentUser?.idEmpleado || employees[0]?.idEmpleado || '',
+    nombreEmpleadoTransaccion: currentUser?.nombreEmpleado || employees[0]?.nombreEmpleado || ''
+  });
+
+  const [calculated, setCalculated] = useState({
+    cantidadRenovar: '0.00',
+    iva: '0.00',
+    suma: '0.00',
+    cantidadPagar: '0.00'
+  });
+
+  // Load contracts of the currently selected client
+  useEffect(() => {
+    if (formData.idCliente) {
+      contractService.getByCliente(formData.idCliente).then((list) => {
+        const filtered = (list || []).filter((c) => String(c.idContrato) !== String(formData.idContrato));
+        setClientContracts(filtered);
+      }).catch(() => setClientContracts([]));
+    } else {
+      setClientContracts([]);
+    }
+  }, [formData.idCliente, formData.idContrato]);
+
+  // Initialize form only when modal opens or contract changes
+  useEffect(() => {
+    const justOpened = isOpen && !prevOpenRef.current;
+    const contractChanged = isOpen && contract !== prevContractRef.current;
+    prevOpenRef.current = isOpen;
+    prevContractRef.current = contract;
+    if (!isOpen) return;
+    if (!justOpened && !contractChanged) return;
+
+    if (contract) {
+      const mode = contract._mode;
+      const isDup = mode === 'duplicate';
+      const isRen = mode === 'renew';
+
+      setIsDuplicateMode(isDup);
+      setIsRenewMode(isRen);
+      setRenewingContractId(isRen ? (contract._originalToRenew || contract.idContrato) : null);
+
+      const contractId = (isDup || isRen) ? '' : contract.idContrato;
+      const rootOriginal = contract.idOriginal || contract.idContrato || '';
+      const originalId = (isDup || isRen) ? rootOriginal : (contract.idOriginal || '');
+      const notasVal = isDup
+        ? (contract.notas ? `${contract.notas} (Duplicado de #${contract.idContrato})` : `Duplicado del contrato #${contract.idContrato}`)
+        : isRen
+          ? `Renovación del contrato #${contract.idContrato}`
+          : (contract.notas || '');
+
+      const defaultActiveEmp = (currentUser && currentUser.estado !== false && currentUser.activo !== false && currentUser.estado !== 'Inactivo')
+        ? currentUser
+        : (activeEmployees[0] || null);
+
+      const transEmpId = contract.idEmpleadoTransaccion || contract.idEmpleadoSobreprestamo || contract.idEmpleadoAbono || defaultActiveEmp?.idEmpleado || '';
+      const transEmpName = contract.nombreEmpleadoTransaccion || contract.nombreEmpleadoSobreprestamo || contract.nombreEmpleadoAbono || defaultActiveEmp?.nombreEmpleado || '';
+
+      const expDate = (isDup || isRen)
+        ? new Date().toISOString().slice(0, 10)
+        : (contract.fechaExpedicion ? String(contract.fechaExpedicion).split(' ')[0] : new Date().toISOString().slice(0, 10));
+
+      const vencDate = (isDup || isRen)
+        ? calcVencimiento(expDate, contract.plazo || 30)
+        : (contract.fechaVencimiento ? String(contract.fechaVencimiento).split(' ')[0] : calcVencimiento(expDate, contract.plazo || 30));
+
+      const hoy = new Date().toISOString().slice(0, 10);
+      const isClosed = !isDup && !isRen && (contract.estado === 'Renovado' || contract.estado === 'Cancelado');
+      const tramiteDate = contract.fechaEstimada
+        ? String(contract.fechaEstimada).split(' ')[0]
+        : (contract.fechaTramite
+            ? String(contract.fechaTramite).split(' ')[0]
+            : (contract.fechaRenovado ? String(contract.fechaRenovado).split(' ')[0] : hoy));
+      const renovDate = contract.fechaRenovado ? String(contract.fechaRenovado).split(' ')[0] : '';
+      const ventaDate = contract.fechaVenta
+        ? String(contract.fechaVenta).split(' ')[0]
+        : (isClosed && (contract.fechaTramite || contract.fechaEstimada)
+            ? String(contract.fechaTramite || contract.fechaEstimada).split(' ')[0]
+            : '');
+      const aPagarRenVal = contract.aPagarRenovar != null && contract.aPagarRenovar !== ''
+        ? contract.aPagarRenovar
+        : '';
+      const renovarVal = contract.renovar != null && contract.renovar !== ''
+        ? String(contract.renovar)
+        : '';
+      const ivaVal = contract.iva != null && contract.iva !== ''
+        ? contract.iva
+        : '';
+
+      setFormData({
+        idContrato: contractId,
+        estado: (isDup || isRen) ? 'Activo' : (contract.estado || 'Activo'),
+        idEmpleado: contract.idEmpleado || defaultActiveEmp?.idEmpleado || '',
+        nombreEmpleado: contract.nombreEmpleado || '',
+        idCliente: contract.idCliente || '',
+        idOriginal: originalId,
+        plazo: contract.plazo || 30,
+        interes: contract.interes != null ? contract.interes : (defaultInterest != null ? defaultInterest : 9.4),
+        fechaExpedicion: expDate,
+        fechaVencimiento: vencDate,
+        fechaTramite: tramiteDate,
+        fechaEstimada: tramiteDate,
+        fechaRenovado: renovDate,
+        fechaMora: contract.fechaMora ? String(contract.fechaMora).split(' ')[0] : '',
+        fechaVenta: ventaDate,
+        factura: contract.factura || '',
+        cantidadPrestada: contract.cantidadPrestada || '',
+        aPagarRenovar: isClosed ? '' : aPagarRenVal,
+        renovar: isClosed ? '' : renovarVal,
+        iva: isClosed ? '' : ivaVal,
+        cantidadPagar: contract.cantidadPagar != null ? contract.cantidadPagar : '',
+        prenda: contract.prenda || '',
+        motivo: contract.motivo || '',
+        comentarios: contract.comentarios || '',
+        notas: notasVal,
+        tipoTransaccion: contract.abono > 0 ? 'Abono' : contract.sobreprestamo > 0 ? 'Sobreprestamo' : 'Abono',
+        montoTransaccion: '',
+        idEmpleadoTransaccion: transEmpId,
+        nombreEmpleadoTransaccion: transEmpName
+      });
+      setUserEditedCalcFields(new Set());
+    } else {
+      setIsDuplicateMode(false);
+      setIsRenewMode(false);
+      setRenewingContractId(null);
+      const savedLastEmpId = localStorage.getItem('lastEmployee');
+      const savedEmp = savedLastEmpId ? activeEmployees.find(e => String(e.idEmpleado) === String(savedLastEmpId)) : null;
+      const defaultActiveEmp = savedEmp || ((currentUser && currentUser.estado !== false && currentUser.activo !== false && currentUser.estado !== 'Inactivo')
+        ? currentUser
+        : (activeEmployees[0] || null));
+      const defaultEmp = defaultActiveEmp?.idEmpleado || '';
+      const defaultEmpName = defaultActiveEmp?.nombreEmpleado || '';
+      const hoy = new Date().toISOString().slice(0, 10);
+      setFormData({
+        idContrato: '',
+        estado: 'Activo',
+        idEmpleado: defaultEmp,
+        nombreEmpleado: defaultEmpName,
+        idCliente: preselectedClientId || '',
+        idOriginal: '',
+        plazo: 30,
+        interes: defaultInterest != null ? defaultInterest : 9.4,
+        fechaExpedicion: hoy,
+        fechaVencimiento: calcVencimiento(hoy, 30),
+        fechaTramite: hoy,
+        fechaEstimada: hoy,
+        fechaRenovado: '',
+        fechaMora: '',
+        fechaVenta: '',
+        factura: '',
+        cantidadPrestada: '',
+        aPagarRenovar: '',
+        renovar: '',
+        iva: '',
+        cantidadPagar: '',
+        prenda: '',
+        motivo: '',
+        comentarios: '',
+        notas: '',
+        tipoTransaccion: '',
+        montoTransaccion: '',
+        idEmpleadoTransaccion: defaultEmp,
+        nombreEmpleadoTransaccion: defaultEmpName
+      });
+      setUserEditedCalcFields(new Set());
+    }
+  }, [isOpen, contract]);
+
+  // Recalculate fields dynamically
+  useEffect(() => {
+    const isClosed = !isDuplicateMode && !isRenewMode && (contract?.estado === 'Renovado' || contract?.estado === 'Cancelado' || formData.estado === 'Renovado' || formData.estado === 'Cancelado');
+    if (isClosed) {
+      setCalculated({
+        cantidadRenovar: '',
+        iva: '',
+        suma: '',
+        cantidadPagar: formData.cantidadPagar || contract?.cantidadPagar || ''
+      });
+      return;
+    }
+
+    if (formData.cantidadPrestada && formData.interes) {
+      // Interés del contrato: capital × tasa. No depende de los días transcurridos.
+      const calc = calculateContractFields(formData.cantidadPrestada, formData.interes);
+      setCalculated(calc);
+      // Sync calc values into formData for fields the user has NOT manually edited
+      setUserEditedCalcFields(prev => {
+        setFormData(prevForm => {
+          const updated = { ...prevForm };
+          if (!prev.has('renovar')) updated.renovar = calc.cantidadRenovar;
+          if (!prev.has('iva')) updated.iva = calc.iva;
+          if (!prev.has('aPagarRenovar')) updated.aPagarRenovar = calc.suma;
+          if (!prev.has('cantidadPagar')) updated.cantidadPagar = calc.cantidadPagar;
+          return updated;
+        });
+        return prev;
+      });
+    } else {
+      setCalculated({
+        cantidadRenovar: '0.00',
+        iva: '0.00',
+        suma: '0.00',
+        cantidadPagar: '0.00'
+      });
+    }
+  }, [
+    formData.cantidadPrestada,
+    formData.interes,
+    formData.estado,
+    contract?.estado,
+    isDuplicateMode,
+    isRenewMode
+  ]);
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+
+    // Track when user manually edits a calculated field
+    if (['renovar', 'iva', 'aPagarRenovar', 'cantidadPagar'].includes(name)) {
+      setUserEditedCalcFields(prev => new Set([...prev, name]));
+    }
+    // Reset manual overrides when the base calculation inputs change
+    if (name === 'cantidadPrestada' || name === 'interes') {
+      setUserEditedCalcFields(new Set());
+    }
+
+    setFormData((prev) => {
+      const updated = { ...prev, [name]: value };
+
+      // Sincronizar fechaVencimiento automáticamente si cambia fechaExpedicion o plazo
+      if (name === 'fechaExpedicion') {
+        updated.fechaVencimiento = calcVencimiento(value, prev.plazo);
+      } else if (name === 'plazo') {
+        updated.fechaVencimiento = calcVencimiento(prev.fechaExpedicion, value);
+      }
+
+      // Sincronizar fechaEstimada y fechaTramite
+      if (name === 'fechaTramite' || name === 'fechaEstimada') {
+        updated.fechaTramite = value;
+        updated.fechaEstimada = value;
+      }
+
+      // Sincronizar cantidadPagar si el usuario escribe en aPagarRenovar
+      if (name === 'aPagarRenovar') {
+        const renNum = parseFloat(value) || 0;
+        const prestamoNum = parseFloat(prev.cantidadPrestada) || 0;
+        updated.cantidadPagar = (prestamoNum + renNum).toFixed(2);
+      }
+
+      // Si escribe en renovar (interés sin IVA), actualizar aPagarRenovar y cantidadPagar
+      if (name === 'renovar') {
+        const renovarNum = parseFloat(value) || 0;
+        const ivaNum = parseFloat(prev.iva) || 0;
+        const newAPagar = (renovarNum + ivaNum).toFixed(2);
+        updated.aPagarRenovar = newAPagar;
+        const prestamoNum = parseFloat(prev.cantidadPrestada) || 0;
+        updated.cantidadPagar = (prestamoNum + renovarNum + ivaNum).toFixed(2);
+        setUserEditedCalcFields(p => new Set([...p, 'aPagarRenovar']));
+      }
+
+      // Si escribe en iva, actualizar aPagarRenovar y cantidadPagar
+      if (name === 'iva') {
+        const ivaNum = parseFloat(value) || 0;
+        const renovarNum = parseFloat(prev.renovar) || 0;
+        const newAPagar = (renovarNum + ivaNum).toFixed(2);
+        updated.aPagarRenovar = newAPagar;
+        const prestamoNum = parseFloat(prev.cantidadPrestada) || 0;
+        updated.cantidadPagar = (prestamoNum + renovarNum + ivaNum).toFixed(2);
+        setUserEditedCalcFields(p => new Set([...p, 'aPagarRenovar']));
+      }
+
+      // Manejar montoTransaccion permitiendo decimales con punto (.) o coma (,)
+      if (name === 'montoTransaccion') {
+        let clean = value.replace(/[^0-9.,]/g, '');
+        const matches = clean.match(/[.,]/g);
+        if (matches && matches.length > 1) {
+          const firstIndex = clean.search(/[.,]/);
+          clean = clean.slice(0, firstIndex + 1) + clean.slice(firstIndex + 1).replace(/[.,]/g, '');
+        }
+        updated.montoTransaccion = clean;
+      }
+
+      return updated;
+    });
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!formData.idCliente) {
+      alert("Por favor seleccione un cliente.");
+      return;
+    }
+
+    const montoNum = parseAmount(formData.montoTransaccion);
+    const empContrato = employees.find(e => String(e.idEmpleado) === String(formData.idEmpleado)) || {};
+    const empTrans = employees.find(e => String(e.idEmpleado) === String(formData.idEmpleadoTransaccion)) || empContrato;
+
+    const isClosedContract = !isDuplicateMode && !isRenewMode && (
+      formData.estado === 'Renovado' || formData.estado === 'Cancelado' ||
+      contract?.estado === 'Renovado' || contract?.estado === 'Cancelado'
+    );
+    const live = (!isClosedContract && formData.cantidadPrestada !== '' && formData.interes !== '')
+      ? calculateContractFields(formData.cantidadPrestada, formData.interes)
+      : null;
+
+    const finalVencimiento = formData.fechaVencimiento || calcVencimiento(formData.fechaExpedicion, formData.plazo);
+    const finalEstimada = formData.fechaEstimada || formData.fechaTramite || null;
+
+    const isNewContract = !contract?.idContrato && !isRenewMode;
+    const effectiveTipoTrans = isNewContract ? '' : (formData.tipoTransaccion || '');
+    const effectiveMonto = isNewContract ? 0 : montoNum;
+
+    const payload = {
+      ...formData,
+      cantidadPrestada: Number(formData.cantidadPrestada) || 0,
+      interes: Number(formData.interes) || 0,
+      tipoTransaccion: effectiveTipoTrans,
+      idEmpleado: Number(formData.idEmpleado) || empContrato.idEmpleado || 1,
+      nombreEmpleado: empContrato.nombreEmpleado || formData.nombreEmpleado || 'Administrador',
+      plazo: Number(formData.plazo) || 30,
+      fechaVencimiento: finalVencimiento,
+      fechaTramite: finalEstimada,
+      fechaEstimada: finalEstimada,
+      fechaRenovado: formData.fechaRenovado || (formData.estado === 'Renovado' ? finalEstimada : null),
+      abono: effectiveTipoTrans === 'Abono' ? effectiveMonto : 0,
+      sobreprestamo: effectiveTipoTrans === 'Sobreprestamo' ? effectiveMonto : 0,
+      idEmpleadoTransaccion: effectiveMonto > 0 ? (Number(formData.idEmpleadoTransaccion) || empTrans.idEmpleado || null) : null,
+      nombreEmpleadoTransaccion: effectiveMonto > 0 ? (empTrans.nombreEmpleado || '') : '',
+      idEmpleadoAbono: (effectiveTipoTrans === 'Abono' && effectiveMonto > 0) ? (Number(formData.idEmpleadoTransaccion) || empTrans.idEmpleado) : null,
+      nombreEmpleadoAbono: (effectiveTipoTrans === 'Abono' && effectiveMonto > 0) ? (empTrans.nombreEmpleado || '') : '',
+      idEmpleadoSobreprestamo: (effectiveTipoTrans === 'Sobreprestamo' && effectiveMonto > 0) ? (Number(formData.idEmpleadoTransaccion) || empTrans.idEmpleado) : null,
+      nombreEmpleadoSobreprestamo: (effectiveTipoTrans === 'Sobreprestamo' && effectiveMonto > 0) ? (empTrans.nombreEmpleado || '') : ''
+    };
+
+    // Use formData values if the user manually edited them, otherwise fall back to live calculated values
+    const finalRenovar = userEditedCalcFields.has('renovar') ? formData.renovar : (live ? String(live.cantidadRenovar) : formData.renovar);
+    const finalIva = userEditedCalcFields.has('iva') ? formData.iva : (live ? Number(live.iva) : formData.iva);
+    const finalAPagarRenovar = userEditedCalcFields.has('aPagarRenovar') ? formData.aPagarRenovar : (live ? Number(live.suma) : formData.aPagarRenovar);
+    const finalCantidadPagar = userEditedCalcFields.has('cantidadPagar') ? formData.cantidadPagar : (live && !userEditedCalcFields.has('aPagarRenovar') ? Number(live.cantidadPagar) : formData.cantidadPagar);
+
+    if (finalAPagarRenovar !== '' && finalAPagarRenovar != null) {
+      payload.aPagarRenovar = Number(finalAPagarRenovar);
+    } else {
+      delete payload.aPagarRenovar;
+    }
+    if (finalIva !== '' && finalIva != null) {
+      payload.iva = Number(finalIva);
+    } else {
+      delete payload.iva;
+    }
+    if (finalRenovar !== '' && finalRenovar != null) {
+      payload.renovar = String(finalRenovar);
+    } else {
+      delete payload.renovar;
+    }
+    if (finalCantidadPagar !== '' && finalCantidadPagar != null) {
+      payload.cantidadPagar = Number(finalCantidadPagar);
+    } else {
+      delete payload.cantidadPagar;
+    }
+
+    if (payload.idEmpleado) {
+      localStorage.setItem('lastEmployee', String(payload.idEmpleado));
+    }
+
+    if (isRenewMode && renewingContractId) {
+      try {
+        await contractService.renewContract(
+          renewingContractId,
+          formData.tipoTransaccion || 'Abono',
+          effectiveMonto,
+          payload
+        );
+        onSave(null);
+        onClose();
+        return;
+      } catch (err) {
+        alert('Error al renovar contrato: ' + err.message);
+        return;
+      }
+    }
+
+    onSave(payload);
+  };
+
+  const handleDuplicate = () => {
+    const origId = formData.idOriginal || contract?.idOriginal || formData.idContrato || contract?.idContrato || '';
+    setIsDuplicateMode(true);
+    setIsRenewMode(false);
+    setRenewingContractId(null);
+    setFormData(prev => ({
+      ...prev,
+      idContrato: '',
+      idOriginal: origId,
+      fechaExpedicion: new Date().toISOString().slice(0, 10),
+      fechaVencimiento: '',
+      notas: prev.notas ? `${prev.notas} (Duplicado de #${origId})` : (origId ? `Duplicado del contrato #${origId}` : '')
+    }));
+  };
+
+  const handleRenewClick = async () => {
+    const contractToRenew = formData.idContrato || contract?.idContrato || '';
+    const rootOrigId = formData.idOriginal || contract?.idOriginal || contractToRenew;
+
+    // If a parent handler is provided (e.g. ClientContractsPage), delegate to QuickRenewModal
+    // and pass along any abono/sobrepréstamo values the user may have typed.
+    if (onRenew && contractToRenew) {
+      onRenew(contract, {
+        tipoTransaccion: formData.tipoTransaccion || '',
+        montoTransaccion: formData.montoTransaccion || ''
+      });
+      onClose();
+      return;
+    }
+
+    if (!contractToRenew) {
+      setFormData(prev => ({ ...prev, estado: 'Renovado' }));
+      alert('Contrato marcado como Renovación.');
+      return;
+    }
+    const defaultEmp = currentUser?.idEmpleado || formData.idEmpleado || employees[0]?.idEmpleado || '';
+    const defaultEmpName = currentUser?.nombreEmpleado || formData.nombreEmpleado || employees[0]?.nombreEmpleado || '';
+    setIsRenewMode(true);
+    setIsDuplicateMode(false);
+    setRenewingContractId(contractToRenew);
+    setFormData(prev => ({
+      ...prev,
+      idContrato: '',
+      idOriginal: rootOrigId,
+      idEmpleado: defaultEmp,
+      nombreEmpleado: defaultEmpName,
+      idEmpleadoTransaccion: defaultEmp,
+      nombreEmpleadoTransaccion: defaultEmpName,
+      fechaExpedicion: new Date().toISOString().slice(0, 10),
+      fechaVencimiento: '',
+      estado: 'Activo',
+      notas: `Renovación del contrato #${contractToRenew}`
+    }));
+  };
+
+  const handleDocClick = async (docType) => {
+    const contractData = {
+      ...contract,
+      ...formData,
+      idContrato: formData.idContrato || 'NUEVO'
+    };
+    setDownloadingDoc(docType);
+    try {
+      const cli = clients.find((c) => String(c.idCliente) === String(contractData.idCliente)) || {};
+      const emp = employees.find((e) => String(e.idEmpleado) === String(contractData.idEmpleado) || e.alias === contractData.idEmpleado) || {};
+      await contractService.generateDocument(docType, contractData, cli, emp);
+    } catch (err) {
+      console.error(err);
+      alert(`Error al generar documento Word: ${err.message}`);
+    } finally {
+      setDownloadingDoc(null);
+    }
+  };
+
+  const handleCancelClick = () => {
+    if (!formData.idContrato) return;
+    setIsCancelConfirmOpen(true);
+  };
+
+  const handleApplyTransactionClick = () => {
+    const monto = parseAmount(formData.montoTransaccion);
+    if (monto <= 0) {
+      alert('Por favor ingrese un monto mayor a $0 para aplicar la transacción.');
+      return;
+    }
+    setTransactionConfirmOpen(true);
+  };
+
+  const confirmApplyTransaction = async () => {
+    const monto = parseAmount(formData.montoTransaccion);
+    const originalId = formData.idContrato || contract?.idContrato;
+    if (!originalId || monto <= 0) return;
+
+    const empTrans = employees.find(e => String(e.idEmpleado) === String(formData.idEmpleadoTransaccion)) || {};
+    setIsApplyingTransaction(true);
+    try {
+      const result = await contractService.createTransaction(
+        originalId,
+        formData.tipoTransaccion || 'Abono',
+        monto,
+        {
+          idEmpleadoTransaccion: Number(formData.idEmpleadoTransaccion) || empTrans.idEmpleado || null,
+          nombreEmpleadoTransaccion: empTrans.nombreEmpleado || formData.nombreEmpleadoTransaccion || ''
+        }
+      );
+      setTransactionConfirmOpen(false);
+      const newId = result?.newContract?.idContrato || result?.newContractId || '(nuevo)';
+      alert(`✅ Transacción aplicada correctamente.\n\nSe creó el contrato #${newId} con el capital ajustado.\nEl contrato #${originalId} fue marcado como "Renovado".`);
+      onSave(null);
+      onClose();
+    } catch (err) {
+      alert('Error al aplicar transacción: ' + err.message);
+    } finally {
+      setIsApplyingTransaction(false);
+    }
+  };
+
+  const confirmCancelContract = async () => {
+    setIsCancelling(true);
+    try {
+      await contractService.updateState(formData.idContrato, 'Cancelado');
+      setIsCancelConfirmOpen(false);
+      onSave(null);
+      onClose();
+    } catch (err) {
+      alert('Error al cancelar contrato: ' + err.message);
+    } finally {
+      setIsCancelling(false);
+    }
+  };
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={
+        isRenewMode
+          ? `Renovación del Contrato #${renewingContractId || formData.idOriginal || ''}`
+          : isDuplicateMode
+            ? `Duplicar Contrato #${formData.idOriginal || ''}`
+            : isViewing
+              ? `Visualizar contrato ID: ${formData.idContrato}`
+              : isSimplified
+                ? `Añadir contrato: ${clients.find(c => String(c.idCliente) === String(formData.idCliente || preselectedClientId))?.nombreCliente || ''}`
+                : 'Añadir Nuevo Contrato'
+      }
+      subtitle={
+        isRenewMode
+          ? `Vinculado al contrato original #${formData.idOriginal || ''} (Puede modificar el número si es necesario)`
+          : isDuplicateMode
+            ? `Copia vinculada al contrato original #${formData.idOriginal || ''} (Puede modificar el número si es necesario)`
+            : isViewing
+              ? `Estado: ${contract?.estado}`
+              : isSimplified
+                ? undefined
+                : 'Complete la información requerida'
+      }
+      maxWidth="min(1480px, 96vw)"
+      disableBackdropClose={true}
+    >
+      <form onSubmit={handleSubmit}>
+        {/* Banner for Duplicate Mode */}
+        {isDuplicateMode && (
+          <div className="mb-4 p-3.5 bg-blue-50 border border-blue-300 text-blue-900 rounded-2xl text-xs flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <Copy size={16} className="text-blue-600 shrink-0" />
+              <span>
+                <strong>Modo Duplicación Activo:</strong> Se creará un nuevo contrato duplicado. El campo <strong>Original</strong> se colocó automáticamente en <strong>#{formData.idOriginal || 'N/A'}</strong> (puede modificar el número original abajo si lo desea).
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsDuplicateMode(false)}
+              className="text-xs font-bold text-blue-700 hover:text-blue-900 border-none bg-transparent cursor-pointer ml-3 underline shrink-0"
+            >
+              Cancelar Duplicación
+            </button>
+          </div>
+        )}
+
+
+        
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Columna Izquierda: Formulario (7-8 cols) */}
+          <div className="lg:col-span-7 xl:col-span-8 flex flex-col gap-4">
+            <div className="grid gap-4 grid-cols-1 md:grid-cols-2">
+              {/* 1. Empleado */}
+              <div className="flex flex-col gap-[0.4rem] mb-[0.6rem]">
+                <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">
+                  Empleado
+                </label>
+                <select
+                  name="idEmpleado"
+                  className="w-full py-[0.6rem] px-4 bg-(--bg-input) border-[1.5px] border-(--border) rounded-full text-(--text-primary) text-sm outline-none transition-[border-color,box-shadow,background] duration-150 font-sans focus:border-(--accent) focus:bg-(--bg-surface) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)] placeholder:text-(--text-dim) disabled:bg-(--bg-muted) disabled:text-(--text-muted) disabled:cursor-not-allowed read-only:bg-(--bg-muted) read-only:text-(--text-muted) read-only:cursor-not-allowed"
+                  value={formData.idEmpleado}
+                  onChange={handleChange}
+                  required
+                >
+                  {activeEmployees.map((emp) => (
+                    <option key={emp.idEmpleado} value={emp.idEmpleado}>
+                      {emp.nombreEmpleado} ({emp.alias})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* 2. Cliente */}
+              {!isSimplified && (
+                <div className="flex flex-col gap-[0.4rem] mb-[0.6rem] relative" ref={clientDropdownRef}>
+                  <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">Cliente</label>
+                  {formData.idCliente ? (
+                    <>
+                      <div className="flex justify-between items-center w-full py-[0.6rem] px-4 bg-(--bg-input) border-[1.5px] border-(--border) rounded-full text-(--text-primary) text-sm focus-within:border-(--accent) focus-within:shadow-[0_0_0_3px_rgba(5,150,105,0.1)]">
+                        <span className="truncate">
+                          {(() => {
+                            const c = clients.find(c => String(c.idCliente) === String(formData.idCliente));
+                            return c ? `${c.nombreCliente} - DUI: ${c.duiCliente}` : 'Cliente seleccionado';
+                          })()}
+                        </span>
+                        <div className="flex items-center gap-2 ml-2 flex-shrink-0">
+                          {onOpenClientDetails && (
+                            <button
+                              type="button"
+                              onClick={() => onOpenClientDetails(formData.idCliente)}
+                              className="text-(--text-muted) hover:text-(--accent) cursor-pointer"
+                              title="Ver información del cliente"
+                            >
+                              <User size={16} />
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => setFormData(prev => ({ ...prev, idCliente: '' }))}
+                            className="text-(--text-muted) hover:text-(--rose) cursor-pointer"
+                            title="Cambiar cliente"
+                          >
+                            <XCircle size={16} />
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Alerta si el cliente está en Lista Negra */}
+                      {(() => {
+                        const c = clients.find(c => String(c.idCliente) === String(formData.idCliente));
+                        if (c?.listaNegra) {
+                          return (
+                            <div className="mt-2 p-3 bg-rose-50 border border-rose-300 rounded-xl text-xs text-rose-950 flex items-start gap-2.5 animate-[fadeIn_0.15s_ease]">
+                              <ShieldAlert size={18} className="text-rose-600 shrink-0 mt-0.5" />
+                              <div>
+                                <strong className="text-rose-700 block uppercase tracking-wide">
+                                  ⛔ ¡ADVERTENCIA: CLIENTE EN LISTA NEGRA (NO ATENDER)!
+                                </strong>
+                                <span className="text-[0.75rem] text-rose-900 block mt-0.5">
+                                  {c.motivoListaNegra ? `Motivo registrado: "${c.motivoListaNegra}".` : 'Este cliente tiene recomendación explícita de NO ATENDER.'}
+                                </span>
+                                <span className="text-[0.7rem] text-rose-600 block mt-0.5 font-medium">
+                                  Se aconseja suspender la transacción o consultar con gerencia antes de continuar.
+                                </span>
+                              </div>
+                            </div>
+                          );
+                        }
+                        return null;
+                      })()}
+                    </>
+                  ) : (
+                    <div className="relative">
+                      <input
+                        type="text"
+                        className="w-full py-[0.6rem] px-4 bg-(--bg-input) border-[1.5px] border-(--border) rounded-full text-(--text-primary) text-sm outline-none transition-[border-color,box-shadow,background] duration-150 font-sans focus:border-(--accent) focus:bg-(--bg-surface) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)] placeholder:text-(--text-dim)"
+                        placeholder="Escriba para buscar cliente..."
+                        value={clientSearch}
+                        onChange={(e) => {
+                          setClientSearch(e.target.value);
+                          setIsClientDropdownOpen(true);
+                        }}
+                        onFocus={() => setIsClientDropdownOpen(true)}
+                      />
+                      {isClientDropdownOpen && (
+                        <div className="absolute top-full left-0 right-0 mt-1 max-h-60 overflow-y-auto bg-(--bg-surface) border-[1.5px] border-(--border) rounded-xl shadow-lg z-50">
+                          <div 
+                            className="py-2.5 px-4 bg-(--accent-light) text-(--accent) font-bold text-sm cursor-pointer hover:bg-(--accent) hover:text-white transition-colors flex items-center gap-2 border-b border-(--border-light) sticky top-0"
+                            onClick={() => {
+                              setIsClientDropdownOpen(false);
+                              setIsNewClientModalOpen(true);
+                            }}
+                          >
+                            <UserPlus size={16} /> Agregar nuevo cliente
+                          </div>
+                          {clients.filter(cli => 
+                            cli.activo !== false && cli.estado !== 'Inactivo' && (
+                              (cli.nombreCliente || '').toLowerCase().includes(clientSearch.toLowerCase()) || 
+                              (cli.duiCliente || '').toLowerCase().includes(clientSearch.toLowerCase())
+                            )
+                          ).map(cli => (
+                            <div 
+                              key={cli.idCliente}
+                              className="py-2 px-4 hover:bg-(--bg-hover) cursor-pointer border-b border-(--border-light) last:border-b-0 text-sm text-(--text-primary) transition-colors"
+                              onClick={() => {
+                                setFormData(prev => ({ ...prev, idCliente: cli.idCliente }));
+                                setClientSearch('');
+                                setIsClientDropdownOpen(false);
+                              }}
+                            >
+                              <div className="font-semibold flex items-center justify-between gap-2">
+                                <span>{cli.nombreCliente}</span>
+                                {cli.listaNegra && (
+                                  <span className="text-[0.62rem] font-extrabold uppercase tracking-wider bg-rose-100 text-rose-700 border border-rose-200 px-1.5 py-0.2 rounded-full flex items-center gap-1">
+                                    <ShieldAlert size={10} className="text-rose-600" /> No Atender
+                                  </span>
+                                )}
+                              </div>
+                              <div className="text-xs text-(--text-muted)">DUI: {cli.duiCliente}</div>
+                            </div>
+                          ))}
+                          {clients.filter(cli => (cli.nombreCliente || '').toLowerCase().includes(clientSearch.toLowerCase()) || (cli.duiCliente || '').toLowerCase().includes(clientSearch.toLowerCase())).length === 0 && (
+                            <div className="py-3 px-4 text-sm text-(--text-muted) text-center">
+                              No se encontraron clientes
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* 3. Original */}
+              <div className="flex flex-col gap-[0.4rem] mb-[0.6rem]">
+                <div className="flex justify-between items-center">
+                  <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">
+                    Original
+                  </label>
+                  {formData.idOriginal && !isSimplified && (
+                    <button
+                      type="button"
+                      onClick={() => setFormData((prev) => ({ ...prev, idOriginal: '' }))}
+                      className="text-[0.7rem] font-bold text-rose-600 hover:text-rose-800 cursor-pointer bg-transparent border-none p-0"
+                    >
+                      Quitar
+                    </button>
+                  )}
+                </div>
+                {isSimplified ? (
+                  <select
+                    name="idOriginal"
+                    className="w-full py-[0.6rem] px-4 bg-(--bg-input) border-[1.5px] border-(--border) rounded-full text-(--text-primary) text-sm outline-none transition-[border-color,box-shadow,background] duration-150 font-sans focus:border-(--accent) focus:bg-(--bg-surface) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)] cursor-pointer"
+                    value={formData.idOriginal || ''}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      const matched = clientContracts.find((c) => String(c.idContrato) === String(val));
+                      setFormData((prev) => ({
+                        ...prev,
+                        idOriginal: val,
+                        prenda: prev.prenda || matched?.prenda || prev.prenda,
+                        cantidadPrestada: prev.cantidadPrestada || (matched?.cantidadPrestada ? String(matched.cantidadPrestada) : prev.cantidadPrestada)
+                      }));
+                    }}
+                  >
+                    <option value="">Sin referencia</option>
+                    {clientContracts.map((c) => (
+                      <option key={c.idContrato} value={c.idContrato}>
+                        #{c.idContrato} - {c.prenda} (${c.cantidadPrestada} - {c.estado})
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <>
+                    <input
+                      type="number"
+                      name="idOriginal"
+                      className="w-full py-[0.6rem] px-4 bg-(--bg-input) border-[1.5px] border-(--border) rounded-full text-(--text-primary) text-sm outline-none transition-[border-color,box-shadow,background] duration-150 font-sans focus:border-(--accent) focus:bg-(--bg-surface) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)] placeholder:text-(--text-dim)"
+                      placeholder="Sin referencia"
+                      value={formData.idOriginal}
+                      onChange={handleChange}
+                    />
+
+                    {/* Dropdown with client's previous contracts if available */}
+                    {clientContracts.length > 0 && (
+                      <div className="flex flex-col gap-1 mt-1">
+                        <span className="text-[0.72rem] text-(--text-muted) font-medium">
+                          Vincular con contrato existente de este cliente:
+                        </span>
+                        <select
+                          className="w-full py-1.5 px-3 bg-(--bg-surface) border border-(--border) rounded-xl text-xs text-(--text-primary) outline-none focus:border-(--accent) cursor-pointer"
+                          value={formData.idOriginal || ''}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            const matched = clientContracts.find((c) => String(c.idContrato) === String(val));
+                            setFormData((prev) => ({
+                              ...prev,
+                              idOriginal: val,
+                              prenda: prev.prenda || matched?.prenda || prev.prenda,
+                              cantidadPrestada: prev.cantidadPrestada || (matched?.cantidadPrestada ? String(matched.cantidadPrestada) : prev.cantidadPrestada)
+                            }));
+                          }}
+                        >
+                          <option value="">-- Sin vincular a contrato previo --</option>
+                          {clientContracts.map((c) => (
+                            <option key={c.idContrato} value={c.idContrato}>
+                              #{c.idContrato} - {c.prenda} (${c.cantidadPrestada} - {c.estado})
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+
+              {/* 4. Plazo (días) */}
+              <div className="flex flex-col gap-[0.4rem] mb-[0.6rem]">
+                <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">Plazo (días)</label>
+                <input
+                  type="number"
+                  name="plazo"
+                  className="w-full py-[0.6rem] px-4 bg-(--bg-input) border-[1.5px] border-(--border) rounded-full text-(--text-primary) text-sm outline-none transition-[border-color,box-shadow,background] duration-150 font-sans focus:border-(--accent) focus:bg-(--bg-surface) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)] placeholder:text-(--text-dim) disabled:bg-(--bg-muted) disabled:text-(--text-muted) disabled:cursor-not-allowed read-only:bg-(--bg-muted) read-only:text-(--text-muted) read-only:cursor-not-allowed"
+                  value={formData.plazo}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
+
+              {/* 5. Tasa de interés (%) */}
+              <div className="flex flex-col gap-[0.4rem] mb-[0.6rem]">
+                <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">Tasa de interés (%)</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  name="interes"
+                  className="w-full py-[0.6rem] px-4 bg-(--bg-input) border-[1.5px] border-(--border) rounded-full text-(--text-primary) text-sm outline-none transition-[border-color,box-shadow,background] duration-150 font-sans focus:border-(--accent) focus:bg-(--bg-surface) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)] placeholder:text-(--text-dim) disabled:bg-(--bg-muted) disabled:text-(--text-muted) disabled:cursor-not-allowed read-only:bg-(--bg-muted) read-only:text-(--text-muted) read-only:cursor-not-allowed"
+                  value={formData.interes}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
+
+              {/* 6. Fecha de Contrato */}
+              <div className="flex flex-col gap-[0.4rem] mb-[0.6rem]">
+                <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">Fecha de Contrato</label>
+                <DatePicker
+                  name="fechaExpedicion"
+                  value={formData.fechaExpedicion}
+                  onChange={handleChange}
+                />
+              </div>
+
+              {/* 7. Fecha de Vencimiento */}
+              <div className="flex flex-col gap-[0.4rem] mb-[0.6rem]">
+                <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary) flex items-center justify-between">
+                  <span>Fecha de Vencimiento</span>
+                  <span className="text-[0.65rem] text-emerald-600 font-bold uppercase tracking-wider">
+                    ({formData.plazo || 30} días)
+                  </span>
+                </label>
+                <DatePicker
+                  name="fechaVencimiento"
+                  value={formData.fechaVencimiento}
+                  onChange={handleChange}
+                />
+              </div>
+
+              {/* 8. Fecha Estimada / Fecha Renovado / Fecha Cancelado */}
+              {!isSimplified && (
+                <>
+                  <div className="flex flex-col gap-[0.4rem] mb-[0.6rem]">
+                    <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">
+                      {!isDuplicateMode && !isRenewMode && (formData.estado === 'Renovado' || contract?.estado === 'Renovado')
+                        ? 'Fecha Renovado'
+                        : (!isDuplicateMode && !isRenewMode && (formData.estado === 'Cancelado' || contract?.estado === 'Cancelado')
+                            ? 'Fecha Cancelado'
+                            : 'Fecha Estimada')}
+                    </label>
+                    <DatePicker
+                      name="fechaEstimada"
+                      value={formData.fechaEstimada || formData.fechaTramite || new Date().toISOString().slice(0, 10)}
+                      onChange={handleChange}
+                    />
+                  </div>
+
+                  {/* 9. Fecha mora */}
+                  <div className="flex flex-col gap-[0.4rem] mb-[0.6rem]">
+                    <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">Fecha mora</label>
+                    <DatePicker
+                      name="fechaMora"
+                      value={formData.fechaMora}
+                      onChange={handleChange}
+                    />
+                  </div>
+
+                  {/* 10. Fecha venta */}
+                  <div className="flex flex-col gap-[0.4rem] mb-[0.6rem]">
+                    <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">Fecha venta</label>
+                    <DatePicker
+                      name="fechaVenta"
+                      value={formData.fechaVenta}
+                      onChange={handleChange}
+                    />
+                  </div>
+
+                  {/* 11. No. Factura */}
+                  <div className="flex flex-col gap-[0.4rem] mb-[0.6rem]">
+                    <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">No. Factura</label>
+                    <input
+                      type="text"
+                      name="factura"
+                      className="w-full py-[0.6rem] px-4 bg-(--bg-input) border-[1.5px] border-(--border) rounded-full text-(--text-primary) text-sm outline-none transition-[border-color,box-shadow,background] duration-150 font-sans focus:border-(--accent) focus:bg-(--bg-surface) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)] placeholder:text-(--text-dim) disabled:bg-(--bg-muted) disabled:text-(--text-muted) disabled:cursor-not-allowed read-only:bg-(--bg-muted) read-only:text-(--text-muted) read-only:cursor-not-allowed"
+                      placeholder="Ej. 001-0001"
+                      value={formData.factura}
+                      onChange={handleChange}
+                    />
+                  </div>
+                </>
+              )}
+
+              {/* 12. Cantidad Prestada */}
+              <div className="flex flex-col gap-[0.4rem] mb-[0.6rem]">
+                <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">Cantidad Prestada</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  name="cantidadPrestada"
+                  className="w-full py-[0.6rem] px-4 bg-(--bg-input) border-[1.5px] border-(--border) rounded-full text-(--text-primary) text-sm outline-none transition-[border-color,box-shadow,background] duration-150 font-sans focus:border-(--accent) focus:bg-(--bg-surface) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)] placeholder:text-(--text-dim) disabled:bg-(--bg-muted) disabled:text-(--text-muted) disabled:cursor-not-allowed read-only:bg-(--bg-muted) read-only:text-(--text-muted) read-only:cursor-not-allowed"
+                  value={formData.cantidadPrestada}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
+
+              {/* 13. Renovar */}
+              <div className="flex flex-col gap-[0.4rem] mb-[0.6rem]">
+                <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">Renovar</label>
+                <input
+                  type="text"
+                  name="renovar"
+                  className="w-full py-[0.6rem] px-4 bg-(--bg-input) border-[1.5px] border-(--border) rounded-full text-(--text-primary) text-sm outline-none transition-[border-color,box-shadow,background] duration-150 font-sans focus:border-(--accent) focus:bg-(--bg-surface) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)] placeholder:text-(--text-dim)"
+                  value={(!isDuplicateMode && !isRenewMode && (formData.estado === 'Renovado' || contract?.estado === 'Renovado' || formData.estado === 'Cancelado' || contract?.estado === 'Cancelado')) ? '' : (formData.renovar || '')}
+                  onChange={handleChange}
+                />
+              </div>
+
+              {/* 14. IVA */}
+              <div className="flex flex-col gap-[0.4rem] mb-[0.6rem]">
+                <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">IVA</label>
+                <input
+                  type="text"
+                  name="iva"
+                  className="w-full py-[0.6rem] px-4 bg-(--bg-input) border-[1.5px] border-(--border) rounded-full text-(--text-primary) text-sm outline-none transition-[border-color,box-shadow,background] duration-150 font-sans focus:border-(--accent) focus:bg-(--bg-surface) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)] placeholder:text-(--text-dim)"
+                  placeholder="0.00"
+                  value={(!isDuplicateMode && !isRenewMode && (formData.estado === 'Renovado' || contract?.estado === 'Renovado' || formData.estado === 'Cancelado' || contract?.estado === 'Cancelado')) ? '' : (formData.iva || '')}
+                  onChange={handleChange}
+                />
+              </div>
+
+              {/* 15. A pagar por renovar */}
+              <div className="flex flex-col gap-[0.4rem] mb-[0.6rem]">
+                <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">
+                  A pagar por renovar
+                </label>
+                <input
+                  type="text"
+                  name="aPagarRenovar"
+                  className="w-full py-[0.6rem] px-4 bg-(--bg-input) border-[1.5px] border-(--border) rounded-full text-(--text-primary) text-sm outline-none transition-[border-color,box-shadow,background] duration-150 font-sans focus:border-(--accent) focus:bg-(--bg-surface) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)] placeholder:text-(--text-dim)"
+                  placeholder="0.00"
+                  value={(!isDuplicateMode && !isRenewMode && (formData.estado === 'Renovado' || contract?.estado === 'Renovado' || formData.estado === 'Cancelado' || contract?.estado === 'Cancelado')) ? '' : (formData.aPagarRenovar || '')}
+                  onChange={handleChange}
+                />
+              </div>
+
+              {/* 16. Interés cobrado / Cantidad a pagar */}
+              <div className="flex flex-col gap-[0.4rem] mb-[0.6rem]">
+                <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">
+                  {!isDuplicateMode && !isRenewMode && (formData.estado === 'Renovado' || contract?.estado === 'Renovado' || formData.estado === 'Cancelado' || contract?.estado === 'Cancelado')
+                    ? 'Interés cobrado'
+                    : 'Cantidad a pagar'}
+                </label>
+                <input
+                  type="text"
+                  name="cantidadPagar"
+                  className="w-full py-[0.6rem] px-4 bg-(--bg-input) border-[1.5px] border-(--border) rounded-full text-(--text-primary) text-sm outline-none transition-[border-color,box-shadow,background] duration-150 font-sans focus:border-(--accent) focus:bg-(--bg-surface) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)] placeholder:text-(--text-dim)"
+                  placeholder="0.00"
+                  value={formData.cantidadPagar || ''}
+                  onChange={handleChange}
+                />
+              </div>
+
+              {/* 17. Descripción de prenda (ancho completo) */}
+              <div className="flex flex-col gap-[0.4rem] mb-[0.6rem] md:col-span-2">
+                <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">Descripción de prenda</label>
+                <textarea
+                  name="prenda"
+                  className="w-full py-[0.6rem] px-4 bg-(--bg-input) border-[1.5px] border-(--border) rounded-2xl min-h-22.5 resize-y text-(--text-primary) text-sm outline-none transition-[border-color,box-shadow,background] duration-150 font-sans focus:border-(--accent) focus:bg-(--bg-surface) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)] placeholder:text-(--text-dim) disabled:bg-(--bg-muted) disabled:text-(--text-muted) disabled:cursor-not-allowed"
+                  rows="3"
+                  placeholder="Describa minuciosamente la prenda (Marca, modelo, serie, estado físico, joyas, etc.)"
+                  value={formData.prenda}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
+
+              {/* 18. Motivo de prestamo (ancho completo) */}
+              <div className="flex flex-col gap-[0.4rem] mb-[0.6rem] md:col-span-2">
+                <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">Motivo de prestamo</label>
+                <input
+                  type="text"
+                  name="motivo"
+                  className="w-full py-[0.6rem] px-4 bg-(--bg-input) border-[1.5px] border-(--border) rounded-full text-(--text-primary) text-sm outline-none transition-[border-color,box-shadow,background] duration-150 font-sans focus:border-(--accent) focus:bg-(--bg-surface) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)] placeholder:text-(--text-dim) disabled:bg-(--bg-muted) disabled:text-(--text-muted) disabled:cursor-not-allowed read-only:bg-(--bg-muted) read-only:text-(--text-muted) read-only:cursor-not-allowed"
+                  placeholder="Ej. Inversión en negocio, Salud"
+                  value={formData.motivo}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
+
+              {/* 19. Notas (ancho completo) */}
+              <div className="flex flex-col gap-[0.4rem] mb-[0.6rem] md:col-span-2">
+                <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">Notas</label>
+                <input
+                  type="text"
+                  name="notas"
+                  className="w-full py-[0.6rem] px-4 bg-(--bg-input) border-[1.5px] border-(--border) rounded-full text-(--text-primary) text-sm outline-none transition-[border-color,box-shadow,background] duration-150 font-sans focus:border-(--accent) focus:bg-(--bg-surface) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)] placeholder:text-(--text-dim) disabled:bg-(--bg-muted) disabled:text-(--text-muted) disabled:cursor-not-allowed read-only:bg-(--bg-muted) read-only:text-(--text-muted) read-only:cursor-not-allowed"
+                  placeholder="Observaciones de almacenamiento o recibo"
+                  value={formData.notas}
+                  onChange={handleChange}
+                />
+              </div>
+
+              {/* 20. Comentarios (ancho completo) */}
+              {!isSimplified && (
+                <div className="flex flex-col gap-[0.4rem] mb-[0.6rem] md:col-span-2">
+                  <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">Comentarios</label>
+                  <input
+                    type="text"
+                    name="comentarios"
+                    className="w-full py-[0.6rem] px-4 bg-(--bg-input) border-[1.5px] border-(--border) rounded-full text-(--text-primary) text-sm outline-none transition-[border-color,box-shadow,background] duration-150 font-sans focus:border-(--accent) focus:bg-(--bg-surface) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)] placeholder:text-(--text-dim) disabled:bg-(--bg-muted) disabled:text-(--text-muted) disabled:cursor-not-allowed read-only:bg-(--bg-muted) read-only:text-(--text-muted) read-only:cursor-not-allowed"
+                    placeholder="Comentarios adicionales (ej. Gastos personales, etc.)"
+                    value={formData.comentarios}
+                    onChange={handleChange}
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Columna Derecha: Panel Lateral Sticky con Totales Financieros y Acciones Rápidas (4-5 cols) */}
+          <div className="lg:col-span-5 xl:col-span-4 flex flex-col gap-4 lg:sticky lg:top-0">
+            {/* Panel de Resumen Financiero Destacado (Compacto) */}
+            <div className="bg-[rgba(15,23,42,0.92)] border border-[rgba(16,185,129,0.35)] rounded-xl p-3 flex flex-col gap-1.5 shadow-md">
+              <div className="flex items-center justify-between pb-1 border-b border-slate-700/60">
+                <span className="text-[0.7rem] font-black uppercase tracking-wider text-emerald-400">
+                  Resumen Financiero
+                </span>
+                <span className="text-[0.65rem] text-slate-400">En tiempo real</span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 text-xs pt-0.5">
+                <div className="flex flex-col">
+                  <span className="text-[0.68rem] text-slate-400">Capital Prestado:</span>
+                  <span className="text-sm font-bold text-white leading-tight">
+                    {formatCurrency(formData.cantidadPrestada)}
+                  </span>
+                </div>
+                <div className="flex flex-col items-end text-right">
+                  <span className="text-[0.68rem] text-slate-400">Renovar (sin IVA):</span>
+                  <span className="text-sm font-bold text-white leading-tight">
+                    {formatCurrency(calculated.cantidadRenovar || formData.renovar)}
+                  </span>
+                </div>
+                <div className="flex flex-col">
+                  <span className="text-[0.68rem] text-slate-400">IVA:</span>
+                  <span className="text-sm font-bold text-white leading-tight">
+                    {formatCurrency(calculated.iva || formData.iva)}
+                  </span>
+                </div>
+                <div className="flex flex-col items-end text-right">
+                  <span className="text-[0.68rem] text-slate-400">A pagar renovar:</span>
+                  <span className="text-sm font-extrabold text-blue-400 leading-tight">
+                    {formatCurrency(calculated.suma || formData.aPagarRenovar)}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex justify-between items-center pt-1.5 border-t border-slate-700/80 mt-0.5">
+                <span className="text-[0.7rem] font-extrabold uppercase tracking-wider text-emerald-400">
+                  Cantidad a pagar:
+                </span>
+                <span className="text-base font-black text-emerald-400 leading-tight">
+                  {formatCurrency(calculated.cantidadPagar || formData.cantidadPagar)}
+                </span>
+              </div>
+            </div>
+
+            {/* Panel Lateral: Abono / Sobreprestamo al editar o renovar contrato */}
+            {(isViewing || isRenewMode) && (
+              <div className="bg-(--bg-surface) border border-blue-200 dark:border-blue-900/40 rounded-xl p-3 flex flex-col gap-2 shadow-xs">
+                <div className="flex items-center justify-between pb-1 border-b border-(--border-light)">
+                  <div className="flex items-center gap-1.5">
+                    <ArrowDownUp size={13} className="text-blue-600" />
+                    <span className="text-[0.72rem] font-black uppercase tracking-wider text-[#0f172a]">
+                      Abono o Sobrepréstamo
+                    </span>
+                  </div>
+                  <span className="text-[0.65rem] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-200">
+                    {formData.tipoTransaccion || 'Abono'}
+                  </span>
+                </div>
+
+                {/* Selector Tipo de Transacción */}
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[0.75rem] font-semibold text-(--text-secondary)">
+                    Tipo de Transacción
+                  </label>
+                  <div className="grid grid-cols-2 gap-1.5 bg-(--bg-muted) p-1 rounded-xl border border-(--border-light)">
+                    <button
+                      type="button"
+                      onClick={() => setFormData(prev => ({ ...prev, tipoTransaccion: 'Abono' }))}
+                      className={`py-1.5 px-3 rounded-lg text-xs font-bold cursor-pointer transition-all duration-150 border-none flex items-center justify-center gap-1.5 ${
+                        formData.tipoTransaccion === 'Abono'
+                          ? 'bg-blue-600 text-white shadow-xs'
+                          : 'bg-transparent text-(--text-muted) hover:text-(--text-secondary)'
+                      }`}
+                    >
+                      Abono
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFormData(prev => ({ ...prev, tipoTransaccion: 'Sobreprestamo' }))}
+                      className={`py-1.5 px-3 rounded-lg text-xs font-bold cursor-pointer transition-all duration-150 border-none flex items-center justify-center gap-1.5 ${
+                        formData.tipoTransaccion === 'Sobreprestamo'
+                          ? 'bg-blue-600 text-white shadow-xs'
+                          : 'bg-transparent text-(--text-muted) hover:text-(--text-secondary)'
+                      }`}
+                    >
+                      Sobrepréstamo
+                    </button>
+                  </div>
+                </div>
+
+                {/* Input Monto */}
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex justify-between items-center">
+                    <label className="text-[0.75rem] font-semibold text-(--text-secondary)">
+                      Monto de la Transacción ($)
+                    </label>
+                    <span className="text-[0.65rem] text-slate-400 font-normal">
+                      Punto (.) o coma (,)
+                    </span>
+                  </div>
+                  <div className="relative">
+                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-sm">$</span>
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      name="montoTransaccion"
+                      className="w-full py-2 pl-7 pr-3 bg-(--bg-input) border-[1.5px] border-(--border) rounded-xl text-(--text-primary) text-sm font-semibold outline-none transition-[border-color,box-shadow,background] duration-150 focus:border-blue-500 focus:bg-(--bg-surface) focus:shadow-[0_0_0_3px_rgba(59,130,246,0.15)] placeholder:text-(--text-dim)"
+                      placeholder="Ej: 50.00 ó 50,00"
+                      value={formData.montoTransaccion ?? ''}
+                      onChange={handleChange}
+                    />
+                  </div>
+                </div>
+
+                {/* Empleado que realiza el Abono / Sobrepréstamo */}
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[0.75rem] font-semibold text-(--text-secondary)">
+                    Empleado que realiza el {formData.tipoTransaccion === 'Abono' ? 'Abono' : 'Sobrepréstamo'}
+                  </label>
+                  <select
+                    name="idEmpleadoTransaccion"
+                    className="w-full py-2 px-3 bg-(--bg-input) border-[1.5px] border-(--border) rounded-xl text-(--text-primary) text-xs font-semibold outline-none transition-[border-color,box-shadow,background] duration-150 focus:border-blue-500 focus:bg-(--bg-surface)"
+                    value={formData.idEmpleadoTransaccion}
+                    onChange={handleChange}
+                  >
+                    {activeEmployees.map((emp) => (
+                      <option key={emp.idEmpleado} value={emp.idEmpleado}>
+                        {emp.nombreEmpleado} ({emp.alias})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Proyección del Capital Resultante */}
+                {parseAmount(formData.montoTransaccion) > 0 && (
+                  <div className={`p-2.5 rounded-xl text-xs flex flex-col gap-1 border ${
+                    formData.tipoTransaccion === 'Abono'
+                      ? 'bg-emerald-50/80 border-emerald-200 text-emerald-800'
+                      : 'bg-indigo-50/80 border-indigo-200 text-indigo-800'
+                  }`}>
+                    <div className="flex justify-between items-center font-bold">
+                      <span>
+                        {formData.tipoTransaccion === 'Abono' ? 'Abono al capital:' : 'Sobrepréstamo adicional:'}
+                      </span>
+                      <span>
+                        {formData.tipoTransaccion === 'Abono' ? '-' : '+'}{formatCurrency(parseAmount(formData.montoTransaccion))}
+                      </span>
+                    </div>
+                    {formData.idEmpleadoTransaccion && (
+                      <div className="flex justify-between items-center text-[0.72rem] opacity-90">
+                        <span>Realizado por:</span>
+                        <span className="font-bold">
+                          {employees.find(e => String(e.idEmpleado) === String(formData.idEmpleadoTransaccion))?.nombreEmpleado || 'Empleado'}
+                        </span>
+                      </div>
+                    )}
+                    <div className="flex justify-between items-center text-[0.72rem] opacity-90 pt-1 border-t border-current/15">
+                      <span>Capital proyectado:</span>
+                      <span className="font-extrabold">
+                        {formatCurrency(
+                          formData.tipoTransaccion === 'Abono'
+                            ? Math.max(0, (Number(formData.cantidadPrestada) || 0) - parseAmount(formData.montoTransaccion))
+                            : (Number(formData.cantidadPrestada) || 0) + parseAmount(formData.montoTransaccion)
+                        )}
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Panel de Acciones y Guardado */}
+            <div className="bg-(--bg-muted) border border-(--border-light) rounded-2xl p-4.5 flex flex-col gap-3 shadow-xs">
+              <div className="flex items-center justify-between pb-1.5 border-b border-(--border-light)">
+                <span className="text-xs font-black uppercase tracking-wider text-[#0f172a]">
+                  Acciones Rápidas
+                </span>
+                <span className="text-[0.7rem] text-(--text-muted)">
+                  {isViewing ? 'Modo Edición' : isRenewMode ? 'Renovando' : 'Nuevo'}
+                </span>
+              </div>
+
+              {/* Botón Principal (Guardar / Actualizar / Crear) */}
+              <button
+                type="submit"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-transparent cursor-pointer font-extrabold py-3.5 px-4 text-sm bg-blue-600 text-white hover:bg-blue-700 active:scale-[0.99] transition-all shadow-md shadow-blue-600/25 border-none"
+              >
+                {isRenewMode ? (
+                  <><RefreshCw size={16} /> Guardar Renovación</>
+                ) : isDuplicateMode ? (
+                  <><Copy size={16} /> Crear Contrato Duplicado</>
+                ) : isViewing ? (
+                  <><Pencil size={15} /> Guardar Cambios</>
+                ) : (
+                  <><Check size={16} /> Crear Contrato</>
+                )}
+              </button>
+
+              {/* Botón Renovar Destacado en Verde cuando se está editando */}
+              {isViewing && !isRenewMode && !isDuplicateMode && (
+                <button
+                  type="button"
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl cursor-pointer font-extrabold py-3 px-4 text-xs bg-emerald-600 text-white hover:bg-emerald-700 active:scale-[0.99] transition-all shadow-md shadow-emerald-600/20 border-none"
+                  onClick={handleRenewClick}
+                >
+                  <RefreshCw size={15} /> Renovar Contrato
+                </button>
+              )}
+
+              {/* Botones secundarios (Cancelar / Cerrar / Duplicar) */}
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                {isViewing && !isDuplicateMode && !isRenewMode ? (
+                  <button
+                    type="button"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl cursor-pointer font-semibold py-2 px-3 text-xs bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100 transition-all"
+                    onClick={handleCancelClick}
+                  >
+                    <XCircle size={13} /> Cancelar Contrato
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl cursor-pointer font-semibold py-2 px-3 text-xs bg-white text-slate-600 border border-slate-300 hover:bg-slate-100 transition-all"
+                    onClick={onClose}
+                  >
+                    <XCircle size={13} /> Cerrar
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl cursor-pointer font-semibold py-2 px-3 text-xs bg-(--bg-surface) text-(--text-secondary) border border-(--border) hover:bg-(--bg-hover) transition-all"
+                  onClick={handleDuplicate}
+                  title="Duplicar este contrato"
+                  style={{ display: (isViewing || isDuplicateMode || isRenewMode) ? '' : 'none' }}
+                >
+                  <Copy size={13} /> Duplicar
+                </button>
+              </div>
+
+              {/* Generar Documentos Word (si está editando un contrato existente) */}
+              {isViewing && (
+                <div className="pt-2.5 border-t border-(--border-light) flex flex-col gap-2">
+                  <span className="text-[0.7rem] font-extrabold uppercase tracking-wider text-slate-700">
+                    Generar Documentos Word
+                  </span>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      disabled={downloadingDoc === 'ticket'}
+                      className="inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-semibold bg-(--accent) text-white hover:bg-(--accent-hover) cursor-pointer transition disabled:opacity-60 shadow-2xs border-none"
+                      onClick={() => handleDocClick('ticket')}
+                      title="Ticket de Empeño (.docx)"
+                    >
+                      {downloadingDoc === 'ticket' ? <Loader2 size={13} className="animate-spin" /> : <FileText size={13} />}
+                      Ticket
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={downloadingDoc === 'declaracion'}
+                      className="inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 cursor-pointer transition disabled:opacity-60 shadow-2xs border-none"
+                      onClick={() => handleDocClick('declaracion')}
+                      title="Declaración Jurada (.docx)"
+                    >
+                      {downloadingDoc === 'declaracion' ? <Loader2 size={13} className="animate-spin" /> : <FileText size={13} />}
+                      Declaración
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={downloadingDoc === 'mutuo'}
+                      className="inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-semibold bg-cyan-600 text-white hover:bg-cyan-700 cursor-pointer transition disabled:opacity-60 shadow-2xs border-none"
+                      onClick={() => handleDocClick('mutuo')}
+                      title="Contrato de Mutuo (.docx)"
+                    >
+                      {downloadingDoc === 'mutuo' ? <Loader2 size={13} className="animate-spin" /> : <FileText size={13} />}
+                      Mutuo
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={downloadingDoc === 'dacion'}
+                      className="inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-semibold bg-amber-500 text-white hover:bg-amber-600 cursor-pointer transition disabled:opacity-60 shadow-2xs border-none"
+                      onClick={() => handleDocClick('dacion')}
+                      title="Acta de Dación (.docx)"
+                    >
+                      {downloadingDoc === 'dacion' ? <Loader2 size={13} className="animate-spin" /> : <FileText size={13} />}
+                      Dación
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+      </form>
+
+      <ClientModal
+        isOpen={isNewClientModalOpen}
+        onClose={() => setIsNewClientModalOpen(false)}
+        client={null}
+        onSave={async (cliData) => {
+          try {
+            const newClient = await clientService.create(cliData);
+            setFormData(prev => ({ ...prev, idCliente: newClient.idCliente }));
+            setIsNewClientModalOpen(false);
+            if (onClientCreated) onClientCreated(newClient);
+          } catch (e) {
+            alert('Error al crear cliente: ' + e.message);
+          }
+        }}
+      />
+
+      {/* ── Confirmation modal for contract cancellation ── */}
+      {isCancelConfirmOpen && (
+        <div
+          className="fixed inset-0 z-[9999] flex items-center justify-center"
+          style={{ backgroundColor: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(4px)' }}
+        >
+          <div
+            className="relative bg-white rounded-3xl shadow-[0_30px_80px_rgba(0,0,0,0.25)] p-8 w-full max-w-sm mx-4 flex flex-col items-center gap-5"
+            style={{ animation: 'fadeIn 0.18s ease' }}
+          >
+            {/* Warning icon */}
+            <div className="w-16 h-16 rounded-full bg-red-50 flex items-center justify-center">
+              <XCircle size={36} className="text-red-500" />
+            </div>
+
+            <div className="text-center">
+              <h3 className="text-lg font-bold text-slate-800 mb-1">Cancelar Contrato</h3>
+              <p className="text-sm text-slate-500 leading-relaxed">
+                ¿Estás seguro de que deseas cancelar y saldar el contrato{' '}
+                <span className="font-bold text-slate-800">#{formData.idContrato}</span>?
+              </p>
+              <p className="text-xs text-red-400 mt-2 font-medium">
+                Esta acción cambiará el estado a <strong>Cancelado</strong> y no se puede deshacer.
+              </p>
+            </div>
+
+            <div className="flex gap-3 w-full mt-1">
+              <button
+                type="button"
+                onClick={() => setIsCancelConfirmOpen(false)}
+                disabled={isCancelling}
+                className="flex-1 py-2.5 px-4 rounded-full border-[1.5px] border-slate-300 text-slate-600 text-sm font-semibold hover:bg-slate-50 transition-all cursor-pointer disabled:opacity-50"
+              >
+                Volver
+              </button>
+              <button
+                type="button"
+                onClick={confirmCancelContract}
+                disabled={isCancelling}
+                className="flex-1 py-2.5 px-4 rounded-full bg-red-500 text-white text-sm font-semibold hover:bg-red-600 transition-all cursor-pointer disabled:opacity-60 flex items-center justify-center gap-2"
+              >
+                {isCancelling ? <Loader2 size={14} className="animate-spin" /> : <XCircle size={14} />}
+                {isCancelling ? 'Cancelando...' : 'Sí, Cancelar'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </Modal>
+  );
+};
