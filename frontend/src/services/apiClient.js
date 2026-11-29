@@ -1,0 +1,218 @@
+// Base URL comes from the .env file (VITES_API_URL)
+const BASE_URL = import.meta.env.VITES_API_URL || import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+
+/**
+ * Returns auth headers based on current logged in user
+ */
+function getAuthHeaders() {
+  const headers = {};
+  try {
+    const userStr = typeof window !== 'undefined' ? localStorage.getItem('PAWNSHOP_LOGGED_USER') : null;
+    if (userStr) {
+      const u = JSON.parse(userStr);
+      if (u.idEmpleado) headers['x-user-id'] = String(u.idEmpleado);
+      if (u.alias) headers['x-user-alias'] = encodeURIComponent(u.alias);
+    }
+  } catch (_) {}
+  return headers;
+}
+
+/**
+ * Generic fetch wrapper with error handling.
+ */
+async function request(path, options = {}) {
+  const url = `${BASE_URL}${path}`;
+  const res = await fetch(url, {
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...getAuthHeaders(),
+      ...options.headers,
+    },
+  });
+
+  if (!res.ok) {
+    let message = `Error ${res.status}`;
+    try {
+      const data = await res.json();
+      if (data.message) message = data.message;
+    } catch (_) {}
+    throw new Error(message);
+  }
+
+  // 204 No Content
+  if (res.status === 204) return null;
+
+  return res.json();
+}
+
+/**
+ * Generic fetch wrapper for multipart/form-data (no Content-Type header set, browser handles boundary).
+ */
+async function requestFormData(path, method, formData) {
+  const url = `${BASE_URL}${path}`;
+  const res = await fetch(url, {
+    method,
+    headers: {
+      ...getAuthHeaders(),
+    },
+    body: formData
+  });
+
+  if (!res.ok) {
+    let message = `Error ${res.status}`;
+    try {
+      const data = await res.json();
+      if (data.message) message = data.message;
+    } catch (_) {}
+    throw new Error(message);
+  }
+
+  return res.json();
+}
+
+// ─── Clientes ────────────────────────────────────────────────────────────────
+
+export const clientApi = {
+  getAll: (params = {}) => {
+    const qs = new URLSearchParams(
+      Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== ''))
+    ).toString();
+    return request(`/clientes${qs ? `?${qs}` : ''}`);
+  },
+  getById: (id) => request(`/clientes/${id}`),
+  create: (formData) => requestFormData('/clientes', 'POST', formData),
+  update: (id, formData) => requestFormData(`/clientes/${id}`, 'PUT', formData),
+  delete: (id) => request(`/clientes/${id}`, { method: 'DELETE' }),
+  reactivate: (id) => request(`/clientes/${id}/reactivar`, { method: 'PATCH' }),
+  toggleListaNegra: (id, data) => request(`/clientes/${id}/lista-negra`, { method: 'PATCH', body: JSON.stringify(data) }),
+  getDepurarCount: () => request('/clientes/depurar-lista-negra/count'),
+  depurarListaNegra: () => request('/clientes/depurar-lista-negra', { method: 'POST' }),
+};
+
+// ─── Contratos ───────────────────────────────────────────────────────────────
+
+export const contractApi = {
+  getAll: (params = {}) => {
+    const qs = new URLSearchParams(
+      Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== ''))
+    ).toString();
+    return request(`/contratos${qs ? `?${qs}` : ''}`);
+  },
+  getById: (id) => request(`/contratos/${id}`),
+  create: (data) => request('/contratos', { method: 'POST', body: JSON.stringify(data) }),
+  update: (id, data) => request(`/contratos/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  delete: (id) => request(`/contratos/${id}`, { method: 'DELETE' }),
+  createTransaction: (id, data) => request(`/contratos/${id}/transaction`, { method: 'POST', body: JSON.stringify(data) }),
+};
+
+// ─── Empleados ───────────────────────────────────────────────────────────────
+
+export const employeeApi = {
+  login: (alias, clave) => request('/empleados/login', { method: 'POST', body: JSON.stringify({ alias, clave }) }),
+  loginDev: (alias) => request('/empleados/login-dev', { method: 'POST', body: JSON.stringify({ alias }) }),
+  getAll: (params = {}) => {
+    const qs = new URLSearchParams(
+      Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== ''))
+    ).toString();
+    return request(`/empleados${qs ? `?${qs}` : ''}`);
+  },
+  getById: (id) => request(`/empleados/${id}`),
+  create: (data) => request('/empleados', { method: 'POST', body: JSON.stringify(data) }),
+  update: (id, data) => request(`/empleados/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  delete: (id) => request(`/empleados/${id}`, { method: 'DELETE' }),
+  reactivate: (id) => request(`/empleados/${id}/reactivar`, { method: 'PATCH' }),
+};
+
+// ─── Compras ─────────────────────────────────────────────────────────────────
+
+export const purchaseApi = {
+  getAll: () => request('/compras'),
+  getById: (id) => request(`/compras/${id}`),
+  create: (data) =>
+    data instanceof FormData
+      ? requestFormData('/compras', 'POST', data)
+      : request('/compras', { method: 'POST', body: JSON.stringify(data) }),
+  update: (id, data) =>
+    data instanceof FormData
+      ? requestFormData(`/compras/${id}`, 'PUT', data)
+      : request(`/compras/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  delete: (id) => request(`/compras/${id}`, { method: 'DELETE' }),
+  reactivate: (id) => request(`/compras/${id}/reactivar`, { method: 'PATCH' }),
+};
+
+// ─── Configuración ───────────────────────────────────────────────────────────
+
+export const configApi = {
+  get: () => request('/config'),
+  update: (data) => request('/config', { method: 'PUT', body: JSON.stringify(data) }),
+};
+
+// ─── Documentos ──────────────────────────────────────────────────────────────
+
+export const documentApi = {
+  generate: (data) => fetch(`${BASE_URL}/documentos/generar`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  }),
+
+  /**
+   * Genera y descarga automáticamente el recibo de compra (.docx).
+   * @param {object} compra - Datos de la compra guardada
+   */
+  downloadReciboCompra: async (compra) => {
+    const res = await fetch(`${BASE_URL}/documentos/generar`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ docType: 'recibo_compra', compra }),
+    });
+
+    if (!res.ok) {
+      let msg = `Error ${res.status}`;
+      try { const d = await res.json(); if (d.message) msg = d.message; } catch (_) {}
+      throw new Error(msg);
+    }
+
+    const blob = await res.blob();
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href     = url;
+    a.download = `recibo_compra_${compra.numeroRecibo || compra.idCompra || 'nuevo'}.docx`;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1000);
+  },
+};
+
+// ─── Backup ──────────────────────────────────────────────────────────────────
+
+export const backupApi = {
+  export: (headers = {}) => request('/backup', { headers }),
+  restore: (data, headers = {}) => request('/backup/restore', {
+    method: 'POST',
+    body: JSON.stringify(data),
+    headers,
+  }),
+};
+
+// ─── Plantillas de Word ───────────────────────────────────────────────────────
+
+export const plantillaApi = {
+  getAll: () => request('/plantillas'),
+  upload: (formData) => requestFormData('/plantillas/upload', 'POST', formData),
+  update: (id, formData) => requestFormData(`/plantillas/${id}`, 'PUT', formData),
+  delete: (id) => request(`/plantillas/${id}`, { method: 'DELETE' }),
+  getDownloadUrl: (id) => `${BASE_URL}/plantillas/${id}/descargar`,
+};
+
+// ─── Apartados (Prendas Reservadas) ─────────────────────────────────────────
+
+export const apartadoApi = {
+  getAll: () => request('/apartados'),
+  getById: (id) => request(`/apartados/${id}`),
+  create: (data) => request('/apartados', { method: 'POST', body: JSON.stringify(data) }),
+  update: (id, data) => request(`/apartados/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  addAbono: (id, data) => request(`/apartados/${id}/abono`, { method: 'PATCH', body: JSON.stringify(data) }),
+  delete: (id) => request(`/apartados/${id}`, { method: 'DELETE' }),
+};

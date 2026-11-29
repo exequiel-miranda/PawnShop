@@ -1,0 +1,226 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { Modal } from '../ui/Modal';
+import { DatePicker } from '../ui/DatePicker';
+import { Check } from 'lucide-react';
+
+export const EmployeeModal = ({ isOpen, onClose, employee = null, onSave }) => {
+  const isEditing = !!employee;
+  const prevOpenRef = useRef(false);
+
+  const [formData, setFormData] = useState({
+    idEmpleado: '',
+    alias: '',
+    clave: '',
+    nombreEmpleado: '',
+    generoEmpleado: true,
+    fechaNacimientoEmpleado: '',
+    duiEmpleado: '',
+    nitEmpleado: '',
+    oficioEmpleado: '',
+    telefonoEmpleado: '',
+    correoEmpleado: ''
+  });
+
+  // Initialize form only when the modal transitions from closed → open.
+  useEffect(() => {
+    const justOpened = isOpen && !prevOpenRef.current;
+    prevOpenRef.current = isOpen;
+    if (!justOpened) return;
+    if (employee) {
+      setFormData({
+        idEmpleado: employee.idEmpleado,
+        alias: employee.alias || '',
+        clave: '', // Leave blank when editing unless changing password
+        nombreEmpleado: employee.nombreEmpleado || '',
+        generoEmpleado: employee.generoEmpleado !== undefined ? employee.generoEmpleado : true,
+        fechaNacimientoEmpleado: employee.fechaNacimientoEmpleado || '',
+        duiEmpleado: employee.duiEmpleado || '',
+        nitEmpleado: employee.nitEmpleado || '',
+        oficioEmpleado: employee.oficioEmpleado || 'Cajero',
+        telefonoEmpleado: employee.telefonoEmpleado || '',
+        correoEmpleado: employee.correoEmpleado || ''
+      });
+    } else {
+      setFormData({
+        idEmpleado: '',
+        alias: '',
+        clave: '',
+        nombreEmpleado: '',
+        generoEmpleado: true,
+        fechaNacimientoEmpleado: '',
+        duiEmpleado: '',
+        nitEmpleado: '',
+        oficioEmpleado: '',
+        telefonoEmpleado: '',
+        correoEmpleado: ''
+      });
+    }
+  }, [isOpen]);
+
+  const handleChange = (e) => {
+    const { name, value, type, checked } = e.target;
+    setFormData((prev) => ({
+      ...prev,
+      [name]: type === 'checkbox' ? checked : value
+    }));
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    onSave(formData);
+  };
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={isEditing ? `Editar Empleado #${formData.idEmpleado}` : 'Añadir Nuevo Empleado'}
+      subtitle="Ingrese los datos del usuario del sistema"
+      maxWidth="750px"
+      disableBackdropClose={true}
+    >
+      <form onSubmit={handleSubmit}>
+        <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(320px,1fr))]">
+          <div className="flex flex-col gap-[0.4rem] mb-[1.1rem]">
+            <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">Alias / Nombre de Usuario</label>
+            <input
+              type="text"
+              name="alias"
+              className="w-full py-[0.6rem] px-4 bg-(--bg-input) border-[1.5px] border-(--border) rounded-full text-(--text-primary) text-sm outline-none transition-[border-color,box-shadow,background] duration-150 font-sans focus:border-(--accent) focus:bg-(--bg-surface) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)] placeholder:text-(--text-dim) disabled:bg-(--bg-muted) disabled:text-(--text-muted) disabled:cursor-not-allowed read-only:bg-(--bg-muted) read-only:text-(--text-muted) read-only:cursor-not-allowed"
+              placeholder="Ej. ADMIN, MHERNANDEZ"
+              value={formData.alias}
+              onChange={handleChange}
+              required
+            />
+          </div>
+
+          <div className="flex flex-col gap-[0.4rem] mb-[1.1rem]">
+            <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">Contraseña {isEditing && '(Dejar en blanco para no cambiar)'}</label>
+            <input
+              type="password"
+              name="clave"
+              className="w-full py-[0.6rem] px-4 bg-(--bg-input) border-[1.5px] border-(--border) rounded-full text-(--text-primary) text-sm outline-none transition-[border-color,box-shadow,background] duration-150 font-sans focus:border-(--accent) focus:bg-(--bg-surface) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)] placeholder:text-(--text-dim) disabled:bg-(--bg-muted) disabled:text-(--text-muted) disabled:cursor-not-allowed read-only:bg-(--bg-muted) read-only:text-(--text-muted) read-only:cursor-not-allowed"
+              placeholder="••••••••"
+              value={formData.clave}
+              onChange={handleChange}
+              required={!isEditing}
+            />
+          </div>
+
+          <div className="flex flex-col gap-[0.4rem] mb-[1.1rem]">
+            <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">Nombre Completo</label>
+            <input
+              type="text"
+              name="nombreEmpleado"
+              className="w-full py-[0.6rem] px-4 bg-(--bg-input) border-[1.5px] border-(--border) rounded-full text-(--text-primary) text-sm outline-none transition-[border-color,box-shadow,background] duration-150 font-sans focus:border-(--accent) focus:bg-(--bg-surface) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)] placeholder:text-(--text-dim) disabled:bg-(--bg-muted) disabled:text-(--text-muted) disabled:cursor-not-allowed read-only:bg-(--bg-muted) read-only:text-(--text-muted) read-only:cursor-not-allowed"
+              placeholder="Nombre y Apellidos"
+              value={formData.nombreEmpleado}
+              onChange={handleChange}
+              required
+            />
+          </div>
+
+          <div className="flex flex-col gap-[0.4rem] mb-[1.1rem]">
+            <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">Cargo / Puesto (Opcional)</label>
+            <input
+              type="text"
+              name="oficioEmpleado"
+              className="w-full py-[0.6rem] px-4 bg-(--bg-input) border-[1.5px] border-(--border) rounded-full text-(--text-primary) text-sm outline-none transition-[border-color,box-shadow,background] duration-150 font-sans focus:border-(--accent) focus:bg-(--bg-surface) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)] placeholder:text-(--text-dim) disabled:bg-(--bg-muted) disabled:text-(--text-muted) disabled:cursor-not-allowed read-only:bg-(--bg-muted) read-only:text-(--text-muted) read-only:cursor-not-allowed"
+              placeholder="Ej. Cajero, Administrador (opcional)"
+              value={formData.oficioEmpleado}
+              onChange={handleChange}
+            />
+          </div>
+
+          <div className="flex flex-col gap-[0.4rem] mb-[1.1rem]">
+            <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">Género</label>
+            <select
+              name="generoEmpleado"
+              className="w-full py-[0.6rem] px-4 bg-(--bg-input) border-[1.5px] border-(--border) rounded-full text-(--text-primary) text-sm outline-none transition-[border-color,box-shadow,background] duration-150 font-sans focus:border-(--accent) focus:bg-(--bg-surface) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)] placeholder:text-(--text-dim) disabled:bg-(--bg-muted) disabled:text-(--text-muted) disabled:cursor-not-allowed read-only:bg-(--bg-muted) read-only:text-(--text-muted) read-only:cursor-not-allowed"
+              value={formData.generoEmpleado ? 'true' : 'false'}
+              onChange={(e) => setFormData({ ...formData, generoEmpleado: e.target.value === 'true' })}
+            >
+              <option value="true">Masculino</option>
+              <option value="false">Femenino</option>
+            </select>
+          </div>
+
+          <div className="flex flex-col gap-[0.4rem] mb-[1.1rem]">
+            <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">Fecha de Nacimiento</label>
+            <DatePicker
+              name="fechaNacimientoEmpleado"
+              value={formData.fechaNacimientoEmpleado}
+              onChange={handleChange}
+              minYear={1930}
+              maxYear={new Date().getFullYear()}
+              max={new Date().toISOString().slice(0, 10)}
+              defaultViewYear={1995}
+              quickShortcuts={false}
+              placeholder="DD/MM/AAAA"
+              required
+            />
+          </div>
+
+          <div className="flex flex-col gap-[0.4rem] mb-[1.1rem]">
+            <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">DUI Empleado</label>
+            <input
+              type="text"
+              name="duiEmpleado"
+              className="w-full py-[0.6rem] px-4 bg-(--bg-input) border-[1.5px] border-(--border) rounded-full text-(--text-primary) text-sm outline-none transition-[border-color,box-shadow,background] duration-150 font-sans focus:border-(--accent) focus:bg-(--bg-surface) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)] placeholder:text-(--text-dim) disabled:bg-(--bg-muted) disabled:text-(--text-muted) disabled:cursor-not-allowed read-only:bg-(--bg-muted) read-only:text-(--text-muted) read-only:cursor-not-allowed"
+              placeholder="00000000-0"
+              value={formData.duiEmpleado}
+              onChange={handleChange}
+              required
+            />
+          </div>
+
+          <div className="flex flex-col gap-[0.4rem] mb-[1.1rem]">
+            <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">NIT Empleado</label>
+            <input
+              type="text"
+              name="nitEmpleado"
+              className="w-full py-[0.6rem] px-4 bg-(--bg-input) border-[1.5px] border-(--border) rounded-full text-(--text-primary) text-sm outline-none transition-[border-color,box-shadow,background] duration-150 font-sans focus:border-(--accent) focus:bg-(--bg-surface) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)] placeholder:text-(--text-dim) disabled:bg-(--bg-muted) disabled:text-(--text-muted) disabled:cursor-not-allowed read-only:bg-(--bg-muted) read-only:text-(--text-muted) read-only:cursor-not-allowed"
+              placeholder="0000-000000-000-0"
+              value={formData.nitEmpleado}
+              onChange={handleChange}
+              required
+            />
+          </div>
+
+          <div className="flex flex-col gap-[0.4rem] mb-[1.1rem]">
+            <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">Teléfono (Opcional)</label>
+            <input
+              type="text"
+              name="telefonoEmpleado"
+              className="w-full py-[0.6rem] px-4 bg-(--bg-input) border-[1.5px] border-(--border) rounded-full text-(--text-primary) text-sm outline-none transition-[border-color,box-shadow,background] duration-150 font-sans focus:border-(--accent) focus:bg-(--bg-surface) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)] placeholder:text-(--text-dim) disabled:bg-(--bg-muted) disabled:text-(--text-muted) disabled:cursor-not-allowed read-only:bg-(--bg-muted) read-only:text-(--text-muted) read-only:cursor-not-allowed"
+              placeholder="Ej. 7000-0000"
+              value={formData.telefonoEmpleado}
+              onChange={handleChange}
+            />
+          </div>
+
+          <div className="flex flex-col gap-[0.4rem] mb-[1.1rem]">
+            <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">Correo Electrónico (Opcional)</label>
+            <input
+              type="email"
+              name="correoEmpleado"
+              className="w-full py-[0.6rem] px-4 bg-(--bg-input) border-[1.5px] border-(--border) rounded-full text-(--text-primary) text-sm outline-none transition-[border-color,box-shadow,background] duration-150 font-sans focus:border-(--accent) focus:bg-(--bg-surface) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)] placeholder:text-(--text-dim) disabled:bg-(--bg-muted) disabled:text-(--text-muted) disabled:cursor-not-allowed read-only:bg-(--bg-muted) read-only:text-(--text-muted) read-only:cursor-not-allowed"
+              placeholder="empleado@correo.com"
+              value={formData.correoEmpleado}
+              onChange={handleChange}
+            />
+          </div>
+        </div>
+
+        <div className="flex justify-end gap-3 mt-6">
+          <button type="button" className="inline-flex items-center justify-center gap-[0.4rem] rounded-full border-[1.5px] cursor-pointer transition-all duration-180 ease-in-out no-underline whitespace-nowrap tracking-[-0.01em] hover:-translate-y-px active:translate-y-0 font-sans font-semibold py-[0.6rem] px-5 text-sm bg-(--bg-surface) text-(--text-secondary) border-(--border) shadow-(--shadow-xs) hover:bg-(--bg-hover) hover:border-[#cbd5e1]" onClick={onClose}>
+            Cancelar
+          </button>
+          <button type="submit" className="inline-flex items-center justify-center gap-[0.4rem] rounded-full border-[1.5px] border-transparent cursor-pointer transition-all duration-180 ease-in-out no-underline whitespace-nowrap tracking-[-0.01em] hover:-translate-y-px active:translate-y-0 font-sans font-semibold py-[0.6rem] px-5 text-sm bg-(--accent) text-white shadow-[0_4px_14px_var(--accent-shadow)] hover:bg-(--accent-hover) hover:shadow-[0_6px_20px_var(--accent-shadow)]">
+            <Check size={18} /> {isEditing ? 'Guardar Cambios' : 'Registrar Empleado'}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+};
