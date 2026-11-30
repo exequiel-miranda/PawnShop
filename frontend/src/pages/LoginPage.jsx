@@ -49,7 +49,7 @@ export const LoginPage = ({ onLoginSuccess }) => {
         {/* Brand */}
         <div className="mb-8">
           <h1 className="text-2xl font-extrabold text-(--text-primary) tracking-[-0.03em]">
-            Bienvenidoss
+            Bienvenido a mi app
           </h1>
           <p className="text-sm text-(--text-muted) mt-1">
             Inicia sesión en Money PawnShop
