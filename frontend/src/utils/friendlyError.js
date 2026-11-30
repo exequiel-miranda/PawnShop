@@ -41,6 +41,9 @@ export function friendlyError(err, context = '') {
 
   // ── Authentication ─────────────────────────────────────────────────────────
   if (status === 401 || raw.includes('401') || raw.toLowerCase().includes('unauthorized') || raw.includes('no autorizado')) {
+    if (context.toLowerCase().includes('login')) {
+      return raw || 'Usuario o contraseña incorrectos.';
+    }
     return 'Su sesión ha expirado. Por favor inicie sesión nuevamente.';
   }
 

@@ -479,7 +479,7 @@ export const ContractsPage = () => {
       {/* ── TABLE VIEW ── */}
       {viewMode === 'table' && (
         <div className="flex flex-col min-w-0">
-          <div className="bg-(--bg-surface) border border-(--border-light) rounded-(--r-2xl) overflow-x-auto shadow-(--shadow-xs)">
+          <div className="bg-(--bg-surface) border border-(--border-light) rounded-(--r-2xl) overflow-x-auto shadow-(--shadow-xs) table-scroll-wrapper">
             <table className="w-full text-left text-sm [border-collapse:collapse]">
               <thead>
                 <tr className="bg-(--bg-muted)">

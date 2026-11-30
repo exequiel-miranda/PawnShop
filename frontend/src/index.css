@@ -83,6 +83,30 @@
 
 html { font-size: 16px; }
 
+/* ───────────────────────────────────────────────────────────
+   RESPONSIVE LAYOUT GUARD
+   The app is designed for desktop (Electron). We set a hard
+   minimum of 820 px so the content never collapses below
+   that threshold — the window itself is also clamped to
+   minWidth: 980 in Electron main.js.
+─────────────────────────────────────────────────────────── */
+#root {
+  min-width: 820px;
+}
+
+/* Tables always scroll horizontally inside their container
+   instead of letting content overflow and get clipped.    */
+.table-scroll-wrapper {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Make sure every <table> inside a scroll wrapper does not
+   shrink narrower than its natural content width.         */
+.table-scroll-wrapper table {
+  min-width: 600px;
+}
+
 body {
   
   font-family: var(--font-sans);

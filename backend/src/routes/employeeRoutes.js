@@ -8,7 +8,7 @@ import { fallbackStore } from '../services/fallbackStore.js';
 const router = Router();
 
 /**
- * Valida si un string ya es un hash vÃ¡lido de bcrypt ($2a$, $2b$, $2y$)
+ * Valida si un string ya es un hash válido de bcrypt ($2a$, $2b$, $2y$)
  */
 export const isBcryptHash = (str) => {
   if (!str || typeof str !== 'string') return false;
@@ -16,7 +16,7 @@ export const isBcryptHash = (str) => {
 };
 
 /**
- * Encripta la contraseÃ±a usando bcrypt (cost factor 10) si no estÃ¡ encriptada aÃºn
+ * Encripta la contraseña usando bcrypt (cost factor 10) si no está encriptada aún
  */
 export const hashPasswordIfNeeded = async (pwd) => {
   if (!pwd || typeof pwd !== 'string') return null;
@@ -29,7 +29,7 @@ export const hashPasswordIfNeeded = async (pwd) => {
 };
 
 /**
- * MigraciÃ³n en caliente: busca todos los empleados con contraseÃ±as en texto plano
+ * Migración en caliente: busca todos los empleados con contraseñas en texto plano
  * y las reemplaza inmediatamente por su correspondiente hash seguro de bcrypt.
  */
 export const ensureAllPasswordsHashed = async () => {
@@ -42,14 +42,14 @@ export const ensureAllPasswordsHashed = async () => {
         const hashed = await bcrypt.hash(emp.clave, 10);
         await Employee.updateOne({ _id: emp._id }, { clave: hashed });
         migratedCount++;
-        console.log(`âœ“ ContraseÃ±a encriptada para empleado #${emp.idEmpleado} (${emp.alias})`);
+        console.log(`✓ Contraseña encriptada para empleado #${emp.idEmpleado} (${emp.alias})`);
       }
     }
     if (migratedCount > 0) {
-      console.log(`[SEGURIDAD] Se encriptaron con bcrypt ${migratedCount} contraseÃ±as en texto plano.`);
+      console.log(`[SEGURIDAD] Se encriptaron con bcrypt ${migratedCount} contraseñas en texto plano.`);
     }
   } catch (err) {
-    console.warn('! Error al verificar contraseÃ±as encriptadas:', err.message);
+    console.warn('! Error al verificar contraseñas encriptadas:', err.message);
   }
 };
 
@@ -70,7 +70,7 @@ const isSelfAction = async (targetId, currentUserId, currentUserAlias) => {
   return false;
 };
 
-// â”€â”€â”€ POST /api/empleados/login â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── POST /api/empleados/login ──────────────────────────────────────────────
 router.post('/login', async (req, res) => {
   try {
     const { alias, clave } = req.body || {};
@@ -78,7 +78,7 @@ router.post('/login', async (req, res) => {
       return res.status(400).json({ message: 'El usuario o alias es obligatorio.' });
     }
     if (!clave || !String(clave).trim()) {
-      return res.status(400).json({ message: 'La contraseÃ±a es obligatoria.' });
+      return res.status(400).json({ message: 'La contraseña es obligatoria.' });
     }
 
     const cleanAlias = String(alias).trim().toLowerCase();
@@ -99,16 +99,16 @@ router.post('/login', async (req, res) => {
     }
 
     if (user.estado === false || user.activo === false) {
-      return res.status(403).json({ message: 'El usuario estÃ¡ inactivo. Contacte al administrador.' });
+      return res.status(403).json({ message: 'El usuario está inactivo. Contacte al administrador.' });
     }
 
-    // ValidaciÃ³n segura de contraseÃ±a
+    // Validación segura de contraseña
     let isMatch = false;
     if (user.clave) {
       if (isBcryptHash(user.clave)) {
         isMatch = await bcrypt.compare(String(clave), user.clave);
       } else {
-        // En caso de contraseÃ±a en texto plano, validar y migrar inmediatamente a bcrypt
+        // En caso de contraseña en texto plano, validar y migrar inmediatamente a bcrypt
         isMatch = user.clave === String(clave);
         if (isMatch && getIsMongoConnected()) {
           const newHash = await bcrypt.hash(String(clave), 10);
@@ -118,12 +118,12 @@ router.post('/login', async (req, res) => {
     }
 
     if (!isMatch) {
-      return res.status(401).json({ message: 'ContraseÃ±a incorrecta.' });
+      return res.status(401).json({ message: 'Contraseña incorrecta.' });
     }
 
     const { clave: _, ...userSafe } = user;
     return res.json({
-      message: 'Inicio de sesiÃ³n correcto',
+      message: 'Inicio de sesión correcto',
       user: userSafe
     });
   } catch (error) {
@@ -131,7 +131,7 @@ router.post('/login', async (req, res) => {
   }
 });
 
-// â”€â”€â”€ POST /api/empleados/login-dev (Acceso desarrollo sin contraseÃ±a) â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── POST /api/empleados/login-dev (Acceso desarrollo sin contraseña) ─────────
 router.post('/login-dev', async (req, res) => {
   try {
     const { alias } = req.body || {};
@@ -164,7 +164,7 @@ router.post('/login-dev', async (req, res) => {
 
     const { clave: _, ...userSafe } = user;
     return res.json({
-      message: 'Inicio de sesiÃ³n en modo desarrollo correcto',
+      message: 'Inicio de sesión en modo desarrollo correcto',
       user: userSafe
     });
   } catch (error) {
@@ -238,7 +238,7 @@ router.post('/', async (req, res) => {
       data.oficioEmpleado = String(data.oficioEmpleado).trim();
     }
 
-    // Encriptar contraseÃ±a siempre con bcrypt antes de guardar
+    // Encriptar contraseña siempre con bcrypt antes de guardar
     if (data.clave && typeof data.clave === 'string' && data.clave.trim()) {
       data.clave = await hashPasswordIfNeeded(data.clave);
     } else {
@@ -270,13 +270,13 @@ router.put('/:id', async (req, res) => {
     if (data.estado === false || data.estado === 'Inactivo') {
       const isSelf = await isSelfAction(id, currentUserId, currentUserAlias);
       if (isSelf) {
-        return res.status(400).json({ message: 'No puede desactivar su propio usuario de sesiÃ³n actual.' });
+        return res.status(400).json({ message: 'No puede desactivar su propio usuario de sesión actual.' });
       }
     }
 
-    // Manejo de contraseÃ±a al editar:
-    // Si viene vacÃ­a o no fue modificada, no sobreescribir la contraseÃ±a existente en la BD.
-    // Si viene una nueva contraseÃ±a en texto plano, encriptarla con bcrypt.
+    // Manejo de contraseña al editar:
+    // Si viene vacía o no fue modificada, no sobreescribir la contraseña existente en la BD.
+    // Si viene una nueva contraseña en texto plano, encriptarla con bcrypt.
     if (data.clave !== undefined) {
       if (typeof data.clave === 'string' && data.clave.trim()) {
         data.clave = await hashPasswordIfNeeded(data.clave);
@@ -315,7 +315,7 @@ router.delete('/:id', async (req, res) => {
     // Guard: Prevent deactivating self
     const isSelf = await isSelfAction(id, currentUserId, currentUserAlias);
     if (isSelf) {
-      return res.status(400).json({ message: 'No puede desactivar su propio usuario de sesiÃ³n actual.' });
+      return res.status(400).json({ message: 'No puede desactivar su propio usuario de sesión actual.' });
     }
 
     if (!getIsMongoConnected()) {

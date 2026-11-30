@@ -10,7 +10,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const plantillasDir = resolve(__dirname, '../../../plantillas');
 const templateUrlsPath = resolve(__dirname, '../config/templateUrls.json');
 
-// â”€â”€â”€ Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Helpers ──────────────────────────────────────────────────────────────────
 
 const MESES = [
   'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
@@ -20,7 +20,7 @@ const MESES = [
 const UNIDADES = [
   '', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete',
   'ocho', 'nueve', 'diez', 'once', 'doce', 'trece', 'catorce',
-  'quince', 'diecisÃ©is', 'diecisiete', 'dieciocho', 'diecinueve'
+  'quince', 'dieciséis', 'diecisiete', 'dieciocho', 'diecinueve'
 ];
 
 const DECENAS = [
@@ -41,7 +41,7 @@ function _integerToLetras(n) {
 
   if (n >= 1000000) {
     const m = Math.floor(n / 1000000);
-    result += (m === 1 ? 'un millÃ³n' : _integerToLetras(m) + ' millones') + ' ';
+    result += (m === 1 ? 'un millón' : _integerToLetras(m) + ' millones') + ' ';
     n %= 1000000;
   }
 
@@ -73,7 +73,7 @@ function numberToLetras(amount) {
   const cents = Math.round((n - entero) * 100);
   const texto = _integerToLetras(entero);
   const cap = texto.charAt(0).toUpperCase() + texto.slice(1);
-  return `${cap} con ${String(cents).padStart(2, '0')}/100 dÃ³lares`;
+  return `${cap} con ${String(cents).padStart(2, '0')}/100 dólares`;
 }
 
 const DIGITOS_LETRAS = ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve'];
@@ -106,7 +106,7 @@ function calculateAge(birthDateStr) {
   return age > 0 ? age : null;
 }
 
-// â”€â”€â”€ XML replacement helper â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── XML replacement helper ───────────────────────────────────────────────────
 
 /**
  * Replaces ${variable} placeholders inside a Word document XML.
@@ -150,7 +150,7 @@ function replaceInXml(xmlContent, variables) {
   return xml;
 }
 
-// â”€â”€â”€ Template file resolution â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Template file resolution ─────────────────────────────────────────────────
 
 function getTemplateKey(docType) {
   const map = {
@@ -198,10 +198,10 @@ async function getTemplateBuffer(key) {
     return readFileSync(localPath);
   }
 
-  throw new Error(`Plantilla no encontrada para la clave: "${key}". Verifique la configuraciÃ³n en el apartado de GestiÃ³n de Plantillas de Word.`);
+  throw new Error(`Plantilla no encontrada para la clave: "${key}". Verifique la configuración en el apartado de Gestión de Plantillas de Word.`);
 }
 
-// â”€â”€â”€ Variable builders â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Variable builders ────────────────────────────────────────────────────────
 
 function buildVariables(docType, contrato, cliente, empleado) {
   const c   = contrato || {};
@@ -235,7 +235,7 @@ function buildVariables(docType, contrato, cliente, empleado) {
     plazoLetras:                      intToLetras(plazo),
     cantidadHojas:                    'dos (2)',
 
-    // Fechas expediciÃ³n
+    // Fechas expedición
     fechaContratacion: fechaExp.toLocaleDateString('es-SV'),
     fechaExpedicion:   fechaExp.toLocaleDateString('es-SV'),
     diaExpedicion:     String(fechaExp.getDate()).padStart(2, '0'),
@@ -255,7 +255,7 @@ function buildVariables(docType, contrato, cliente, empleado) {
     oficioCliente:             cl.oficioCliente             || 'comerciante',
     domicilioCliente:          cl.domicilioCliente          || cl.departamentoCliente || 'San Salvador',
     direccionCliente:          cl.direccionCliente          || cl.domicilioCliente || 'San Salvador',
-    tipoDocumentoNombre:       cl.tipoDocumento             || 'Documento Ãšnico de Identidad',
+    tipoDocumentoNombre:       cl.tipoDocumento             || 'Documento Único de Identidad',
     duiCliente:                cl.duiCliente                || '',
     duiClienteLetras:          duiToLetras(cl.duiCliente),
     fechaExpedicionDocCliente: cl.fechaExpedicionDocCliente || '',
@@ -297,15 +297,15 @@ function buildApartadoVariables(apartado) {
   const anio = fechaExp.getFullYear();
   const fechaLarga = `${dia} de ${mes.charAt(0).toUpperCase() + mes.slice(1)} de ${anio}`;
 
-  // DescripciÃ³n con marca limpia si no viene ya incluida
+  // Descripción con marca limpia si no viene ya incluida
   const descripcion = (apt.descripcionProducto || '').trim();
   const marca = (apt.marca || '').trim();
   const descripcionCompleta = marca && !descripcion.toLowerCase().includes(marca.toLowerCase())
     ? `${descripcion} marca ${marca}`
     : descripcion;
 
-  // Monto en letras sin sufijo 'dÃ³lares' repetido
-  const abonoLetras = numberToLetras(abono).replace(/\s*dÃ³lares\s*$/i, '');
+  // Monto en letras sin sufijo 'dólares' repetido
+  const abonoLetras = numberToLetras(abono).replace(/\s*dólares\s*$/i, '');
 
   return {
     abono: abono.toFixed(2),
@@ -353,7 +353,7 @@ function buildPurchaseVariables(compra) {
   };
 }
 
-// â”€â”€â”€ Main controller â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Main controller ──────────────────────────────────────────────────────────
 
 export const generateDocument = async (req, res) => {
   try {
@@ -363,12 +363,12 @@ export const generateDocument = async (req, res) => {
     const isReciboCompra = docType === 'recibo_compra';
 
     if (!docType || (!contrato && !isApartado && !apartado && !isReciboCompra)) {
-      return res.status(400).json({ message: 'Se requieren docType y datos vÃ¡lidos.' });
+      return res.status(400).json({ message: 'Se requieren docType y datos válidos.' });
     }
 
     const key = getTemplateKey(docType);
     if (!key) {
-      return res.status(400).json({ message: `Tipo de documento no vÃ¡lido: ${docType}` });
+      return res.status(400).json({ message: `Tipo de documento no válido: ${docType}` });
     }
 
     if (isReciboCompra) {

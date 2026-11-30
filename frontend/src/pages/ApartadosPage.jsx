@@ -373,7 +373,7 @@ export const ApartadosPage = () => {
           ) : viewMode === 'table' ? (
             /* TABLE VIEW */
             <div className="bg-(--bg-surface) border border-(--border-light) rounded-2xl overflow-hidden shadow-(--shadow-xs)">
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto table-scroll-wrapper">
                 <table className="w-full text-left text-sm [border-collapse:collapse]">
                   <thead>
                     <tr className="bg-(--bg-muted)">

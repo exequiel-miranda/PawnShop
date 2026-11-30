@@ -26,7 +26,7 @@ const nextContractId = async (offset = 0) => {
     const candidate = (Number(last?.idContrato) || 100) + 1 + offset;
     const exists = await Contract.exists({ idContrato: candidate });
     if (!exists) return candidate;
-    // Collision detected â€“ wait a small random jitter and retry with a fresh read
+    // Collision detected – wait a small random jitter and retry with a fresh read
     await new Promise(r => setTimeout(r, 10 + Math.random() * 20));
   }
   // Fallback: use timestamp-based ID (practically unique)
@@ -405,7 +405,7 @@ export const createContract = async (req, res) => {
       contractData.idOriginal = contractData.idOriginal !== '' && contractData.idOriginal != null ? Number(contractData.idOriginal) : null;
     }
 
-    // Auto-completar fecha de vencimiento si no se especificÃ³ (fechaExpedicion + plazo)
+    // Auto-completar fecha de vencimiento si no se especificó (fechaExpedicion + plazo)
     if (!contractData.fechaVencimiento && contractData.fechaExpedicion) {
       try {
         const d = new Date(contractData.fechaExpedicion.replace(' ', 'T'));
@@ -484,7 +484,7 @@ export const updateContract = async (req, res) => {
     }
 
     omitBlankFinancials(updates);
-    // Recalcular y persistir desglose si se envÃ­an capital o tasa
+    // Recalcular y persistir desglose si se envían capital o tasa
     if ((updates.cantidadPrestada != null && updates.cantidadPrestada !== '') ||
         (updates.interes != null && updates.interes !== '')) {
       if (updates.cantidadPrestada == null || updates.cantidadPrestada === '' ||
@@ -572,10 +572,10 @@ export const createTransaction = async (req, res) => {
 
     const monto = parseFloat(montoTransaccion) || 0;
     if (!tipoTransaccion || monto <= 0) {
-      return res.status(400).json({ message: 'Tipo de transacciÃ³n y monto son requeridos.' });
+      return res.status(400).json({ message: 'Tipo de transacción y monto son requeridos.' });
     }
     if (tipoTransaccion !== 'Abono' && tipoTransaccion !== 'Sobreprestamo') {
-      return res.status(400).json({ message: 'Tipo de transacciÃ³n invÃ¡lido. Use Abono o Sobreprestamo.' });
+      return res.status(400).json({ message: 'Tipo de transacción inválido. Use Abono o Sobreprestamo.' });
     }
 
     if (!getIsMongoConnected()) {
@@ -590,7 +590,7 @@ export const createTransaction = async (req, res) => {
 
     // 2. Validate that the original is in an active state
     if (!['Activo', 'Activo con Retraso', 'En Espera'].includes(original.estado)) {
-      return res.status(400).json({ message: `No se puede aplicar una transacciÃ³n a un contrato en estado "${original.estado}".` });
+      return res.status(400).json({ message: `No se puede aplicar una transacción a un contrato en estado "${original.estado}".` });
     }
 
     // 3. Calculate new amount
@@ -604,7 +604,7 @@ export const createTransaction = async (req, res) => {
       newAmount = newAmount + monto;
     }
 
-    // 4. Get next idContrato (atomic â€“ avoids E11000 on batch renewals)
+    // 4. Get next idContrato (atomic – avoids E11000 on batch renewals)
     const newId = await nextContractId();
 
     // 5. Build employee info
@@ -616,7 +616,7 @@ export const createTransaction = async (req, res) => {
       } catch (_) {}
     }
 
-    // 6. Calculate new financial fields (misma fÃ³rmula que el alta de contratos)
+    // 6. Calculate new financial fields (misma fórmula que el alta de contratos)
     const interes = parseFloat(original.interes) || 0;
     const fin = computeContractFinancials(newAmount, interes);
 
@@ -663,7 +663,7 @@ export const createTransaction = async (req, res) => {
       nombreEmpleadoAbono: tipoTransaccion === 'Abono' ? empTransName : '',
       idEmpleadoSobreprestamo: tipoTransaccion === 'Sobreprestamo' && idEmpleadoTransaccion ? Number(idEmpleadoTransaccion) : null,
       nombreEmpleadoSobreprestamo: tipoTransaccion === 'Sobreprestamo' ? empTransName : '',
-      notas: `${tipoTransaccion === 'Abono' ? 'Abono' : 'SobreprÃ©stamo'} de $${monto.toFixed(2)} sobre contrato #${original.idContrato}`,
+      notas: `${tipoTransaccion === 'Abono' ? 'Abono' : 'Sobrepréstamo'} de $${monto.toFixed(2)} sobre contrato #${original.idContrato}`,
       comentarios: '',
       imagenes: []
     };

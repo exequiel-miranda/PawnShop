@@ -16,6 +16,7 @@ import { SettingsPage } from './pages/SettingsPage';
 import { ReportsPage } from './pages/ReportsPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { ThemeProvider } from './context/ThemeContext';
+import { ZoomProvider } from './context/ZoomContext';
 
 // Protected Route Component Wrapper
 const ProtectedRoute = ({ children, onLogout }) => {
@@ -52,6 +53,7 @@ export function App() {
   return (
     <HashRouter>
       <ThemeProvider>
+        <ZoomProvider>
         <Routes>
           {/* Public Login Route */}
           <Route path="/login" element={<LoginPage onLoginSuccess={handleLoginSuccess} />} />
@@ -146,6 +148,7 @@ export function App() {
           {/* Catch-all 404 Route */}
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
+      </ZoomProvider>
       </ThemeProvider>
     </HashRouter>
   );

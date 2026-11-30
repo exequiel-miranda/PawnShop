@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { friendlyError } from '../utils/friendlyError';
+import { useZoom } from '../context/ZoomContext';
 
 import { configService } from '../services/configService';
 import { authService } from '../services/authService';
@@ -9,9 +10,10 @@ import { DepuracionModal } from '../components/modals/DepuracionModal';
 import { WordTemplatesManager } from '../components/settings/WordTemplatesManager';
 import { ImportSQLModal } from '../components/modals/ImportSQLModal';
 import { Toast } from '../components/ui/Toast';
-import { RefreshCw, Download, Upload, UserX, ShieldAlert, FileCode2 } from 'lucide-react';
+import { RefreshCw, Download, Upload, UserX, ShieldAlert, FileCode2, ZoomIn, ZoomOut, Monitor } from 'lucide-react';
 
 export const SettingsPage = () => {
+  const { zoom, zoomIn, zoomOut, zoomReset, setZoom, minZoom, maxZoom } = useZoom();
   const [interes, setInteres] = useState(9.4);
   const [toast, setToast] = useState({ message: '', type: 'success' });
   const [backupFile, setBackupFile] = useState(null);
@@ -157,6 +159,70 @@ export const SettingsPage = () => {
         </p>
       </div>
 
+
+
+      {/* ── Apariencia: Zoom ── */}
+      <div className="bg-(--bg-surface) border border-(--border-light) rounded-(--r-2xl) p-6 shadow-(--shadow-xs) mb-8">
+        <div className="flex items-center gap-2 mb-1">
+          <span className="w-8 h-8 rounded-lg bg-[#f0f9ff] text-[#0ea5e9] flex items-center justify-center">
+            <Monitor size={18} />
+          </span>
+          <h2 className="text-[1.1rem] text-[#0f172a]">Apariencia y Zoom</h2>
+        </div>
+        <p className="text-[0.85rem] text-[#64748b] mb-5">
+          Ajusta el tamaño de la interfaz. Los cambios se aplican inmediatamente y se recuerdan al reabrir la aplicación.
+        </p>
+
+        <div className="flex flex-wrap items-center gap-4">
+          {/* Zoom out */}
+          <button
+            type="button"
+            onClick={zoomOut}
+            disabled={zoom <= minZoom}
+            title="Reducir zoom"
+            className="w-9 h-9 rounded-full border border-(--border) bg-(--bg-surface) flex items-center justify-center text-(--text-secondary) hover:bg-(--bg-hover) disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+          >
+            <ZoomOut size={16} />
+          </button>
+
+          {/* Slider */}
+          <div className="flex flex-col items-center gap-1 flex-1 min-w-[180px] max-w-xs">
+            <input
+              type="range"
+              min={Math.round(minZoom * 100)}
+              max={Math.round(maxZoom * 100)}
+              step={5}
+              value={Math.round(zoom * 100)}
+              onChange={(e) => setZoom(Number(e.target.value) / 100)}
+              className="w-full accent-[#059669] cursor-pointer"
+            />
+            <span className="text-[0.78rem] font-semibold text-(--text-secondary) tabular-nums">
+              {Math.round(zoom * 100)}%
+            </span>
+          </div>
+
+          {/* Zoom in */}
+          <button
+            type="button"
+            onClick={zoomIn}
+            disabled={zoom >= maxZoom}
+            title="Aumentar zoom"
+            className="w-9 h-9 rounded-full border border-(--border) bg-(--bg-surface) flex items-center justify-center text-(--text-secondary) hover:bg-(--bg-hover) disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+          >
+            <ZoomIn size={16} />
+          </button>
+
+          {/* Reset */}
+          <button
+            type="button"
+            onClick={zoomReset}
+            title="Restablecer zoom al 100%"
+            className="inline-flex items-center gap-1.5 rounded-full border border-(--border) bg-(--bg-surface) px-3 py-1.5 text-xs font-semibold text-(--text-secondary) hover:bg-(--bg-hover) transition-all"
+          >
+            100%
+          </button>
+        </div>
+      </div>
 
       {/* Interés Predeterminado */}
       <div className="bg-(--bg-surface) border border-(--border-light) rounded-(--r-2xl) p-6 shadow-(--shadow-xs) mb-8">

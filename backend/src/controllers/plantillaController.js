@@ -11,7 +11,7 @@ import { writeFileSync, readFileSync } from 'fs';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const templateUrlsPath = resolve(__dirname, '../config/templateUrls.json');
 
-// â”€â”€â”€ Sync templateUrls.json from MongoDB / Defaults â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Sync templateUrls.json from MongoDB / Defaults ─────────────────────────
 
 async function syncTemplateUrls() {
   try {
@@ -36,7 +36,7 @@ async function syncTemplateUrls() {
   }
 }
 
-// â”€â”€â”€ GET /api/plantillas â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── GET /api/plantillas ──────────────────────────────────────────────────────
 
 export const listarPlantillas = async (req, res) => {
   try {
@@ -46,7 +46,7 @@ export const listarPlantillas = async (req, res) => {
 
     let plantillas = await PlantillaTemplate.find({}).sort({ nombre: 1 }).lean();
 
-    // Si MongoDB no tiene plantillas registradas (ej. primer arranque en producciÃ³n),
+    // Si MongoDB no tiene plantillas registradas (ej. primer arranque en producción),
     // se auto-siembran con las oficiales de Cloudinary.
     if (!plantillas || plantillas.length === 0) {
       try {
@@ -62,21 +62,21 @@ export const listarPlantillas = async (req, res) => {
     return res.json(plantillas);
   } catch (err) {
     console.error('Error al listar plantillas desde MongoDB, usando respaldo:', err.message);
-    // Como respaldo resiliente para no quebrar la UI en producciÃ³n, retornamos las predeterminadas
+    // Como respaldo resiliente para no quebrar la UI en producción, retornamos las predeterminadas
     return res.json(fallbackStore.getPlantillas());
   }
 };
 
-// â”€â”€â”€ POST /api/plantillas/upload â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── POST /api/plantillas/upload ─────────────────────────────────────────────
 
 export const subirPlantilla = async (req, res) => {
   try {
     if (!isCloudinaryConfigured()) {
-      return res.status(503).json({ message: 'Cloudinary no estÃ¡ configurado en el servidor.' });
+      return res.status(503).json({ message: 'Cloudinary no está configurado en el servidor.' });
     }
 
     if (!req.file) {
-      return res.status(400).json({ message: 'No se recibiÃ³ ningÃºn archivo .docx.' });
+      return res.status(400).json({ message: 'No se recibió ningún archivo .docx.' });
     }
 
     const { nombre, descripcion, clave } = req.body;
@@ -117,7 +117,7 @@ export const subirPlantilla = async (req, res) => {
 
     if (existente) {
       return res.status(409).json({
-        message: `Ya existe una plantilla con ese nombre o clave: "${existente.nombre}" (clave: ${existente.clave}). ElimÃ­nela primero o use un nombre/clave distintos.`
+        message: `Ya existe una plantilla con ese nombre o clave: "${existente.nombre}" (clave: ${existente.clave}). Elimínela primero o use un nombre/clave distintos.`
       });
     }
 
@@ -131,7 +131,7 @@ export const subirPlantilla = async (req, res) => {
   }
 };
 
-// â”€â”€â”€ PUT /api/plantillas/:id â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── PUT /api/plantillas/:id ─────────────────────────────────────────────────
 // Replaces the file and/or updates metadata
 
 export const actualizarPlantilla = async (req, res) => {
@@ -145,7 +145,7 @@ export const actualizarPlantilla = async (req, res) => {
 
       if (req.file) {
         if (!isCloudinaryConfigured()) {
-          return res.status(503).json({ message: 'Cloudinary no estÃ¡ configurado en el servidor.' });
+          return res.status(503).json({ message: 'Cloudinary no está configurado en el servidor.' });
         }
         const existing = fallbackStore.getPlantillas().find(p => String(p._id) === String(req.params.id) || p.clave === req.params.id);
         const clave = existing?.clave || 'plantilla_custom';
@@ -172,7 +172,7 @@ export const actualizarPlantilla = async (req, res) => {
     // If a new file was uploaded, replace it in Cloudinary
     if (req.file) {
       if (!isCloudinaryConfigured()) {
-        return res.status(503).json({ message: 'Cloudinary no estÃ¡ configurado en el servidor.' });
+        return res.status(503).json({ message: 'Cloudinary no está configurado en el servidor.' });
       }
       const result = await uploadRawFile(req.file.buffer, plantilla.clave, 'plantillas');
       plantilla.cloudinaryPublicId = result.public_id;
@@ -190,7 +190,7 @@ export const actualizarPlantilla = async (req, res) => {
   }
 };
 
-// â”€â”€â”€ DELETE /api/plantillas/:id â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── DELETE /api/plantillas/:id ───────────────────────────────────────────────
 
 export const eliminarPlantilla = async (req, res) => {
   try {
@@ -211,7 +211,7 @@ export const eliminarPlantilla = async (req, res) => {
         await cloudinary.uploader.destroy(plantilla.cloudinaryPublicId, { resource_type: 'raw' });
       } catch (err) {
         console.warn('No se pudo eliminar de Cloudinary:', err.message);
-        // Continue â€” still delete from DB to avoid orphans
+        // Continue — still delete from DB to avoid orphans
       }
     }
 
@@ -225,7 +225,7 @@ export const eliminarPlantilla = async (req, res) => {
   }
 };
 
-// â”€â”€â”€ GET /api/plantillas/:id/descargar â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── GET /api/plantillas/:id/descargar ───────────────────────────────────────
 
 export const descargarPlantilla = async (req, res) => {
   try {
