@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Printer, Download, X, FileText } from 'lucide-react';
 import { numberToLetters, formatLongDate } from '../../utils/numberToLetters';
+import { formatCurrency } from '../../utils/formatCurrency';
 import { documentApi } from '../../services/apiClient';
 
 export const ReciboCompraModal = ({ isOpen, onClose, purchase }) => {
@@ -16,7 +17,7 @@ export const ReciboCompraModal = ({ isOpen, onClose, purchase }) => {
       : (purchase.precio || 0)
   ) || 0;
 
-  const precioFormatted = `$${precioNum.toFixed(2)}`;
+  const precioFormatted = formatCurrency(precioNum);
   const precioEnLetras = numberToLetters(precioNum);
   const fechaCompra = purchase.fechaCompra || new Date().toISOString().slice(0, 10);
   const fechaLarga = formatLongDate(fechaCompra);

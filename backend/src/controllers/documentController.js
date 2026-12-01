@@ -12,6 +12,8 @@ const templateUrlsPath = resolve(__dirname, '../config/templateUrls.json');
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
+const formatMoney = (n) => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
 const MESES = [
   'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
   'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'
@@ -221,10 +223,10 @@ function buildVariables(docType, contrato, cliente, empleado) {
     // Contrato
     idContrato:                       String(c.idContrato || ''),
     idContratoLetras:                 intToLetras(c.idContrato),
-    cantidadPrestada:                 `${cantidadPrestada.toFixed(2)}`,
-    cantidadRenovar:                  `${cantidadRenovar.toFixed(2)}`,
+    cantidadPrestada:                 formatMoney(cantidadPrestada),
+    cantidadRenovar:                  formatMoney(cantidadRenovar),
     cantidadRenovarLetras:            numberToLetras(cantidadRenovar),
-    cantidadCancelar:                 `${cantidadCancelar.toFixed(2)}`,
+    cantidadCancelar:                 formatMoney(cantidadCancelar),
     cantidadPrestadaLetras:           numberToLetras(cantidadPrestada),
     cantidadPrestadaMasInteresLetras: numberToLetras(cantidadCancelar),
     prenda:                           c.prenda        || '',
@@ -308,17 +310,17 @@ function buildApartadoVariables(apartado) {
   const abonoLetras = numberToLetras(abono).replace(/\s*dólares\s*$/i, '');
 
   return {
-    abono: abono.toFixed(2),
+    abono: formatMoney(abono),
     abonoLetras: abonoLetras,
     nombreCliente: apt.nombreCliente || 'Cliente',
     telefonoCliente: apt.telefonoCliente || '',
     descripcionProducto: descripcionCompleta,
-    precioVenta: precioVenta.toFixed(2),
+    precioVenta: formatMoney(precioVenta),
     fechaApartado: formatShortDate(apt.fechaApartado),
-    saldoActual: saldoActual.toFixed(2),
-    saldoAnterior: parseFloat(apt.saldoAnterior || precioVenta).toFixed(2),
+    saldoActual: formatMoney(saldoActual),
+    saldoAnterior: formatMoney(parseFloat(apt.saldoAnterior || precioVenta)),
     fechaVencimientoReserva: formatShortDate(apt.fechaVencimientoReserva) || 'A convenir',
-    cobroPorDesistir: cobroPorDesistir.toFixed(2),
+    cobroPorDesistir: formatMoney(cobroPorDesistir),
     fechaLarga: fechaLarga,
     nombreEmpleado: apt.nombreEmpleado || 'Administrador',
     numeroRecibo: apt.numeroRecibo || `APT-${String(apt.idApartado || 1).padStart(4, '0')}`,
@@ -340,7 +342,7 @@ function buildPurchaseVariables(compra) {
   return {
     NumeroRecibo:              p.numeroRecibo || `REC-${String(p.idCompra || 1).padStart(5, '0')}`,
     fecha:                     fechaLarga,
-    precioCompra:              `${precioCompra.toFixed(2)}`,
+    precioCompra:              formatMoney(precioCompra),
     precioLetras:              numberToLetras(precioCompra),
     descripcionProducto:       p.descripcion   || p.prenda || '',
     nombreCliente:             p.nombreCliente || 'Cliente',

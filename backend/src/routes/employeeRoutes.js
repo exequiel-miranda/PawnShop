@@ -131,47 +131,6 @@ router.post('/login', async (req, res) => {
   }
 });
 
-// ─── POST /api/empleados/login-dev (Acceso desarrollo sin contraseña) ─────────
-router.post('/login-dev', async (req, res) => {
-  try {
-    const { alias } = req.body || {};
-    const cleanAlias = alias ? String(alias).trim().toLowerCase() : 'admin';
-    let user = null;
-
-    if (getIsMongoConnected()) {
-      user = await Employee.findOne({
-        alias: { $regex: new RegExp(`^${cleanAlias}$`, 'i') }
-      }).lean();
-
-      if (!user) {
-        user = await Employee.findOne({ activo: { $ne: false } }).sort({ idEmpleado: 1 }).lean();
-      }
-    } else {
-      user = (fallbackStore.getEmployees() || []).find(
-        (e) => e.alias && e.alias.toLowerCase() === cleanAlias
-      ) || (fallbackStore.getEmployees() || [])[0];
-    }
-
-    if (!user) {
-      user = {
-        idEmpleado: 1,
-        nombreEmpleado: 'Administrador (Desarrollo)',
-        alias: 'ADMIN',
-        activo: true,
-        estado: true
-      };
-    }
-
-    const { clave: _, ...userSafe } = user;
-    return res.json({
-      message: 'Inicio de sesión en modo desarrollo correcto',
-      user: userSafe
-    });
-  } catch (error) {
-    return res.status(500).json({ message: friendlyError(error) });
-  }
-});
-
 router.get('/', async (req, res) => {
   try {
     const { activo, estado } = req.query;

@@ -1,6 +1,6 @@
 {
   "name": "pawnshop",
-  "version": "1.2.1",
+  "version": "1.2.6",
   "description": "Sistema de gestion PawnShop",
   "author": "PawnShop",
   "main": "electron/main.js",
@@ -15,64 +15,67 @@
     "electron": "^45.5.0",
     "electron-builder": "^26.18.0"
   },
-  "build": {
-    "appId": "com.pawnshop.desktop",
-    "productName": "PawnShop",
-    "directories": {
-      "output": "release"
+  
+"build": {
+  "appId": "com.pawnshop.desktop",
+  "productName": "PawnShop",
+  "artifactName": "${productName}-Setup-${version}.${ext}",
+  "directories": {
+    "output": "release"
+  },
+  "files": [
+    "electron/**/*",
+    "package.json"
+  ],
+  "extraResources": [
+    {
+      "from": "frontend/dist",
+      "to": "frontend/dist"
     },
-    "files": [
-      "electron/**/*",
-      "package.json"
-    ],
-    "extraResources": [
-      {
-        "from": "frontend/dist",
-        "to": "frontend/dist"
-      },
-      {
-        "from": "frontend/public/dui",
-        "to": "frontend/public/dui"
-      },
-      {
-        "from": "backend",
-        "to": "backend",
-        "filter": [
-          "**/*",
-          "!**/.env",
-          "!**/.cache/**"
-        ]
-      },
-      {
-        "from": "backend/node_modules",
-        "to": "backend/node_modules"
-      }
-    ],
-    "win": {
-      "target": [
-        {
-          "target": "nsis",
-          "arch": [
-            "x64"
-          ]
-        }
+    {
+      "from": "frontend/public/dui",
+      "to": "frontend/public/dui"
+    },
+    {
+      "from": "backend",
+      "to": "backend",
+      "filter": [
+        "**/*",
+        "!**/.env",
+        "!**/.cache/**"
       ]
     },
-    "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
-      "createStartMenuShortcut": true,
-      "shortcutName": "PawnShop"
-    },
-    "publish": [
+    {
+      "from": "backend/node_modules",
+      "to": "backend/node_modules"
+    }
+  ],
+  "win": {
+    "target": [
       {
-        "provider": "github",
-        "owner": "exequiel-miranda",
-        "repo": "PawnShop"
+        "target": "nsis",
+        "arch": [
+          "x64"
+        ]
       }
     ]
   },
+  "nsis": {
+    "oneClick": false,
+    "allowToChangeInstallationDirectory": true,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "shortcutName": "PawnShop"
+  },
+  "publish": [
+    {
+      "provider": "github",
+      "owner": "exequiel-miranda",
+      "repo": "PawnShop"
+    }
+  ]
+},
+
   "dependencies": {
     "electron-updater": "^6.8.11"
   }

@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Printer, Download, X, FileText } from 'lucide-react';
 import { numberToLetters, formatLongDate } from '../../utils/numberToLetters';
+import { formatDecimal } from '../../utils/formatCurrency';
 import { apartadoService } from '../../services/apartadoService';
 
 export const ReciboApartadoModal = ({ isOpen, onClose, apartado }) => {
@@ -153,7 +154,7 @@ export const ReciboApartadoModal = ({ isOpen, onClose, apartado }) => {
         <body>
           <div class="recibo-container">
             <div class="p-amount">
-              POR   $ ${abono.toFixed(2)}
+              POR   $ ${formatDecimal(abono)}
             </div>
 
             <div class="p-body">
@@ -164,17 +165,17 @@ export const ReciboApartadoModal = ({ isOpen, onClose, apartado }) => {
               <tr>
                 <td class="fin-label">Precio de venta</td>
                 <td class="fin-sym">$</td>
-                <td class="fin-val">${precioVenta.toFixed(2)}</td>
+                <td class="fin-val">${formatDecimal(precioVenta)}</td>
               </tr>
               <tr>
                 <td class="fin-label">Abono</td>
                 <td class="fin-sym">$</td>
-                <td class="fin-val">${abono.toFixed(2)} ${fechaAbonoShort}</td>
+                <td class="fin-val">${formatDecimal(abono)} ${fechaAbonoShort}</td>
               </tr>
               <tr class="fin-last">
                 <td class="fin-label">Saldo</td>
                 <td class="fin-sym">$</td>
-                <td class="fin-val">${saldoActual.toFixed(2)}</td>
+                <td class="fin-val">${formatDecimal(saldoActual)}</td>
               </tr>
             </table>
 
@@ -183,7 +184,7 @@ export const ReciboApartadoModal = ({ isOpen, onClose, apartado }) => {
             </div>
 
             <div class="p-notice">
-              Si desiste de la compra se le descontará $ <span class="bold">${cobroPorDesistir.toFixed(2)}</span> del anticipo
+              Si desiste de la compra se le descontará $ <span class="bold">${formatDecimal(cobroPorDesistir)}</span> del anticipo
             </div>
 
             <div class="p-date">
@@ -280,7 +281,7 @@ export const ReciboApartadoModal = ({ isOpen, onClose, apartado }) => {
             >
               {/* Top Amount */}
               <div className="text-center font-bold mb-5 tracking-wide" style={{ fontSize: '8pt' }}>
-                POR &nbsp; $ {abono.toFixed(2)}
+                POR &nbsp; $ {formatDecimal(abono)}
               </div>
 
               {/* Body Text */}
@@ -294,17 +295,17 @@ export const ReciboApartadoModal = ({ isOpen, onClose, apartado }) => {
                   <tr>
                     <td className="font-bold py-0.5 whitespace-nowrap" style={{ width: '28mm' }}>Precio de venta</td>
                     <td className="font-bold py-0.5" style={{ width: '4mm' }}>$</td>
-                    <td className="py-0.5">{precioVenta.toFixed(2)}</td>
+                    <td className="py-0.5">{formatDecimal(precioVenta)}</td>
                   </tr>
                   <tr>
                     <td className="font-bold py-0.5 whitespace-nowrap">Abono</td>
                     <td className="font-bold py-0.5">$</td>
-                    <td className="py-0.5">{abono.toFixed(2)} {fechaAbonoShort}</td>
+                    <td className="py-0.5">{formatDecimal(abono)} {fechaAbonoShort}</td>
                   </tr>
                   <tr>
                     <td className="font-bold py-0.5 pb-3 whitespace-nowrap">Saldo</td>
                     <td className="font-bold py-0.5 pb-3">$</td>
-                    <td className="py-0.5 pb-3">{saldoActual.toFixed(2)}</td>
+                    <td className="py-0.5 pb-3">{formatDecimal(saldoActual)}</td>
                   </tr>
                 </tbody>
               </table>
@@ -317,7 +318,7 @@ export const ReciboApartadoModal = ({ isOpen, onClose, apartado }) => {
 
               {/* Cancellation fee */}
               <div className="mb-3" style={{ lineHeight: 1.25 }}>
-                Si desiste de la compra se le descontará $ <span className="font-bold">{cobroPorDesistir.toFixed(2)}</span> del anticipo
+                Si desiste de la compra se le descontará $ <span className="font-bold">{formatDecimal(cobroPorDesistir)}</span> del anticipo
               </div>
 
               {/* Date line */}

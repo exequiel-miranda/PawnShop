@@ -6,6 +6,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   setZoom:    (level) => ipcRenderer.invoke('zoom:set', level),
   resetZoom:  ()      => ipcRenderer.invoke('zoom:reset'),
 
+  // Actualizaciones
+  checkForUpdates: () => ipcRenderer.invoke('updater:check'),
+
   // Environment flag
   isElectron: true,
 });

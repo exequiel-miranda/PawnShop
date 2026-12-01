@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Modal } from '../ui/Modal';
 import { Badge } from '../ui/Badge';
 import { contractService } from '../../services/contractService';
+import { formatCurrency } from '../../utils/formatCurrency';
 import { 
   CheckCircle2, 
   DollarSign, 
@@ -96,7 +97,7 @@ export const FinalizeProcessModal = ({
     }
 
     if (metodoPago === 'Efectivo' && montoRecibido !== '' && parsedRecibido < totalAmount) {
-      setError(`El monto recibido ($${parsedRecibido.toFixed(2)}) es menor que el total requerido ($${totalAmount.toFixed(2)}).`);
+      setError(`El monto recibido (${formatCurrency(parsedRecibido)}) es menor que el total requerido (${formatCurrency(totalAmount)}).`);
       return;
     }
 
@@ -131,7 +132,7 @@ export const FinalizeProcessModal = ({
         }
       }
 
-      const msg = `Proceso finalizado exitosamente. Se liquidaron ${selectedContracts.length} contrato(s) por un total de $${totalAmount.toFixed(2)}.`;
+      const msg = `Proceso finalizado exitosamente. Se liquidaron ${selectedContracts.length} contrato(s) por un total de ${formatCurrency(totalAmount)}.`;
       if (onSuccess) {
         onSuccess(msg);
       }
@@ -227,7 +228,7 @@ export const FinalizeProcessModal = ({
                             <Clock size={11} /> Vence: {c.fechaVencimiento ? c.fechaVencimiento.slice(0, 10) : 'N/A'}
                           </span>
                           <span>•</span>
-                          <span>Prestado: ${parseFloat(c.cantidadPrestada || 0).toFixed(2)}</span>
+                          <span>Prestado: {formatCurrency(parseFloat(c.cantidadPrestada || 0))}</span>
                         </div>
                       </div>
                     </div>
@@ -239,7 +240,7 @@ export const FinalizeProcessModal = ({
                           A Pagar
                         </span>
                         <span className="text-sm font-extrabold text-emerald-700">
-                          ${amount.toFixed(2)}
+                          {formatCurrency(amount)}
                         </span>
                       </div>
                     </div>
@@ -256,7 +257,7 @@ export const FinalizeProcessModal = ({
                 Total a Cobrar ({selectedContracts.length} contrato{selectedContracts.length !== 1 ? 's' : ''}):
               </span>
               <span className="text-2xl font-black text-emerald-700 tracking-tight">
-                ${totalAmount.toFixed(2)}
+                {formatCurrency(totalAmount)}
               </span>
             </div>
 
@@ -291,7 +292,7 @@ export const FinalizeProcessModal = ({
                       onClick={handleExactAmount}
                       className="text-[0.7rem] font-bold text-emerald-700 hover:text-emerald-900 transition underline cursor-pointer bg-transparent border-none p-0"
                     >
-                      Exacto (${totalAmount.toFixed(2)})
+                      Exacto ({formatCurrency(totalAmount)})
                     </button>
                   </div>
                   <div className="relative">
@@ -327,7 +328,7 @@ export const FinalizeProcessModal = ({
                   {parsedRecibido >= totalAmount ? 'Cambio a entregar al cliente:' : 'Monto pendiente de cubrir:'}
                 </span>
                 <span className="text-base font-extrabold">
-                  ${(parsedRecibido >= totalAmount ? cambio : falta).toFixed(2)}
+                  {formatCurrency(parsedRecibido >= totalAmount ? cambio : falta)}
                 </span>
               </div>
             )}
@@ -382,7 +383,7 @@ export const FinalizeProcessModal = ({
               ) : (
                 <>
                   <Check size={16} />
-                  <span>Confirmar Liquidación (${totalAmount.toFixed(2)})</span>
+                  <span>Confirmar Liquidación ({formatCurrency(totalAmount)})</span>
                 </>
               )}
             </button>

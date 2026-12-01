@@ -3,9 +3,15 @@
  * across the application.
  */
 
+const CURRENCY_FORMATTER = new Intl.NumberFormat('en-US', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
 /**
- * Formats a numeric value or numeric string to standard currency with 2 decimals:
- * Example: 450 -> "$450.00", "350.5" -> "$350.50", null -> "$0.00"
+ * Formats a numeric value or numeric string to standard currency with
+ * comma thousand separators and 2 decimals:
+ * Example: 11921.6 -> "$11,921.60", 450 -> "$450.00", null -> "$0.00"
  *
  * @param {number|string|null|undefined} amount
  * @param {boolean} includeSymbol - whether to prepend '$' (default true)
@@ -19,8 +25,9 @@ export function formatCurrency(amount, includeSymbol = true) {
   if (isNaN(num)) {
     return includeSymbol ? '$0.00' : '0.00';
   }
-  const formatted = num.toFixed(2);
-  return includeSymbol ? `$${formatted}` : formatted;
+  const formatted = CURRENCY_FORMATTER.format(Math.abs(num));
+  const sign = num < 0 ? '-' : '';
+  return includeSymbol ? `${sign}$${formatted}` : `${sign}${formatted}`;
 }
 
 /**

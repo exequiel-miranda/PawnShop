@@ -19,23 +19,23 @@ const today = () => new Date().toISOString().slice(0, 10);
 const firstOfYear = () => new Date().getFullYear() + '-01-01';
 
 const STATUS_COLORS = {
-  'Activo':             'bg-emerald-100 text-emerald-800 border-emerald-200',
+  'Activo': 'bg-emerald-100 text-emerald-800 border-emerald-200',
   'Activo con Retraso': 'bg-amber-100 text-amber-800 border-amber-200',
-  'Mora':               'bg-rose-100 text-rose-800 border-rose-200',
-  'Cancelado':          'bg-slate-100 text-slate-700 border-slate-300',
-  'Renovado':           'bg-blue-100 text-blue-800 border-blue-200',
-  'Vendido':            'bg-purple-100 text-purple-800 border-purple-200',
-  'Vencido':            'bg-stone-100 text-stone-700 border-stone-300',
-  'Empeño':             'bg-emerald-100 text-emerald-800 border-emerald-200',
-  'Compra':             'bg-indigo-100 text-indigo-800 border-indigo-200',
-  'En Stock':           'bg-sky-100 text-sky-800 border-sky-200',
+  'Mora': 'bg-rose-100 text-rose-800 border-rose-200',
+  'Cancelado': 'bg-slate-100 text-slate-700 border-slate-300',
+  'Renovado': 'bg-blue-100 text-blue-800 border-blue-200',
+  'Vendido': 'bg-purple-100 text-purple-800 border-purple-200',
+  'Vencido': 'bg-stone-100 text-stone-700 border-stone-300',
+  'Empeño': 'bg-emerald-100 text-emerald-800 border-emerald-200',
+  'Compra': 'bg-indigo-100 text-indigo-800 border-indigo-200',
+  'En Stock': 'bg-sky-100 text-sky-800 border-sky-200',
   'Regalo Especial (Top 1)': 'bg-amber-100 text-amber-900 border-amber-300 font-extrabold',
   'Regalo Especial (Top 2)': 'bg-yellow-100 text-yellow-900 border-yellow-300 font-bold',
   'Regalo Especial (Top 3)': 'bg-orange-100 text-orange-900 border-orange-300 font-bold',
   'Regalo Premium (Top 10)': 'bg-purple-100 text-purple-800 border-purple-200 font-bold',
-  'Detalle VIP (Top 20)':    'bg-blue-100 text-blue-800 border-blue-200 font-semibold',
-  'Cliente Frecuente':       'bg-emerald-50 text-emerald-800 border-emerald-200',
-  'Cliente Estándar':        'bg-slate-100 text-slate-600 border-slate-200',
+  'Detalle VIP (Top 20)': 'bg-blue-100 text-blue-800 border-blue-200 font-semibold',
+  'Cliente Frecuente': 'bg-emerald-50 text-emerald-800 border-emerald-200',
+  'Cliente Estándar': 'bg-slate-100 text-slate-600 border-slate-200',
 };
 
 const StatusBadge = ({ status }) => {
@@ -179,7 +179,12 @@ export const ReportsPage = () => {
   // Clientes con desglose state
   const [expandedClientIds, setExpandedClientIds] = useState(new Set());
   const [clientSearchTerm, setClientSearchTerm] = useState('');
-  const [clientFilterMode, setClientFilterMode] = useState('todos'); // 'todos' | 'con_contratos' | 'activos'
+  const [clientFilterMode, setClientFilterMode] = useState('todos'); // 'todos' | 'con_contratos' | 'activos' | 'mora' | 'sin_contratos'
+  const [clientContractStatuses, setClientContractStatuses] = useState(new Set()); // empty = todos
+  const [clientAccountStatus, setClientAccountStatus] = useState('todos'); // 'todos' | 'Activo' | 'Inactivo'
+  const [clientMinContracts, setClientMinContracts] = useState(0); // 0 | 1 | 3 | 5 | 10
+  const [clientDateFrom, setClientDateFrom] = useState('');
+  const [clientDateTo, setClientDateTo] = useState('');
 
   // Results & UI state
   const [rows, setRows] = useState(null);
@@ -200,8 +205,12 @@ export const ReportsPage = () => {
   }, [allReportsList, activeTab]);
 
   const toggleSort = (field) => {
-    if (sortField === field) setSortAsc(v => !v);
-    else { setSortField(field); setSortAsc(false); }
+    const targetField = field === 'ranking' ? 'rankNum' : field;
+    if (sortField === targetField) setSortAsc(v => !v);
+    else {
+      setSortField(targetField);
+      setSortAsc(targetField === 'rankNum');
+    }
   };
 
   const toggleStatus = (s) => setSelectedStatuses(prev => {
@@ -407,6 +416,7 @@ export const ReportsPage = () => {
           const totalPrestado = cliContracts.reduce((sum, c) => sum + (parseFloat(c.cantidadPrestada) || 0), 0);
           const totalPagar = cliContracts.reduce((sum, c) => sum + (parseFloat(c.cantidadPagar) || 0), 0);
           const activos = cliContracts.filter(c => ['Activo', 'Activo con Retraso', 'Mora'].includes(c.estado)).length;
+          const mora = cliContracts.filter(c => ['Activo con Retraso', 'Mora', 'Vencido'].includes(c.estado)).length;
           const renovados = cliContracts.filter(c => c.estado === 'Renovado').length;
           const cancelados = cliContracts.filter(c => c.estado === 'Cancelado' || c.estado === 'Liquidado').length;
 
@@ -428,6 +438,7 @@ export const ReportsPage = () => {
             totalPagar,
             interesGenerado,
             activos,
+            mora,
             renovados,
             cancelados,
             estado: cli.estado || (cli.activo ? 'Activo' : 'Inactivo'),
@@ -501,6 +512,8 @@ export const ReportsPage = () => {
             finalRows = ranked.filter(r => r.totalContratos >= 3 || r.interesGenerado >= 30);
           }
 
+          setSortField('rankNum');
+          setSortAsc(true);
           setRows(finalRows);
         } else {
           setRows(clientStats.sort((a, b) => b.totalPrestado - a.totalPrestado));
@@ -745,26 +758,76 @@ export const ReportsPage = () => {
     });
   }, [rows, sortField, sortAsc]);
 
-  // Filtered rows for display (supports search & filter mode in 'clientes' tab)
+  // Filtered rows for display (supports search, portfolio, contract status, account status, min contracts & date range in 'clientes' tab)
   const displayRows = useMemo(() => {
     if (!sortedRows) return [];
     if (activeTab === 'clientes') {
-      return sortedRows.filter(r => {
-        if (clientFilterMode === 'con_contratos' && r.totalContratos === 0) return false;
-        if (clientFilterMode === 'activos' && r.activos === 0) return false;
-        if (clientSearchTerm.trim()) {
-          const q = clientSearchTerm.toLowerCase();
+      const hasStatusFilter = clientContractStatuses.size > 0;
+      const hasDateFilter = Boolean(clientDateFrom || clientDateTo);
+      const q = clientSearchTerm.trim().toLowerCase();
+
+      return sortedRows.reduce((acc, r) => {
+        if (clientAccountStatus !== 'todos' && r.estado !== clientAccountStatus) return acc;
+        if (clientFilterMode === 'con_contratos' && r.totalContratos === 0) return acc;
+        if (clientFilterMode === 'activos' && r.activos === 0) return acc;
+        if (clientFilterMode === 'mora' && (r.mora || 0) === 0) return acc;
+        if (clientFilterMode === 'sin_contratos' && r.totalContratos > 0) return acc;
+
+        let filteredContratos = r.contratos || [];
+        if (hasStatusFilter || hasDateFilter) {
+          filteredContratos = filteredContratos.filter(c => {
+            if (hasStatusFilter && !clientContractStatuses.has(c.estado)) return false;
+            const cDate = c.fechaExpedicion ? String(c.fechaExpedicion).slice(0, 10) : '';
+            if (clientDateFrom && (!cDate || cDate < clientDateFrom)) return false;
+            if (clientDateTo && (!cDate || cDate > clientDateTo)) return false;
+            return true;
+          });
+          if (filteredContratos.length === 0) return acc;
+        }
+
+        const effectiveTotal = filteredContratos.length;
+        if (clientMinContracts > 0 && effectiveTotal < clientMinContracts) return acc;
+
+        if (q) {
           const matchName = String(r.nombre || '').toLowerCase().includes(q);
           const matchDui = String(r.dui || '').toLowerCase().includes(q);
           const matchTel = String(r.telefono || '').toLowerCase().includes(q);
           const matchId = String(r.id || '').includes(q);
-          return matchName || matchDui || matchTel || matchId;
+          const matchContract = filteredContratos.some(c =>
+            String(c.idContrato || '').includes(q) ||
+            String(c.descripcionPrenda || '').toLowerCase().includes(q)
+          );
+          if (!matchName && !matchDui && !matchTel && !matchId && !matchContract) return acc;
         }
-        return true;
-      });
+
+        if (hasStatusFilter || hasDateFilter) {
+          const totalPrestado = filteredContratos.reduce((s, c) => s + (c.cantidadPrestada || 0), 0);
+          const totalPagar = filteredContratos.reduce((s, c) => s + (c.cantidadPagar || 0), 0);
+          const interesGenerado = filteredContratos.reduce((s, c) => s + (c.interes || 0), 0);
+          const activos = filteredContratos.filter(c => ['Activo', 'Activo con Retraso', 'Mora'].includes(c.estado)).length;
+          const mora = filteredContratos.filter(c => ['Activo con Retraso', 'Mora', 'Vencido'].includes(c.estado)).length;
+          const renovados = filteredContratos.filter(c => c.estado === 'Renovado').length;
+          const cancelados = filteredContratos.filter(c => c.estado === 'Cancelado' || c.estado === 'Liquidado').length;
+          acc.push({
+            ...r,
+            contratos: filteredContratos,
+            totalContratos: effectiveTotal,
+            totalPrestado,
+            totalPagar,
+            interesGenerado,
+            activos,
+            mora,
+            renovados,
+            cancelados,
+          });
+        } else {
+          acc.push(r);
+        }
+        return acc;
+      }, []);
     }
     return sortedRows;
-  }, [sortedRows, activeTab, clientSearchTerm, clientFilterMode]);
+  }, [sortedRows, activeTab, clientSearchTerm, clientFilterMode, clientContractStatuses, clientAccountStatus, clientMinContracts, clientDateFrom, clientDateTo]);
 
   // Compute live statistics for summary cards & printing
   const stats = useMemo(() => {
@@ -931,7 +994,7 @@ export const ReportsPage = () => {
 
       const wsData = [
         cols.map(c => c.label),
-        ...sortedRows.map(r => cols.map(c => {
+        ...displayRows.map(r => cols.map(c => {
           const val = r[c.key];
           if (c.date) return formatDate(val);
           if (c.currency) return typeof val === 'number' ? val.toFixed(2) : val;
@@ -1026,7 +1089,7 @@ export const ReportsPage = () => {
 
       const cols = cfg.colsLandscape || cfg.colsPortrait;
       const head = [cols.map(c => c.label)];
-      const body = sortedRows.map(r => cols.map(c => {
+      const body = displayRows.map(r => cols.map(c => {
         const val = r[c.key];
         if (c.date) return formatDate(val);
         if (c.currency) return formatCurrency(val);
@@ -1121,18 +1184,16 @@ export const ReportsPage = () => {
                         key={r.id}
                         type="button"
                         onClick={() => handleSelectReport(r.id)}
-                        className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-all duration-150 ${
-                          isSelected
+                        className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-all duration-150 ${isSelected
                             ? 'bg-emerald-50 text-emerald-950 font-bold border border-emerald-300 shadow-xs'
                             : 'text-(--text-secondary) hover:bg-(--bg-hover) hover:text-(--text-primary) border border-transparent'
-                        }`}
+                          }`}
                       >
                         <div
-                          className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
-                            isSelected
+                          className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors ${isSelected
                               ? 'bg-emerald-600 text-white'
                               : 'bg-slate-100 text-slate-600'
-                          }`}
+                            }`}
                         >
                           <Icon size={16} />
                         </div>
@@ -1216,8 +1277,8 @@ export const ReportsPage = () => {
                     <label className="text-[0.75rem] font-semibold text-(--text-secondary) uppercase tracking-wide">Periodo Rápido</label>
                     <div className="flex flex-wrap gap-2">
                       {[
-                        { label: 'Este mes', fn: () => { const n = new Date(); setStartDate(n.getFullYear() + '-' + String(n.getMonth()+1).padStart(2,'0') + '-01'); setEndDate(today()); } },
-                        { label: 'Últimos 3 meses', fn: () => { const n = new Date(); n.setMonth(n.getMonth()-3); setStartDate(n.toISOString().slice(0,10)); setEndDate(today()); } },
+                        { label: 'Este mes', fn: () => { const n = new Date(); setStartDate(n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-01'); setEndDate(today()); } },
+                        { label: 'Últimos 3 meses', fn: () => { const n = new Date(); n.setMonth(n.getMonth() - 3); setStartDate(n.toISOString().slice(0, 10)); setEndDate(today()); } },
                         { label: 'Este año', fn: () => { setStartDate(firstOfYear()); setEndDate(today()); } },
                         { label: 'Histórico Completo', fn: () => { setStartDate('2000-01-01'); setEndDate(today()); } },
                       ].map(({ label, fn }) => (
@@ -1250,11 +1311,10 @@ export const ReportsPage = () => {
                         key={w.id}
                         type="button"
                         onClick={() => setVencimientoWindow(w.id)}
-                        className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition-all ${
-                          vencimientoWindow === w.id
+                        className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition-all ${vencimientoWindow === w.id
                             ? 'bg-amber-600 text-white border-amber-600 shadow-xs'
                             : 'bg-(--bg-muted) text-(--text-secondary) border-(--border-light) hover:bg-(--bg-hover)'
-                        }`}
+                          }`}
                       >
                         {w.label}
                       </button>
@@ -1291,33 +1351,30 @@ export const ReportsPage = () => {
                         <button
                           type="button"
                           onClick={() => setVipSortCriteria('ganancias')}
-                          className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
-                            vipSortCriteria === 'ganancias'
+                          className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${vipSortCriteria === 'ganancias'
                               ? 'bg-amber-500 text-white shadow-xs'
                               : 'text-slate-600 hover:text-slate-900'
-                          }`}
+                            }`}
                         >
                           Mayor Ganancia
                         </button>
                         <button
                           type="button"
                           onClick={() => setVipSortCriteria('contratos')}
-                          className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
-                            vipSortCriteria === 'contratos'
+                          className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${vipSortCriteria === 'contratos'
                               ? 'bg-amber-500 text-white shadow-xs'
                               : 'text-slate-600 hover:text-slate-900'
-                          }`}
+                            }`}
                         >
                           Más Contratos
                         </button>
                         <button
                           type="button"
                           onClick={() => setVipSortCriteria('prestado')}
-                          className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
-                            vipSortCriteria === 'prestado'
+                          className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${vipSortCriteria === 'prestado'
                               ? 'bg-amber-500 text-white shadow-xs'
                               : 'text-slate-600 hover:text-slate-900'
-                          }`}
+                            }`}
                         >
                           Mayor Capital
                         </button>
@@ -1330,36 +1387,32 @@ export const ReportsPage = () => {
                         <button
                           type="button"
                           onClick={() => setVipFilterMode('todos')}
-                          className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
-                            vipFilterMode === 'todos' ? 'bg-slate-800 text-white shadow-xs font-bold' : 'text-slate-600'
-                          }`}
+                          className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${vipFilterMode === 'todos' ? 'bg-slate-800 text-white shadow-xs font-bold' : 'text-slate-600'
+                            }`}
                         >
                           Todos ({rows?.length || 0})
                         </button>
                         <button
                           type="button"
                           onClick={() => setVipFilterMode('calificados')}
-                          className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
-                            vipFilterMode === 'calificados' ? 'bg-emerald-600 text-white shadow-xs font-bold' : 'text-slate-600'
-                          }`}
+                          className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${vipFilterMode === 'calificados' ? 'bg-emerald-600 text-white shadow-xs font-bold' : 'text-slate-600'
+                            }`}
                         >
                           Calificados Regalo
                         </button>
                         <button
                           type="button"
                           onClick={() => setVipFilterMode('top10')}
-                          className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
-                            vipFilterMode === 'top10' ? 'bg-amber-600 text-white shadow-xs font-bold' : 'text-slate-600'
-                          }`}
+                          className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${vipFilterMode === 'top10' ? 'bg-amber-600 text-white shadow-xs font-bold' : 'text-slate-600'
+                            }`}
                         >
                           Top 10
                         </button>
                         <button
                           type="button"
                           onClick={() => setVipFilterMode('top20')}
-                          className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
-                            vipFilterMode === 'top20' ? 'bg-amber-600 text-white shadow-xs font-bold' : 'text-slate-600'
-                          }`}
+                          className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${vipFilterMode === 'top20' ? 'bg-amber-600 text-white shadow-xs font-bold' : 'text-slate-600'
+                            }`}
                         >
                           Top 20
                         </button>
@@ -1391,7 +1444,7 @@ export const ReportsPage = () => {
                       <button
                         type="button"
                         onClick={() => {
-                          const ids = (rows || []).map(r => r.id);
+                          const ids = (displayRows || []).map(r => r.id);
                           setExpandedClientIds(new Set(ids));
                         }}
                         className="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-blue-700 border border-blue-300 hover:bg-blue-50 transition-all shadow-2xs cursor-pointer"
@@ -1414,7 +1467,7 @@ export const ReportsPage = () => {
                       <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                       <input
                         type="text"
-                        placeholder="Buscar por cliente, DUI o teléfono..."
+                        placeholder="Buscar por cliente, DUI, teléfono, prenda o # contrato..."
                         value={clientSearchTerm}
                         onChange={e => setClientSearchTerm(e.target.value)}
                         className="w-full pl-9 pr-8 py-1.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-blue-600 shadow-2xs"
@@ -1430,38 +1483,156 @@ export const ReportsPage = () => {
                       )}
                     </div>
 
-                    {/* Filter pills */}
+                    {/* Portfolio filter pills */}
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-bold text-slate-700 text-xs">Filtrar:</span>
-                      <div className="inline-flex bg-white rounded-xl p-0.5 border border-slate-300 shadow-2xs">
+                      <span className="font-bold text-slate-700 text-xs">Cartera:</span>
+                      <div className="inline-flex flex-wrap bg-white rounded-xl p-0.5 border border-slate-300 shadow-2xs">
                         <button
                           type="button"
                           onClick={() => setClientFilterMode('todos')}
-                          className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
-                            clientFilterMode === 'todos' ? 'bg-slate-800 text-white shadow-xs font-bold' : 'text-slate-600'
-                          }`}
+                          className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${clientFilterMode === 'todos' ? 'bg-slate-800 text-white shadow-xs font-bold' : 'text-slate-600'}`}
                         >
                           Todos ({rows?.length || 0})
                         </button>
                         <button
                           type="button"
                           onClick={() => setClientFilterMode('con_contratos')}
-                          className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
-                            clientFilterMode === 'con_contratos' ? 'bg-blue-600 text-white shadow-xs font-bold' : 'text-slate-600'
-                          }`}
+                          className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${clientFilterMode === 'con_contratos' ? 'bg-blue-600 text-white shadow-xs font-bold' : 'text-slate-600'}`}
                         >
                           Con contratos ({rows?.filter(r => r.totalContratos > 0).length || 0})
                         </button>
                         <button
                           type="button"
                           onClick={() => setClientFilterMode('activos')}
-                          className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
-                            clientFilterMode === 'activos' ? 'bg-emerald-600 text-white shadow-xs font-bold' : 'text-slate-600'
-                          }`}
+                          className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${clientFilterMode === 'activos' ? 'bg-emerald-600 text-white shadow-xs font-bold' : 'text-slate-600'}`}
                         >
                           Cartera activa ({rows?.filter(r => r.activos > 0).length || 0})
                         </button>
+                        <button
+                          type="button"
+                          onClick={() => setClientFilterMode('mora')}
+                          className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${clientFilterMode === 'mora' ? 'bg-rose-600 text-white shadow-xs font-bold' : 'text-slate-600'}`}
+                        >
+                          Con mora/retraso ({rows?.filter(r => (r.mora || 0) > 0).length || 0})
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setClientFilterMode('sin_contratos')}
+                          className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${clientFilterMode === 'sin_contratos' ? 'bg-slate-600 text-white shadow-xs font-bold' : 'text-slate-600'}`}
+                        >
+                          Sin contratos ({rows?.filter(r => r.totalContratos === 0).length || 0})
+                        </button>
                       </div>
+                    </div>
+                  </div>
+
+                  {/* Additional Filters: Contract Status, Client Status, Min Contracts, Date Range */}
+                  <div className="flex flex-col gap-2.5 pt-2.5 border-t border-blue-200/60 text-xs">
+                    {/* Contract status chips */}
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="font-bold text-slate-700 mr-1">Estado de contrato:</span>
+                      <button
+                        type="button"
+                        onClick={() => setClientContractStatuses(new Set())}
+                        className={`px-2.5 py-1 rounded-full text-[0.7rem] font-bold border transition-all cursor-pointer ${
+                          clientContractStatuses.size === 0
+                            ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
+                            : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100'
+                        }`}
+                      >
+                        Todos
+                      </button>
+                      {['Activo', 'Activo con Retraso', 'Mora', 'Vencido', 'Renovado', 'Cancelado', 'Liquidado', 'Vendido'].map(st => {
+                        const active = clientContractStatuses.has(st);
+                        return (
+                          <button
+                            key={st}
+                            type="button"
+                            onClick={() => {
+                              setClientContractStatuses(prev => {
+                                const next = new Set(prev);
+                                next.has(st) ? next.delete(st) : next.add(st);
+                                return next;
+                              });
+                            }}
+                            className={`px-2.5 py-1 rounded-full text-[0.7rem] font-semibold border transition-all cursor-pointer ${
+                              active
+                                ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs font-bold'
+                                : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100'
+                            }`}
+                          >
+                            {st}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* Client status, Min contracts, Date range & Clear button */}
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex flex-wrap items-center gap-3">
+                        <label className="flex items-center gap-1.5 font-semibold text-slate-700">
+                          <span>Estado cliente:</span>
+                          <select
+                            value={clientAccountStatus}
+                            onChange={e => setClientAccountStatus(e.target.value)}
+                            className="py-1 px-2.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 outline-none focus:border-blue-600 cursor-pointer"
+                          >
+                            <option value="todos">Todos</option>
+                            <option value="Activo">Activos</option>
+                            <option value="Inactivo">Inactivos</option>
+                          </select>
+                        </label>
+
+                        <label className="flex items-center gap-1.5 font-semibold text-slate-700">
+                          <span>Mín. contratos:</span>
+                          <select
+                            value={clientMinContracts}
+                            onChange={e => setClientMinContracts(Number(e.target.value))}
+                            className="py-1 px-2.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 outline-none focus:border-blue-600 cursor-pointer"
+                          >
+                            <option value={0}>Cualquiera</option>
+                            <option value={1}>1 o más</option>
+                            <option value={3}>3 o más</option>
+                            <option value={5}>5 o más</option>
+                            <option value={10}>10 o más</option>
+                          </select>
+                        </label>
+
+                        <div className="flex items-center gap-1.5 font-semibold text-slate-700">
+                          <span>Contratos desde:</span>
+                          <input
+                            type="date"
+                            value={clientDateFrom}
+                            onChange={e => setClientDateFrom(e.target.value)}
+                            className="py-1 px-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 outline-none focus:border-blue-600"
+                          />
+                          <span>hasta:</span>
+                          <input
+                            type="date"
+                            value={clientDateTo}
+                            onChange={e => setClientDateTo(e.target.value)}
+                            className="py-1 px-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 outline-none focus:border-blue-600"
+                          />
+                        </div>
+                      </div>
+
+                      {(clientSearchTerm || clientFilterMode !== 'todos' || clientContractStatuses.size > 0 || clientAccountStatus !== 'todos' || clientMinContracts > 0 || clientDateFrom || clientDateTo) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setClientSearchTerm('');
+                            setClientFilterMode('todos');
+                            setClientContractStatuses(new Set());
+                            setClientAccountStatus('todos');
+                            setClientMinContracts(0);
+                            setClientDateFrom('');
+                            setClientDateTo('');
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 hover:bg-rose-100 transition-colors cursor-pointer"
+                        >
+                          <X size={12} /> Limpiar filtros ({displayRows.length})
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -1472,7 +1643,6 @@ export const ReportsPage = () => {
               {activeTab === 'prendas' && (
                 <div className="sm:col-span-4 text-xs text-(--text-muted) bg-teal-50/60 p-3 rounded-xl border border-teal-100 flex items-center justify-between">
                   <span>Muestra todas las prendas físicas bajo custodia activa (contratos activos, en mora y compras directas en almacén).</span>
-                  <span className="font-semibold text-teal-800">Inventario en Bóveda</span>
                 </div>
               )}
             </div>
@@ -1860,7 +2030,7 @@ export const ReportsPage = () => {
                                   onClick={() => toggleSort(col.key)}
                                 >
                                   {col.label}
-                                  <SortIcon field={col.key} />
+                                  <SortIcon field={col.key === 'ranking' ? 'rankNum' : col.key} />
                                 </th>
                               ))}
                             </tr>
@@ -1934,12 +2104,11 @@ export const ReportsPage = () => {
                                         const isTop2 = r.rankNum === 2 || String(val).includes('#2');
                                         const isTop3 = r.rankNum === 3 || String(val).includes('#3');
                                         formatted = (
-                                          <span className={`inline-flex items-center justify-center px-2 py-0.5 rounded-full font-black text-xs ${
-                                            isTop1 ? 'bg-amber-100 text-amber-900 border border-amber-300 shadow-2xs' :
-                                            isTop2 ? 'bg-slate-200 text-slate-800 border border-slate-300' :
-                                            isTop3 ? 'bg-orange-100 text-orange-900 border border-orange-300' :
-                                            'bg-slate-100 text-slate-600'
-                                          }`}>
+                                          <span className={`inline-flex items-center justify-center px-2 py-0.5 rounded-full font-black text-xs ${isTop1 ? 'bg-amber-100 text-amber-900 border border-amber-300 shadow-2xs' :
+                                              isTop2 ? 'bg-slate-200 text-slate-800 border border-slate-300' :
+                                                isTop3 ? 'bg-orange-100 text-orange-900 border border-orange-300' :
+                                                  'bg-slate-100 text-slate-600'
+                                            }`}>
                                             {val}
                                           </span>
                                         );
@@ -1965,11 +2134,9 @@ export const ReportsPage = () => {
                                       return (
                                         <td
                                           key={col.key}
-                                          className={`py-3 px-4 border-b border-(--border-light) text-xs ${
-                                            col.bold ? 'font-bold' : ''
-                                          } ${col.align === 'center' ? 'text-center' : ''} ${
-                                            col.align === 'right' ? 'text-right' : ''
-                                          }`}
+                                          className={`py-3 px-4 border-b border-(--border-light) text-xs ${col.bold ? 'font-bold' : ''
+                                            } ${col.align === 'center' ? 'text-center' : ''} ${col.align === 'right' ? 'text-right' : ''
+                                            }`}
                                           style={col.color ? { color: col.color } : undefined}
                                         >
                                           {formatted}
@@ -2076,15 +2243,15 @@ export const ReportsPage = () => {
                 {activeTab === 'clientes_vip'
                   ? 'Calculando Ranking VIP y Ganancias'
                   : activeTab === 'clientes'
-                  ? 'Cargando Clientes y Desglose de Contratos'
-                  : 'Calculando Estadísticas'}
+                    ? 'Cargando Clientes y Desglose de Contratos'
+                    : 'Calculando Estadísticas'}
               </h3>
               <p className="text-sm text-(--text-muted)">
                 {activeTab === 'clientes_vip'
                   ? 'Analizando historial de contratos, intereses y mejores clientes para regalos...'
                   : activeTab === 'clientes'
-                  ? 'Consolidando historial de clientes y vinculando todos sus contratos...'
-                  : 'Analizando mora, intereses de renovaciones/cancelaciones y compras...'}
+                    ? 'Consolidando historial de clientes y vinculando todos sus contratos...'
+                    : 'Analizando mora, intereses de renovaciones/cancelaciones y compras...'}
               </p>
             </div>
           )}
@@ -2113,7 +2280,7 @@ export const ReportsPage = () => {
         activeTab={activeTab}
         startDate={startDate}
         endDate={endDate}
-        rows={sortedRows}
+        rows={displayRows}
         stats={stats}
       />
 

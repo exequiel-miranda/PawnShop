@@ -34,7 +34,7 @@ export const Modal = ({ isOpen, onClose, title, subtitle, children, maxWidth = '
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto py-6 px-7">
+        <div className="flex-1 overflow-y-auto overscroll-contain py-6 px-7">
           {children}
         </div>
       </div>

@@ -227,7 +227,7 @@ export const Sidebar = ({ onLogout }) => {
   };
 
   return (
-    <div className="w-(--sidebar-w)">
+    <div className="w-(--sidebar-w) shrink-0">
       <motion.aside
         initial={{ x: -20 }}
         animate={{ x: 0 }}

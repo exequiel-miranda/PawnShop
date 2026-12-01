@@ -100,7 +100,7 @@ const QuickRenewModal = ({ contract, employees, defaultInterest, onClose, onConf
       return;
     }
     if (tipoTransaccion === 'Abono' && montoNum >= prestado) {
-      alert('El abono no puede ser igual o mayor al total del capital prestado ($' + prestado.toFixed(2) + '). Para liquidar el contrato completo, use la opción "Cancelar".');
+      alert('El abono no puede ser igual o mayor al total del capital prestado (' + formatCurrency(prestado) + '). Para liquidar el contrato completo, use la opción "Cancelar".');
       return;
     }
     if (idEmpleado) {
@@ -637,7 +637,7 @@ export const ClientContractsPage = () => {
     setToCancel(prev => prev.filter(x => x.idContrato !== renewData.idContrato));
     setToRenew(prev => [...prev.filter(x => x.idContrato !== renewData.idContrato), renewData]);
     setToast({
-      message: `Contrato #${renewData.idContrato} añadido a la cuenta para renovación${renewData.tipoTransaccion !== 'Ninguno' ? ` (${renewData.tipoTransaccion.toLowerCase()} de $${renewData.montoTransaccion.toFixed(2)})` : ''}.`,
+      message: `Contrato #${renewData.idContrato} añadido a la cuenta para renovación${renewData.tipoTransaccion !== 'Ninguno' ? ` (${renewData.tipoTransaccion.toLowerCase()} de ${formatCurrency(renewData.montoTransaccion)})` : ''}.`,
       type: 'info'
     });
     setContractToRenewModal(null);
@@ -1394,9 +1394,10 @@ export const ClientContractsPage = () => {
 
       {/* ── TABLE VIEW ── */}
       {viewMode === 'table' && (
-        <div className="flex gap-6 items-start">
-          <div className="flex-1 bg-(--bg-surface) border border-(--border-light) rounded-(--r-2xl) overflow-hidden shadow-(--shadow-xs)">
-            <table className="w-full text-left text-sm border-collapse">
+        <div className="flex gap-6 items-start min-w-0">
+          <div className="flex-1 min-w-0 bg-(--bg-surface) border border-(--border-light) rounded-(--r-2xl) overflow-hidden shadow-(--shadow-xs)">
+            <div className="overflow-x-auto table-scroll-wrapper">
+              <table className="w-full text-left text-sm border-collapse">
               <thead>
                 <tr className="bg-(--bg-muted)">
                   <th className="w-11 py-[0.85rem] px-4 border-b border-(--border-light) text-center align-middle">
@@ -1486,8 +1487,8 @@ export const ClientContractsPage = () => {
                             {renewItem && (
                               <span className="inline-flex items-center gap-1 text-[0.68rem] font-black text-amber-950 bg-amber-200 px-2 py-0.5 rounded-full border border-amber-400">
                                 <RefreshCw size={10} /> Por Renovar
-                                {renewItem.tipoTransaccion === 'Abono' && ` (+$${renewItem.montoTransaccion.toFixed(2)})`}
-                                {renewItem.tipoTransaccion === 'Sobreprestamo' && ` (-$${renewItem.montoTransaccion.toFixed(2)})`}
+                                {renewItem.tipoTransaccion === 'Abono' && ` (+${formatCurrency(renewItem.montoTransaccion)})`}
+                                {renewItem.tipoTransaccion === 'Sobreprestamo' && ` (-${formatCurrency(renewItem.montoTransaccion)})`}
                               </span>
                             )}
                             {cancelItem && (
@@ -1585,6 +1586,7 @@ export const ClientContractsPage = () => {
                 )}
               </tbody>
             </table>
+            </div>
           </div>
         </div>
       )}
@@ -1645,8 +1647,8 @@ export const ClientContractsPage = () => {
                       {renewItem && (
                         <span className="text-[0.68rem] font-black text-amber-950 bg-amber-200 px-2 py-0.5 rounded-full border border-amber-400">
                           Por Renovar
-                          {renewItem.tipoTransaccion === 'Abono' && ` (+$${renewItem.montoTransaccion.toFixed(2)})`}
-                          {renewItem.tipoTransaccion === 'Sobreprestamo' && ` (-$${renewItem.montoTransaccion.toFixed(2)})`}
+                          {renewItem.tipoTransaccion === 'Abono' && ` (+${formatCurrency(renewItem.montoTransaccion)})`}
+                          {renewItem.tipoTransaccion === 'Sobreprestamo' && ` (-${formatCurrency(renewItem.montoTransaccion)})`}
                         </span>
                       )}
                       {cancelItem && (

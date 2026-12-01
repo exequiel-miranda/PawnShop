@@ -40,7 +40,8 @@ export const ContractDetailModal = ({
   const totalCantidadPagar = live.cantidadPagarNum;
   const daysPassed = live.daysPassed;
 
-  const clientName = c.nombreCliente || client?.nombreCliente || 'Cliente';
+  const fallbackName = c.nombreCliente && !/^\d+$/.test(String(c.nombreCliente).trim()) ? c.nombreCliente : '';
+  const clientName = client?.nombreCliente || fallbackName || 'Cliente';
   const clientDui = client?.duiCliente || c.duiCliente || '';
   const clientPhone = client?.telefonoCliente || c.telefonoCliente || '';
   const clientAddress = client?.direccionCliente || c.direccionCliente || '';

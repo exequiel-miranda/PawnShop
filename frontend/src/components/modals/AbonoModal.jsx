@@ -29,7 +29,7 @@ export const AbonoModal = ({ isOpen, onClose, onSave, apartado }) => {
     if (abonoNum > saldoActual) {
       if (
         !window.confirm(
-          `El abono ($${abonoNum.toFixed(2)}) es mayor al saldo pendiente ($${saldoActual.toFixed(2)}). ¿Desea registrarlo y liquidar la prenda?`
+          `El abono (${formatCurrency(abonoNum)}) es mayor al saldo pendiente (${formatCurrency(saldoActual)}). ¿Desea registrarlo y liquidar la prenda?`
         )
       ) {
         return;

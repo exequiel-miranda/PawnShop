@@ -110,7 +110,6 @@ export const contractApi = {
 
 export const employeeApi = {
   login: (alias, clave) => request('/empleados/login', { method: 'POST', body: JSON.stringify({ alias, clave }) }),
-  loginDev: (alias) => request('/empleados/login-dev', { method: 'POST', body: JSON.stringify({ alias }) }),
   getAll: (params = {}) => {
     const qs = new URLSearchParams(
       Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== ''))

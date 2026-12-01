@@ -84,14 +84,16 @@
 html { font-size: 16px; }
 
 /* ───────────────────────────────────────────────────────────
-   RESPONSIVE LAYOUT GUARD
-   The app is designed for desktop (Electron). We set a hard
-   minimum of 820 px so the content never collapses below
-   that threshold — the window itself is also clamped to
-   minWidth: 980 in Electron main.js.
+   RESPONSIVE LAYOUT & STICKY ACTIONS COLUMN
+   Main layout always fits the viewport (Electron enforces
+   minWidth: 980). Tables scroll horizontally inside
+   .table-scroll-wrapper while keeping the last column
+   ("Acciones") pinned on the right so action buttons never
+   disappear on smaller screens.
 ─────────────────────────────────────────────────────────── */
 #root {
-  min-width: 820px;
+  width: 100%;
+  min-width: 0;
 }
 
 /* Tables always scroll horizontally inside their container
@@ -105,6 +107,43 @@ html { font-size: 16px; }
    shrink narrower than its natural content width.         */
 .table-scroll-wrapper table {
   min-width: 600px;
+}
+
+/* Pin the "Acciones" (last) column to the right edge */
+.table-scroll-wrapper th:last-child,
+.table-scroll-wrapper td:last-child:not([colspan]) {
+  position: sticky;
+  right: 0;
+  white-space: nowrap;
+  border-left: 1px solid var(--border-light);
+  box-shadow: -6px 0 12px -4px rgba(15, 23, 42, 0.06);
+}
+
+.table-scroll-wrapper th:last-child {
+  z-index: 3;
+  background-color: var(--bg-muted);
+}
+
+.table-scroll-wrapper td:last-child:not([colspan]) {
+  z-index: 2;
+  background-color: var(--bg-surface);
+}
+
+.table-scroll-wrapper tbody tr:hover td:last-child:not([colspan]) {
+  z-index: 4;
+  background-color: var(--bg-muted);
+}
+
+/* Lock background scroll whenever any modal/overlay is open */
+html:has(.fixed.inset-0),
+body:has(.fixed.inset-0) {
+  overflow: hidden !important;
+  overscroll-behavior: none;
+}
+
+.fixed.inset-0,
+.fixed.inset-0 * {
+  overscroll-behavior: contain;
 }
 
 body {

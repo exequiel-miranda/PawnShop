@@ -150,7 +150,7 @@ export const ApartadoDetailModal = ({
             <div className="text-xs text-slate-600 bg-amber-50/80 p-3 rounded-xl border border-amber-200 mt-2.5 flex items-center gap-2">
               <AlertCircle size={15} className="text-amber-700 shrink-0" />
               <span>
-                Si el cliente desiste de la compra se le descontará <strong className="text-slate-900">${desistir.toFixed(2)}</strong> del anticipo.
+                Si el cliente desiste de la compra se le descontará <strong className="text-slate-900">{formatCurrency(desistir)}</strong> del anticipo.
               </span>
             </div>
           </div>
