@@ -12,7 +12,7 @@ import { ActionBtn } from '../components/ui/ActionBtn';
 import {
   Eye, Pencil, BookOpen, Trash2,
   LayoutList, LayoutGrid, Phone, CreditCard,
-  RotateCcw, ShieldAlert, UserX
+  RotateCcw, ShieldAlert, UserX, CalendarClock, ArrowUpRight
 } from 'lucide-react';
 
 const cardHover = { type: "spring", damping: 10, stiffness: 100 };
@@ -252,6 +252,17 @@ export const ClientsPage = () => {
               )}
             </button>
           )}
+
+          <button
+            type="button"
+            onClick={() => navigate('/reportes?tab=vencimientos')}
+            className="inline-flex items-center justify-center gap-1.5 rounded-full border border-amber-200/90 cursor-pointer transition-all duration-180 ease-in-out whitespace-nowrap tracking-[-0.01em] hover:-translate-y-px active:translate-y-0 font-sans font-semibold py-[0.58rem] px-4 text-xs bg-amber-50/90 text-amber-800 hover:bg-amber-100 hover:border-amber-300 shadow-xs"
+            title="Ir al reporte de contratos próximos a vencer"
+          >
+            <CalendarClock size={15} className="text-amber-600 shrink-0" />
+            <span>Próximos Vencimientos</span>
+            <ArrowUpRight size={13} className="text-amber-600/80 shrink-0" />
+          </button>
 
           <button
             className="inline-flex items-center justify-center gap-[0.4rem] rounded-full border-[1.5px] border-transparent cursor-pointer transition-all duration-180 ease-in-out no-underline whitespace-nowrap tracking-[-0.01em] hover:-translate-y-px active:translate-y-0 [font-family:var(--font-sans)] font-semibold py-[0.6rem] px-5 text-sm bg-(--accent) text-white shadow-[0_4px_14px_var(--accent-shadow)] hover:bg-(--accent-hover) hover:shadow-[0_6px_20px_var(--accent-shadow)]"

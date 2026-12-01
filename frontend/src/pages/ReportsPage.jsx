@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useMemo, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { friendlyError } from '../utils/friendlyError';
 
 import {
@@ -165,7 +166,10 @@ export const REPORT_GROUPS = [
 ];
 
 export const ReportsPage = () => {
-  const [activeTab, setActiveTab] = useState('contratos');
+  const [searchParams] = useSearchParams();
+  const validReportIds = useMemo(() => new Set(REPORT_GROUPS.flatMap(g => g.reports.map(r => r.id))), []);
+  const initialTab = validReportIds.has(searchParams.get('tab')) ? searchParams.get('tab') : 'contratos';
+  const [activeTab, setActiveTab] = useState(initialTab);
 
   // Filter parameters
   const [startDate, setStartDate] = useState(firstOfYear());
@@ -740,12 +744,29 @@ export const ReportsPage = () => {
     }
   }, [activeTab, startDate, endDate, selectedStatuses, vencimientoWindow, vipSortCriteria, vipFilterMode]);
 
-  // Auto-generate statistics, VIP & clients report in real-time
+  // Sync activeTab if URL query ?tab=... changes
   useEffect(() => {
-    if (activeTab === 'estadisticas' || activeTab === 'clientes_vip' || activeTab === 'clientes') {
+    const tabParam = searchParams.get('tab');
+    if (tabParam && validReportIds.has(tabParam) && tabParam !== activeTab) {
+      setActiveTab(tabParam);
+      setRows(null);
+      setStatsData(null);
+      if (tabParam === 'clientes_vip') {
+        setSortField('rankNum');
+        setSortAsc(true);
+      } else {
+        setSortField('id');
+        setSortAsc(false);
+      }
+    }
+  }, [searchParams, validReportIds]);
+
+  // Auto-generate statistics, VIP, clients & vencimientos report in real-time
+  useEffect(() => {
+    if (activeTab === 'estadisticas' || activeTab === 'clientes_vip' || activeTab === 'clientes' || activeTab === 'vencimientos') {
       handleGenerate();
     }
-  }, [activeTab, startDate, endDate, handleGenerate, vipSortCriteria, vipFilterMode]);
+  }, [activeTab, startDate, endDate, handleGenerate, vipSortCriteria, vipFilterMode, vencimientoWindow]);
 
   // Sort rows based on active field
   const sortedRows = useMemo(() => {
@@ -2235,8 +2256,8 @@ export const ReportsPage = () => {
             </div>
           )}
 
-          {/* Loading state for real-time estadisticas, clientes_vip & clientes */}
-          {isLoading && (activeTab === 'estadisticas' || activeTab === 'clientes_vip' || activeTab === 'clientes') && rows === null && (
+          {/* Loading state for real-time estadisticas, clientes_vip, clientes & vencimientos */}
+          {isLoading && (activeTab === 'estadisticas' || activeTab === 'clientes_vip' || activeTab === 'clientes' || activeTab === 'vencimientos') && rows === null && (
             <div className="bg-(--bg-surface) border border-(--border-light) rounded-2xl p-14 text-center shadow-[var(--shadow-xs)]">
               <RefreshCw size={36} className="animate-spin text-blue-500 mx-auto mb-3" />
               <h3 className="text-base font-bold text-(--text-primary) mb-1">
@@ -2244,20 +2265,24 @@ export const ReportsPage = () => {
                   ? 'Calculando Ranking VIP y Ganancias'
                   : activeTab === 'clientes'
                     ? 'Cargando Clientes y Desglose de Contratos'
-                    : 'Calculando Estadísticas'}
+                    : activeTab === 'vencimientos'
+                      ? 'Cargando Próximos Vencimientos'
+                      : 'Calculando Estadísticas'}
               </h3>
               <p className="text-sm text-(--text-muted)">
                 {activeTab === 'clientes_vip'
                   ? 'Analizando historial de contratos, intereses y mejores clientes para regalos...'
                   : activeTab === 'clientes'
                     ? 'Consolidando historial de clientes y vinculando todos sus contratos...'
-                    : 'Analizando mora, intereses de renovaciones/cancelaciones y compras...'}
+                    : activeTab === 'vencimientos'
+                      ? 'Revisando fechas de vencimiento de contratos activos...'
+                      : 'Analizando mora, intereses de renovaciones/cancelaciones y compras...'}
               </p>
             </div>
           )}
 
           {/* Empty State when no report has been generated yet (manual reports only) */}
-          {rows === null && !isLoading && activeTab !== 'estadisticas' && activeTab !== 'clientes_vip' && activeTab !== 'clientes' && (
+          {rows === null && !isLoading && activeTab !== 'estadisticas' && activeTab !== 'clientes_vip' && activeTab !== 'clientes' && activeTab !== 'vencimientos' && (
             <div className="bg-(--bg-surface) border border-(--border-light) rounded-2xl p-14 text-center shadow-[var(--shadow-xs)]">
               <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
                 <activeReportMeta.icon size={30} />

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { friendlyError } from '../utils/friendlyError';
 
 import { motion } from 'motion/react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { contractService, sortContractsWithSearchPriority, getContractCancelar } from '../services/contractService';
 import { clientService } from '../services/clientService';
 import { employeeService } from '../services/employeeService';
@@ -24,12 +24,13 @@ import { ActionBtn } from '../components/ui/ActionBtn';
 
 import {
   Eye, Pencil, Tag, FileText, Trash2,
-  LayoutList, LayoutGrid, ArrowDown, RotateCcw
+  LayoutList, LayoutGrid, ArrowDown, RotateCcw, CalendarClock, ArrowUpRight
 } from 'lucide-react';
 
 const cardHover = { type: "spring", damping: 10, stiffness: 100 };
 
 export const ContractsPage = () => {
+  const navigate = useNavigate();
   const [contracts, setContracts] = useState([]);
   const [clients, setClients] = useState([]);
   const [employees, setEmployees] = useState([]);
@@ -373,7 +374,7 @@ export const ContractsPage = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5 flex-wrap">
           {/* View toggle */}
           <div className="inline-flex bg-(--bg-muted) rounded-full p-0.75 gap-0.5 border border-(--border-light)">
             <button
@@ -388,6 +389,16 @@ export const ContractsPage = () => {
             ><LayoutGrid size={16} /></button>
           </div>
 
+          <button
+            type="button"
+            onClick={() => navigate('/reportes?tab=vencimientos')}
+            className="inline-flex items-center justify-center gap-1.5 rounded-full border border-amber-200/90 cursor-pointer transition-all duration-180 ease-in-out whitespace-nowrap tracking-[-0.01em] hover:-translate-y-px active:translate-y-0 font-sans font-semibold py-[0.58rem] px-4 text-xs bg-amber-50/90 text-amber-800 hover:bg-amber-100 hover:border-amber-300 shadow-xs"
+            title="Ir al reporte de contratos próximos a vencer"
+          >
+            <CalendarClock size={15} className="text-amber-600 shrink-0" />
+            <span>Próximos Vencimientos</span>
+            <ArrowUpRight size={13} className="text-amber-600/80 shrink-0" />
+          </button>
           <button
             className="inline-flex items-center justify-center gap-[0.4rem] rounded-full border-[1.5px] border-transparent cursor-pointer transition-all duration-180 ease-in-out no-underline whitespace-nowrap tracking-[-0.01em] hover:-translate-y-px active:translate-y-0 font-sans font-semibold py-[0.6rem] px-5 text-sm bg-(--accent) text-white shadow-[0_4px_14px_var(--accent-shadow)] hover:bg-(--accent-hover) hover:shadow-[0_6px_20px_var(--accent-shadow)]"
             onClick={async () => {
