@@ -10,6 +10,7 @@ import { PurchaseDetailModal } from '../components/modals/PurchaseDetailModal';
 import { ReciboCompraModal } from '../components/modals/ReciboCompraModal';
 import { Toast } from '../components/ui/Toast';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
+import { Modal } from '../components/ui/Modal';
 import { ActionBtn } from '../components/ui/ActionBtn';
 import { formatDate } from '../utils/formatDate';
 import { formatCurrency } from '../utils/formatCurrency';
@@ -20,7 +21,7 @@ import {
   Pencil, Trash2, LayoutList, LayoutGrid,
   ShoppingBag, User, Calendar, DollarSign, RotateCcw,
   FileText, Image as ImageIcon, ZoomIn, X, Phone, MapPin,
-  CreditCard, Tag, Eye, Printer
+  CreditCard, Tag, Eye, Printer, Check
 } from 'lucide-react';
 
 const cardHover = { type: "spring", damping: 10, stiffness: 100 };
@@ -144,6 +145,45 @@ export const PurchasesPage = () => {
     }
   };
 
+  const [sellPurchase, setSellPurchase] = useState(null);
+  const [sellAmount, setSellAmount] = useState('');
+  const [sellDate, setSellDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [isSelling, setIsSelling] = useState(false);
+
+  const isSold = (p) => (p?.valorVenta !== undefined && p?.valorVenta !== null && p?.valorVenta !== '') || p?.estado === 'Vendido';
+
+  const handleOpenSellModal = (p) => {
+    setSellPurchase(p);
+    setSellAmount('');
+    setSellDate(new Date().toISOString().slice(0, 10));
+  };
+
+  const handleConfirmSell = async (e) => {
+    e.preventDefault();
+    if (!sellPurchase) return;
+    const normalized = String(sellAmount || '').replace(',', '.');
+    const monto = parseFloat(normalized);
+    if (isNaN(monto) || monto <= 0) {
+      setToast({ message: 'Ingrese un monto de venta válido mayor a $0.', type: 'warning' });
+      return;
+    }
+    setIsSelling(true);
+    try {
+      await purchaseService.update(sellPurchase.idCompra, {
+        valorVenta: monto,
+        fechaVenta: sellDate || new Date().toISOString().slice(0, 10),
+        estado: 'Vendido'
+      });
+      setToast({ message: `Venta registrada para la compra #${sellPurchase.idCompra} (${formatCurrency(monto)}).`, type: 'success' });
+      setSellPurchase(null);
+      loadAllData();
+    } catch (err) {
+      setToast({ message: friendlyError(err, 'Registrar venta'), type: 'error' });
+    } finally {
+      setIsSelling(false);
+    }
+  };
+
   const handleReactivatePurchase = async (idCompra) => {
     try {
       await purchaseService.reactivate(idCompra);
@@ -181,6 +221,16 @@ export const PurchasesPage = () => {
         >
           <Printer size={17} />
         </ActionBtn>
+
+        {!inactive && !isSold(p) && (
+          <ActionBtn
+            variant="special"
+            tip="Vender artículo"
+            onClick={() => handleOpenSellModal(p)}
+          >
+            <DollarSign size={16} />
+          </ActionBtn>
+        )}
 
         {!inactive && (
           <ActionBtn
@@ -536,6 +586,15 @@ export const PurchasesPage = () => {
                     </div>
 
                     <div className="flex items-center justify-between gap-1.5 mt-auto pt-2.5 border-t border-slate-100" onClick={(e) => e.stopPropagation()}>
+                      {!inactive && !isSold(p) && (
+                        <button
+                          type="button"
+                          className="inline-flex items-center justify-center gap-1 py-1.5 px-3 rounded-full text-xs font-semibold text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 cursor-pointer transition flex-1"
+                          onClick={() => handleOpenSellModal(p)}
+                        >
+                          <DollarSign size={13} /> Vender
+                        </button>
+                      )}
                       <button
                         type="button"
                         className="inline-flex items-center justify-center gap-1 py-1.5 px-3 rounded-full text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 cursor-pointer transition flex-1"
@@ -625,6 +684,87 @@ export const PurchasesPage = () => {
         }}
         purchase={purchaseForRecibo}
       />
+
+      {/* Modal: Registrar Venta de Artículo */}
+      <Modal
+        isOpen={!!sellPurchase}
+        onClose={() => { if (!isSelling) setSellPurchase(null); }}
+        title={sellPurchase ? `Vender Artículo · Compra #${sellPurchase.idCompra}` : "Vender Artículo"}
+        subtitle={sellPurchase?.descripcion || sellPurchase?.prenda || "Registrar monto y fecha de venta"}
+        maxWidth="460px"
+        disableBackdropClose={isSelling}
+      >
+        {sellPurchase && (() => {
+          const compraMonto = parseFloat(sellPurchase.precioCompra || sellPurchase.precio) || 0;
+          const parsedSell = parseFloat(String(sellAmount || '').replace(',', '.')) || 0;
+          const ganancia = parsedSell > 0 ? parsedSell - compraMonto : null;
+          return (
+            <form onSubmit={handleConfirmSell} className="flex flex-col gap-4">
+              <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 flex justify-between items-center text-xs">
+                <div>
+                  <span className="text-slate-500 block">Precio de Compra</span>
+                  <span className="text-base font-extrabold text-emerald-700">{formatCurrency(compraMonto)}</span>
+                </div>
+                {ganancia !== null && (
+                  <div className="text-right">
+                    <span className="text-slate-500 block">Utilidad estimada</span>
+                    <span className={`text-base font-extrabold ${ganancia >= 0 ? 'text-sky-700' : 'text-rose-600'}`}>
+                      {ganancia >= 0 ? '+' : ''}{formatCurrency(ganancia)}
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-semibold text-(--text-secondary)">
+                  Valor de la Venta ($) <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  autoFocus
+                  required
+                  disabled={isSelling}
+                  placeholder="Ej. 250.00"
+                  value={sellAmount}
+                  onChange={(e) => setSellAmount(e.target.value.replace(/[^0-9.,]/g, ''))}
+                  className="w-full py-2.5 px-4 bg-(--bg-input) border-[1.5px] border-(--border) rounded-full text-(--text-primary) text-sm font-bold outline-none focus:border-(--accent) focus:bg-(--bg-surface) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)]"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-semibold text-(--text-secondary)">Fecha de Venta</label>
+                <input
+                  type="date"
+                  disabled={isSelling}
+                  value={sellDate}
+                  onChange={(e) => setSellDate(e.target.value)}
+                  className="w-full py-2.5 px-4 bg-(--bg-input) border-[1.5px] border-(--border) rounded-full text-(--text-primary) text-sm outline-none focus:border-(--accent) focus:bg-(--bg-surface)"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setSellPurchase(null)}
+                  disabled={isSelling}
+                  className="rounded-full border border-(--border) bg-(--bg-surface) text-(--text-secondary) font-semibold py-2 px-5 text-sm cursor-pointer hover:bg-(--bg-hover) disabled:opacity-50"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSelling}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-transparent bg-(--accent) text-white font-semibold py-2 px-5 text-sm cursor-pointer shadow-md hover:bg-(--accent-hover) disabled:opacity-60"
+                >
+                  <Check size={15} />
+                  {isSelling ? 'Guardando...' : 'Confirmar Venta'}
+                </button>
+              </div>
+            </form>
+          );
+        })()}
+      </Modal>
 
       {/* Diálogo de Confirmación para Desactivar */}
       <ConfirmDialog

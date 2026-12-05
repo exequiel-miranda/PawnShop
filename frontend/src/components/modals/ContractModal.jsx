@@ -42,6 +42,7 @@ export const ContractModal = ({
   onDuplicate,
   onClientCreated,
   onRenew,
+  onCancel = null,
   simplified = false
 }) => {
   const [isDuplicateMode, setIsDuplicateMode] = useState(false);
@@ -521,7 +522,9 @@ export const ContractModal = ({
     if (onRenew && contractToRenew) {
       onRenew(contract, {
         tipoTransaccion: formData.tipoTransaccion || '',
-        montoTransaccion: formData.montoTransaccion || ''
+        montoTransaccion: formData.montoTransaccion || '',
+        montoRenovar: parseAmount(formData.aPagarRenovar),
+        idEmpleado: formData.idEmpleadoTransaccion || formData.idEmpleado || ''
       });
       onClose();
       return;
@@ -558,11 +561,20 @@ export const ContractModal = ({
       ...formData,
       idContrato: formData.idContrato || 'NUEVO'
     };
+    if (!contractData.idCliente) {
+      alert('Por favor seleccione un cliente antes de generar el documento.');
+      return;
+    }
     setDownloadingDoc(docType);
     try {
-      const cli = clients.find((c) => String(c.idCliente) === String(contractData.idCliente)) || {};
+      let cli = clients.find((c) => String(c.idCliente) === String(contractData.idCliente));
+      if (!cli && contractData.idCliente) {
+        try {
+          cli = await clientService.getById(contractData.idCliente);
+        } catch (_) {}
+      }
       const emp = employees.find((e) => String(e.idEmpleado) === String(contractData.idEmpleado) || e.alias === contractData.idEmpleado) || {};
-      await contractService.generateDocument(docType, contractData, cli, emp);
+      await contractService.generateDocument(docType, contractData, cli || {}, emp);
     } catch (err) {
       console.error(err);
       alert(`Error al generar documento Word: ${err.message}`);
@@ -573,6 +585,10 @@ export const ContractModal = ({
 
   const handleCancelClick = () => {
     if (!formData.idContrato) return;
+    if (onCancel) {
+      onCancel({ ...contract, ...formData });
+      return;
+    }
     setIsCancelConfirmOpen(true);
   };
 
@@ -1385,13 +1401,13 @@ export const ContractModal = ({
                 </button>
               </div>
 
-              {/* Generar Documentos Word (si está editando un contrato existente) */}
-              {isViewing && (
-                <div className="pt-2.5 border-t border-(--border-light) flex flex-col gap-2">
-                  <span className="text-[0.7rem] font-extrabold uppercase tracking-wider text-slate-700">
-                    Generar Documentos Word
-                  </span>
-                  <div className="grid grid-cols-2 gap-2">
+              {/* Generar Documentos Word */}
+              <div className="pt-2.5 border-t border-(--border-light) flex flex-col gap-2">
+                <span className="text-[0.7rem] font-extrabold uppercase tracking-wider text-slate-700">
+                  Generar Documentos Word
+                </span>
+                <div className={`grid ${isViewing ? 'grid-cols-2' : 'grid-cols-1'} gap-2`}>
+                  {isViewing && (
                     <button
                       type="button"
                       disabled={downloadingDoc === 'ticket'}
@@ -1402,42 +1418,46 @@ export const ContractModal = ({
                       {downloadingDoc === 'ticket' ? <Loader2 size={13} className="animate-spin" /> : <FileText size={13} />}
                       Ticket
                     </button>
+                  )}
 
-                    <button
-                      type="button"
-                      disabled={downloadingDoc === 'declaracion'}
-                      className="inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 cursor-pointer transition disabled:opacity-60 shadow-2xs border-none"
-                      onClick={() => handleDocClick('declaracion')}
-                      title="Declaración Jurada (.docx)"
-                    >
-                      {downloadingDoc === 'declaracion' ? <Loader2 size={13} className="animate-spin" /> : <FileText size={13} />}
-                      Declaración
-                    </button>
+                  <button
+                    type="button"
+                    disabled={downloadingDoc === 'declaracion'}
+                    className="inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 cursor-pointer transition disabled:opacity-60 shadow-2xs border-none"
+                    onClick={() => handleDocClick('declaracion')}
+                    title="Declaración Jurada (.docx)"
+                  >
+                    {downloadingDoc === 'declaracion' ? <Loader2 size={13} className="animate-spin" /> : <FileText size={13} />}
+                    {isViewing ? 'Declaración' : 'Generar Declaración (.docx)'}
+                  </button>
 
-                    <button
-                      type="button"
-                      disabled={downloadingDoc === 'mutuo'}
-                      className="inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-semibold bg-cyan-600 text-white hover:bg-cyan-700 cursor-pointer transition disabled:opacity-60 shadow-2xs border-none"
-                      onClick={() => handleDocClick('mutuo')}
-                      title="Contrato de Mutuo (.docx)"
-                    >
-                      {downloadingDoc === 'mutuo' ? <Loader2 size={13} className="animate-spin" /> : <FileText size={13} />}
-                      Mutuo
-                    </button>
+                  {isViewing && (
+                    <>
+                      <button
+                        type="button"
+                        disabled={downloadingDoc === 'mutuo'}
+                        className="inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-semibold bg-cyan-600 text-white hover:bg-cyan-700 cursor-pointer transition disabled:opacity-60 shadow-2xs border-none"
+                        onClick={() => handleDocClick('mutuo')}
+                        title="Contrato de Mutuo (.docx)"
+                      >
+                        {downloadingDoc === 'mutuo' ? <Loader2 size={13} className="animate-spin" /> : <FileText size={13} />}
+                        Mutuo
+                      </button>
 
-                    <button
-                      type="button"
-                      disabled={downloadingDoc === 'dacion'}
-                      className="inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-semibold bg-amber-500 text-white hover:bg-amber-600 cursor-pointer transition disabled:opacity-60 shadow-2xs border-none"
-                      onClick={() => handleDocClick('dacion')}
-                      title="Acta de Dación (.docx)"
-                    >
-                      {downloadingDoc === 'dacion' ? <Loader2 size={13} className="animate-spin" /> : <FileText size={13} />}
-                      Dación
-                    </button>
-                  </div>
+                      <button
+                        type="button"
+                        disabled={downloadingDoc === 'dacion'}
+                        className="inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-semibold bg-amber-500 text-white hover:bg-amber-600 cursor-pointer transition disabled:opacity-60 shadow-2xs border-none"
+                        onClick={() => handleDocClick('dacion')}
+                        title="Acta de Dación (.docx)"
+                      >
+                        {downloadingDoc === 'dacion' ? <Loader2 size={13} className="animate-spin" /> : <FileText size={13} />}
+                        Dación
+                      </button>
+                    </>
+                  )}
                 </div>
-              )}
+              </div>
             </div>
           </div>
         </div>

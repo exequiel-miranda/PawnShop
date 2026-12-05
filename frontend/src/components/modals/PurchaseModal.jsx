@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Modal } from '../ui/Modal';
 import { DatePicker } from '../ui/DatePicker';
-import { Check, UserPlus, Upload, Camera, ZoomIn, Trash2, X, AlertCircle, ShoppingBag } from 'lucide-react';
+import { Check, UserPlus, Upload, Camera, ZoomIn, Trash2, X, AlertCircle, ShoppingBag, Info } from 'lucide-react';
 import { ClientModal } from './ClientModal';
 import { CameraCaptureModal } from './CameraCaptureModal';
 import { clientService } from '../../services/clientService';
@@ -876,8 +876,19 @@ export const PurchaseModal = ({ isOpen, onClose, purchase = null, clients = [], 
             </div>
 
             <div className="flex flex-col gap-1">
-              <label className="text-[0.78rem] font-semibold text-(--text-secondary)">
-                Valor de Venta ($) <span className="text-[0.68rem] text-(--text-muted) font-normal">(Opcional)</span>
+              <label className="text-[0.78rem] font-semibold text-(--text-secondary) flex items-center gap-1.5">
+                <span>
+                  Valor de Venta ($) <span className="text-[0.68rem] text-(--text-muted) font-normal">(Opcional)</span>
+                </span>
+                <span
+                  className="relative group inline-flex items-center"
+                  title="Este campo se llena únicamente hasta que el artículo ya se vendió"
+                >
+                  <Info size={14} className="text-sky-600 cursor-help shrink-0" />
+                  <span className="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 w-56 p-2 rounded-xl bg-slate-900 text-white text-[0.7rem] font-normal leading-snug shadow-lg z-50 text-center">
+                    Este campo se llena únicamente hasta que el artículo ya se vendió. También puedes usar el botón <strong>Vender</strong> en Acciones.
+                  </span>
+                </span>
               </label>
               <input
                 type="text"
@@ -889,6 +900,10 @@ export const PurchaseModal = ({ isOpen, onClose, purchase = null, clients = [], 
                 onChange={handleChange}
                 onBlur={handlePriceBlur}
               />
+              <span className="text-[0.68rem] text-slate-500 flex items-center gap-1 pl-1">
+                <Info size={11} className="text-sky-600 shrink-0" />
+                Dejar vacío si aún está en inventario; llenar hasta que ya se vendió.
+              </span>
             </div>
 
             <div className="flex flex-col gap-1">

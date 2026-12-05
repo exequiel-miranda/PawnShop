@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { clientService } from '../services/clientService';
 import {
   contractService,
+  calculateContractFields,
   calculateProratedInterest,
   getContractRenovar,
   getContractCancelar,
@@ -65,18 +66,12 @@ const QuickRenewModal = ({ contract, employees, defaultInterest, onClose, onConf
   const interesRate = parseFloat(contract.interes ?? contract.porcentajeInteres ?? defaultInterest ?? 9.4) || 9.4;
 
   let intsRenovar = initialIntsRenovar != null ? parseFloat(initialIntsRenovar) : null;
-  if (intsRenovar == null) {
-    if (contract.fechaExpedicion) {
-      try {
-        const targetDate = contract.fechaTramite || new Date().toISOString().slice(0, 10);
-        const prorated = calculateProratedInterest(prestado, interesRate, contract.fechaExpedicion, targetDate);
-        if (prorated && !isNaN(parseFloat(prorated.suma))) {
-          intsRenovar = parseFloat(prorated.suma);
-        }
-      } catch (_) {}
-    }
-    if (intsRenovar == null) {
-      intsRenovar = (prestado * interesRate) / 100;
+  if (intsRenovar == null || isNaN(intsRenovar)) {
+    const storedRenovar = parseFloat(contract.aPagarRenovar);
+    if (!isNaN(storedRenovar) && storedRenovar > 0) {
+      intsRenovar = storedRenovar;
+    } else {
+      intsRenovar = parseFloat(calculateContractFields(prestado, interesRate).suma) || 0;
     }
   }
 
@@ -644,8 +639,64 @@ export const ClientContractsPage = () => {
     setRenewModalPrefill({ tipoTransaccion: '', montoTransaccion: '' });
   };
 
+  const handleDirectRenewFromEdit = (c, prefill) => {
+    if (!c) return;
+    const tipo = prefill?.tipoTransaccion;
+    const montoNum = parseAmount(prefill?.montoTransaccion);
+
+    if ((tipo === 'Abono' || tipo === 'Sobreprestamo') && montoNum > 0) {
+      const prestado = parseFloat(c.cantidadPrestada || 0);
+      if (tipo === 'Abono' && montoNum >= prestado) {
+        setToast({
+          message: `El abono no puede ser igual o mayor al capital prestado (${formatCurrency(prestado)}). Usa "Cancelar" para liquidar.`,
+          type: 'warning'
+        });
+        return;
+      }
+
+      const storedRen = parseFloat(c.aPagarRenovar);
+      const intsRenovar = prefill?.montoRenovar != null && !isNaN(parseFloat(prefill.montoRenovar))
+        ? parseFloat(prefill.montoRenovar)
+        : (!isNaN(storedRen) && storedRen > 0
+            ? storedRen
+            : (parseFloat(calculateContractFields(prestado, c.interes ?? defaultInterest ?? 9.4).suma) || 0));
+
+      const nuevoCapital = tipo === 'Abono'
+        ? Math.max(0, prestado - montoNum)
+        : prestado + montoNum;
+
+      const totalAPagar = tipo === 'Abono'
+        ? intsRenovar + montoNum
+        : intsRenovar - montoNum;
+
+      const empId = prefill?.idEmpleado || c.idEmpleado || localStorage.getItem('lastEmployee') || employees?.[0]?.idEmpleado || '';
+
+      setIsContractModalOpen(false);
+      setSelectedContract(null);
+      handleConfirmRenewModal({
+        idContrato: c.idContrato,
+        contract: c,
+        tipoTransaccion: tipo,
+        montoTransaccion: montoNum,
+        nuevoCapital,
+        montoRenovar: intsRenovar,
+        idEmpleado: empId,
+        totalAPagar
+      });
+      return;
+    }
+
+    setIsContractModalOpen(false);
+    setSelectedContract(null);
+    handleRenewContract(c, prefill);
+  };
+
   const handleAddToCancel = (c) => {
     if (!c) return;
+    if (['Cancelado', 'Renovado', 'Vendido', 'Liquidado', 'Anulado'].includes(c.estado)) {
+      setToast({ message: 'El contrato ya está finalizado.', type: 'warning' });
+      return;
+    }
     const monto = getContractCancelar(c);
     setToRenew(prev => prev.filter(x => x.idContrato !== c.idContrato));
     setToCancel(prev => [...prev.filter(x => x.idContrato !== c.idContrato), {
@@ -660,6 +711,8 @@ export const ClientContractsPage = () => {
     });
     setIsDetailModalOpen(false);
     setContractForDetail(null);
+    setIsContractModalOpen(false);
+    setSelectedContract(null);
   };
 
   const deleteTramite = (idContrato, e) => {
@@ -1886,11 +1939,8 @@ export const ClientContractsPage = () => {
         onSave={handleSaveContract}
         onOpenDocument={handleOpenDocument}
         onDuplicate={handleDuplicateContract}
-        onRenew={(c, prefill) => {
-          setIsContractModalOpen(false);
-          setSelectedContract(null);
-          handleRenewContract(c, prefill);
-        }}
+        onRenew={(c, prefill) => handleDirectRenewFromEdit(c, prefill)}
+        onCancel={(c) => handleAddToCancel(c)}
         simplified={true}
       />
 
@@ -2005,7 +2055,11 @@ export const ClientContractsPage = () => {
           onConfirm={handleConfirmRenewModal}
           initialTipo={renewModalPrefill.tipoTransaccion}
           initialMonto={renewModalPrefill.montoTransaccion}
-          initialIntsRenovar={getContractRenovar(contractToRenewModal)}
+          initialIntsRenovar={
+            parseFloat(contractToRenewModal.aPagarRenovar) > 0
+              ? parseFloat(contractToRenewModal.aPagarRenovar)
+              : parseFloat(calculateContractFields(contractToRenewModal.cantidadPrestada, contractToRenewModal.interes ?? defaultInterest ?? 9.4).suma)
+          }
         />
       )}
 

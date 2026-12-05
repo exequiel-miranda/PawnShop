@@ -65,9 +65,11 @@ const normalizePurchaseData = async (data, files) => {
     data.idCliente = null;
   }
 
-  const precioVal = Number(data.precioCompra !== undefined && data.precioCompra !== '' ? data.precioCompra : (data.precio || 0));
-  data.precio = isNaN(precioVal) ? 0 : precioVal;
-  data.precioCompra = data.precio;
+  if (data.precioCompra !== undefined || data.precio !== undefined) {
+    const precioVal = Number(data.precioCompra !== undefined && data.precioCompra !== '' ? data.precioCompra : (data.precio || 0));
+    data.precio = isNaN(precioVal) ? 0 : precioVal;
+    data.precioCompra = data.precio;
+  }
 
   if (data.valorVenta !== undefined && data.valorVenta !== '' && data.valorVenta !== null) {
     const vv = Number(data.valorVenta);

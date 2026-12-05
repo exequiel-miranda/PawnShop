@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { RefreshCw, X, Check, Loader2 } from 'lucide-react';
-import { calculateProratedInterest } from '../../services/contractService';
+import { calculateContractFields } from '../../services/contractService';
 import { formatCurrency } from '../../utils/formatCurrency';
 
 export const RenewContractModal = ({
@@ -40,18 +40,12 @@ export const RenewContractModal = ({
   const interesRate = parseFloat(contract.interes ?? contract.porcentajeInteres ?? defaultInterest ?? 9.4) || 9.4;
 
   let intsRenovar = initialIntsRenovar != null ? parseFloat(initialIntsRenovar) : null;
-  if (intsRenovar == null) {
-    if (contract.fechaExpedicion) {
-      try {
-        const targetDate = contract.fechaTramite || new Date().toISOString().slice(0, 10);
-        const prorated = calculateProratedInterest(prestado, interesRate, contract.fechaExpedicion, targetDate);
-        if (prorated && !isNaN(parseFloat(prorated.suma))) {
-          intsRenovar = parseFloat(prorated.suma);
-        }
-      } catch (_) {}
-    }
-    if (intsRenovar == null) {
-      intsRenovar = (prestado * interesRate) / 100;
+  if (intsRenovar == null || isNaN(intsRenovar)) {
+    const storedRenovar = parseFloat(contract.aPagarRenovar);
+    if (!isNaN(storedRenovar) && storedRenovar > 0) {
+      intsRenovar = storedRenovar;
+    } else {
+      intsRenovar = parseFloat(calculateContractFields(prestado, interesRate).suma) || 0;
     }
   }
 
