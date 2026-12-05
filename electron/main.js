@@ -1,5 +1,5 @@
 
-import { app, BrowserWindow, dialog, ipcMain } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, shell } from "electron";
 import { spawn } from "child_process";
 import path from "path";
 import fs from "fs";
@@ -460,6 +460,8 @@ if (!gotTheLock) {
         env: {
           ...process.env,
           ELECTRON_RUN_AS_NODE: "1",
+          PAWNSHOP_DUI_DIR: path.join(app.getPath("userData"), "dui"),
+          PAWNSHOP_CUSTOM_DUI_DIR: readSettings().customDuiDir || "",
           NODE_ENV: app.isPackaged
             ? "production"
             : "development"
@@ -592,6 +594,95 @@ if (!gotTheLock) {
       } catch (err) {
         return { status: "error", message: err.message };
       }
+    });
+
+    ipcMain.handle("app:getInfo", () => {
+      return {
+        version: app.getVersion(),
+        isPackaged: app.isPackaged,
+        platform: process.platform,
+        arch: process.arch,
+        electronVersion: process.versions.electron,
+        nodeVersion: process.versions.node,
+        userDataPath: app.getPath("userData"),
+        logPath,
+        backendError: backendError.trim() || null
+      };
+    });
+
+    ipcMain.handle("app:getLogs", () => {
+      try {
+        if (!fs.existsSync(logPath)) return { ok: true, lines: [] };
+        const raw = fs.readFileSync(logPath, "utf8");
+        const lines = raw.split(/\r?\n/).filter(Boolean).slice(-150);
+        return { ok: true, lines };
+      } catch (err) {
+        return { ok: false, error: err.message, lines: [] };
+      }
+    });
+
+    ipcMain.handle("app:openUserData", async () => {
+      try {
+        const res = await shell.openPath(app.getPath("userData"));
+        return { ok: !res, error: res || null };
+      } catch (err) {
+        return { ok: false, error: err.message };
+      }
+    });
+
+    ipcMain.handle("dialog:selectFolder", async () => {
+      try {
+        const res = await dialog.showOpenDialog(mainWindow, {
+          title: "Seleccionar carpeta de imágenes DUI",
+          properties: ["openDirectory"]
+        });
+        if (res.canceled || !res.filePaths?.length) {
+          return { canceled: true, path: null };
+        }
+        return { canceled: false, path: res.filePaths[0] };
+      } catch (err) {
+        return { canceled: true, path: null, error: err.message };
+      }
+    });
+
+    ipcMain.handle("dui:getCustomFolder", () => {
+      return readSettings().customDuiDir || "";
+    });
+
+    ipcMain.handle("dui:selectCustomFolder", async () => {
+      try {
+        const res = await dialog.showOpenDialog(mainWindow, {
+          title: "Seleccionar carpeta local de imágenes DUI",
+          properties: ["openDirectory"]
+        });
+        if (res.canceled || !res.filePaths?.length) {
+          return { canceled: true, path: readSettings().customDuiDir || "" };
+        }
+        const selected = res.filePaths[0];
+        writeSettings({ customDuiDir: selected });
+        try {
+          await fetch(`${API_URL}/api/dev/custom-dui-dir`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ folderPath: selected })
+          });
+        } catch (_) {}
+        return { canceled: false, path: selected };
+      } catch (err) {
+        return { canceled: true, error: err.message };
+      }
+    });
+
+    ipcMain.handle("dui:clearCustomFolder", async () => {
+      writeSettings({ customDuiDir: "" });
+      try {
+        await fetch(`${API_URL}/api/dev/custom-dui-dir`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ folderPath: "" })
+        });
+      } catch (_) {}
+      return { ok: true, path: "" };
     });
 
     mainWindow.removeMenu();

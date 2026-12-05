@@ -26,5 +26,13 @@ export const authService = {
 
   isAuthenticated: () => {
     return !!authService.getCurrentUser();
+  },
+
+  verifyRecoveryPin: async (alias, pin) => {
+    return await employeeApi.verifyRecoveryPin(alias, pin);
+  },
+
+  resetPasswordWithRecovery: async (alias, recoveryToken, newPassword, confirmPassword) => {
+    return await employeeApi.resetPasswordWithRecovery(alias, recoveryToken, newPassword, confirmPassword);
   }
 };

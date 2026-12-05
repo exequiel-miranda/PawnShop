@@ -1424,6 +1424,7 @@ export const ClientContractsPage = () => {
                   </th>
                   <th className="text-(--text-muted) text-[0.72rem] font-bold uppercase tracking-wider py-[0.85rem] px-5 border-b border-(--border-light) whitespace-nowrap">Fecha</th>
                   <th className="text-(--text-muted) text-[0.72rem] font-bold uppercase tracking-wider py-[0.85rem] px-5 border-b border-(--border-light) whitespace-nowrap">Vencimiento</th>
+                  <th className="text-(--text-muted) text-[0.72rem] font-bold uppercase tracking-wider py-[0.85rem] px-5 border-b border-(--border-light) whitespace-nowrap">Fecha Trámite</th>
                   <th className="text-(--text-muted) text-[0.72rem] font-bold uppercase tracking-wider py-[0.85rem] px-5 border-b border-(--border-light) whitespace-nowrap">Prestado ($)</th>
                   <th className="text-(--text-muted) text-[0.72rem] font-bold uppercase tracking-wider py-[0.85rem] px-5 border-b border-(--border-light) whitespace-nowrap">Ints. Renovar ($)</th>
                   <th className="text-(--text-muted) text-[0.72rem] font-bold uppercase tracking-wider py-[0.85rem] px-5 border-b border-(--border-light) whitespace-nowrap">Cancelar / A Pagar ($)</th>
@@ -1435,7 +1436,7 @@ export const ClientContractsPage = () => {
               <tbody>
                 {filteredContracts.length === 0 ? (
                   <tr>
-                    <td colSpan="10" className="text-center py-16 px-8 text-(--text-muted)">
+                    <td colSpan="11" className="text-center py-16 px-8 text-(--text-muted)">
                       <p className="text-[0.9rem] text-(--text-muted) mt-[0.35rem]">Este cliente no posee contratos registrados.</p>
                     </td>
                   </tr>
@@ -1477,6 +1478,17 @@ export const ClientContractsPage = () => {
                         <td className="py-4 px-5 border-b border-(--border-light) align-middle font-bold text-[#0f172a]">#{c.idContrato}</td>
                         <td className="py-4 px-5 border-b border-(--border-light) text-(--text-secondary) align-middle">{formatDate(c.fechaExpedicion)}</td>
                         <td className="py-4 px-5 border-b border-(--border-light) text-(--text-secondary) align-middle">{formatDate(c.fechaVencimiento)}</td>
+                        <td className="py-4 px-5 border-b border-(--border-light) text-(--text-secondary) align-middle whitespace-nowrap">
+                          {(() => {
+                            const ft = c.fechaTramite || (c.estado === 'Renovado' ? c.fechaRenovado : null);
+                            const formatted = formatDate(ft);
+                            return ft && formatted !== '—' ? (
+                              <span className="font-medium text-(--text-primary)">{formatted}</span>
+                            ) : (
+                              <span className="text-[0.72rem] font-semibold text-slate-400 uppercase tracking-wide">NO APLICA</span>
+                            );
+                          })()}
+                        </td>
                         <td className="py-4 px-5 border-b border-(--border-light) align-middle font-bold text-[#059669]">{formatCurrency(c.cantidadPrestada)}</td>
                         <td className="py-4 px-5 border-b border-(--border-light) align-middle font-bold text-[#2563eb]">{formatCurrency(getContractRenovar(c))}</td>
                         <td className="py-4 px-5 border-b border-(--border-light) align-middle font-bold text-[#4f46e5]">{formatCurrency(getContractCancelar(c))}</td>
@@ -1662,6 +1674,18 @@ export const ClientContractsPage = () => {
                     <div className="flex justify-between items-center">
                       <span className="flex items-center gap-[0.3rem] font-medium text-(--text-muted)">Expedición</span>
                       <span className="font-semibold text-(--text-primary)">{formatDate(c.fechaExpedicion)}</span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="flex items-center gap-[0.3rem] font-medium text-(--text-muted)">Fecha Trámite</span>
+                      {(() => {
+                        const ft = c.fechaTramite || (c.estado === 'Renovado' ? c.fechaRenovado : null);
+                        const formatted = formatDate(ft);
+                        return ft && formatted !== '—' ? (
+                          <span className="font-semibold text-(--text-primary)">{formatted}</span>
+                        ) : (
+                          <span className="text-[0.72rem] font-semibold text-slate-400 uppercase tracking-wide">NO APLICA</span>
+                        );
+                      })()}
                     </div>
                     <div className="flex justify-between items-center">
                       <span className="flex items-center gap-[0.3rem] font-medium text-(--text-muted)">Prestado</span>

@@ -11,8 +11,8 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Carpeta donde se guardan los DUI en el frontend (servida estáticamente por Vite como /dui/)
-const DUI_FOLDER = path.resolve(__dirname, '../../../frontend/public/dui');
+// Carpeta donde se guardan los DUI localmente (usa PAWNSHOP_DUI_DIR en Electron empaquetado para evitar escribir en Program Files)
+const DUI_FOLDER = process.env.PAWNSHOP_DUI_DIR || path.resolve(__dirname, '../../../frontend/public/dui');
 if (!fs.existsSync(DUI_FOLDER)) {
   fs.mkdirSync(DUI_FOLDER, { recursive: true });
 }

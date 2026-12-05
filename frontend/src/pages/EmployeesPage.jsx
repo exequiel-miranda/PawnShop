@@ -70,13 +70,24 @@ export const EmployeesPage = () => {
   }, [employees, searchTerm, statusTab]);
 
   const handleSaveEmployee = async (formData) => {
+    const hasPinChange = Boolean(formData.recoveryPin && String(formData.recoveryPin).trim());
     try {
       if (formData.idEmpleado) {
         await employeeService.update(formData.idEmpleado, formData);
-        setToast({ message: 'Empleado actualizado correctamente.', type: 'success' });
+        setToast({
+          message: hasPinChange
+            ? 'Empleado actualizado y PIN de seguridad configurado correctamente.'
+            : 'Empleado actualizado correctamente.',
+          type: 'success'
+        });
       } else {
         await employeeService.create(formData);
-        setToast({ message: 'Empleado registrado correctamente.', type: 'success' });
+        setToast({
+          message: hasPinChange
+            ? 'Empleado registrado y PIN de seguridad configurado correctamente.'
+            : 'Empleado registrado correctamente.',
+          type: 'success'
+        });
       }
       setIsModalOpen(false);
       setSelectedEmployee(null);
@@ -507,6 +518,7 @@ export const EmployeesPage = () => {
         isOpen={isModalOpen}
         onClose={() => { setIsModalOpen(false); setSelectedEmployee(null); }}
         employee={selectedEmployee}
+        currentUser={currentUser}
         onSave={handleSaveEmployee}
       />
 

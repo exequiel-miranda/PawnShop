@@ -5,12 +5,14 @@ import { useNavigate } from 'react-router-dom';
 import { authService } from '../services/authService';
 import { Lock, User, ArrowRight } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
+import { ForgotPasswordModal } from '../components/modals/ForgotPasswordModal';
 
 export const LoginPage = ({ onLoginSuccess }) => {
   const [alias, setAlias] = useState('ADMIN');
   const [clave, setClave] = useState('123456');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [isForgotOpen, setIsForgotOpen] = useState(false);
   const { mode } = useTheme();
   const navigate = useNavigate();
 
@@ -97,10 +99,31 @@ export const LoginPage = ({ onLoginSuccess }) => {
           </button>
         </form>
 
-        <div className="mt-7 text-center text-[0.72rem] text-(--text-dim)">
+        <div className="mt-4 text-center">
+          <button
+            type="button"
+            onClick={() => setIsForgotOpen(true)}
+            className="text-xs font-semibold text-(--accent) hover:text-(--accent-hover) hover:underline bg-transparent border-none cursor-pointer transition-colors"
+          >
+            ¿Olvidaste tu contraseña?
+          </button>
+        </div>
+
+        <div className="mt-6 text-center text-[0.72rem] text-(--text-dim)">
           Money PawnShop &copy; {new Date().getFullYear()} · El Salvador
         </div>
       </div>
+
+      <ForgotPasswordModal
+        isOpen={isForgotOpen}
+        onClose={() => setIsForgotOpen(false)}
+        initialAlias={alias}
+        onRecovered={(recoveredAlias) => {
+          if (recoveredAlias) setAlias(recoveredAlias);
+          setClave('');
+          setError('');
+        }}
+      />
     </div>
   );
 };

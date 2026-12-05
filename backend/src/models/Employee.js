@@ -14,7 +14,16 @@ const EmployeeSchema = new mongoose.Schema(
     oficioEmpleado: { type: String, default: 'Cajero' },
     correoEmpleado: { type: String, default: '' },
     telefonoEmpleado: { type: String, default: '' },
-    estado: { type: Boolean, default: true }
+    estado: { type: Boolean, default: true },
+
+    // Seguridad y recuperación mediante PIN
+    recoveryPinHash: { type: String, default: null },
+    recoveryAttempts: { type: Number, default: 0 },
+    recoveryLockedUntil: { type: Date, default: null },
+    recoveryTokenHash: { type: String, default: null },
+    recoveryTokenExpiresAt: { type: Date, default: null },
+    passwordChangedAt: { type: Date, default: null },
+    sessionVersion: { type: Number, default: 1 }
   },
   { timestamps: true }
 );

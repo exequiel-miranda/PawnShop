@@ -9,6 +9,7 @@ import { RestoreBackupModal } from '../components/modals/RestoreBackupModal';
 import { DepuracionModal } from '../components/modals/DepuracionModal';
 import { WordTemplatesManager } from '../components/settings/WordTemplatesManager';
 import { ImportSQLModal } from '../components/modals/ImportSQLModal';
+import { DeveloperOptionsModal } from '../components/modals/DeveloperOptionsModal';
 import { Toast } from '../components/ui/Toast';
 import { RefreshCw, Download, Upload, UserX, ShieldAlert, FileCode2, ZoomIn, ZoomOut, Monitor } from 'lucide-react';
 
@@ -24,6 +25,7 @@ export const SettingsPage = () => {
   const [isRestoreModalOpen, setIsRestoreModalOpen] = useState(false);
   const [isImportSQLOpen, setIsImportSQLOpen] = useState(false);
   const [isDepuracionModalOpen, setIsDepuracionModalOpen] = useState(false);
+  const [isDevModalOpen, setIsDevModalOpen] = useState(false);
   const [allClients, setAllClients] = useState([]);
   const fileInputRef = useRef(null);
 
@@ -425,6 +427,23 @@ export const SettingsPage = () => {
             type: 'success'
           });
         }}
+      />
+
+      {/* Enlace sutil a Opciones de Desarrollador */}
+      <div className="mt-10 pt-4 flex justify-center">
+        <button
+          type="button"
+          onClick={() => setIsDevModalOpen(true)}
+          className="text-[0.75rem] text-[#94a3b8] hover:text-[#475569] transition-colors cursor-pointer bg-transparent border-none"
+        >
+          Opciones de desarrollador
+        </button>
+      </div>
+
+      <DeveloperOptionsModal
+        isOpen={isDevModalOpen}
+        onClose={() => setIsDevModalOpen(false)}
+        onNotify={(n) => setToast(n)}
       />
 
       <Toast message={toast.message} type={toast.type} onClose={() => setToast({ message: '', type: 'success' })} />

@@ -12,6 +12,7 @@ function getAuthHeaders() {
       const u = JSON.parse(userStr);
       if (u.idEmpleado) headers['x-user-id'] = String(u.idEmpleado);
       if (u.alias) headers['x-user-alias'] = encodeURIComponent(u.alias);
+      if (u.sessionVersion != null) headers['x-session-version'] = String(u.sessionVersion);
     }
   } catch (_) {}
   return headers;
@@ -33,11 +34,21 @@ async function request(path, options = {}) {
 
   if (!res.ok) {
     let message = `Error ${res.status}`;
+    let sessionInvalidated = false;
     try {
       const data = await res.json();
       if (data.message) message = data.message;
+      if (data.sessionInvalidated) sessionInvalidated = true;
     } catch (_) {}
-    throw new Error(message);
+    if (res.status === 401 && sessionInvalidated && typeof window !== 'undefined') {
+      localStorage.removeItem('PAWNSHOP_LOGGED_USER');
+      if (!window.location.hash.includes('/login')) {
+        window.location.hash = '#/login';
+      }
+    }
+    const err = new Error(message);
+    err.status = res.status;
+    throw err;
   }
 
   // 204 No Content
@@ -61,11 +72,21 @@ async function requestFormData(path, method, formData) {
 
   if (!res.ok) {
     let message = `Error ${res.status}`;
+    let sessionInvalidated = false;
     try {
       const data = await res.json();
       if (data.message) message = data.message;
+      if (data.sessionInvalidated) sessionInvalidated = true;
     } catch (_) {}
-    throw new Error(message);
+    if (res.status === 401 && sessionInvalidated && typeof window !== 'undefined') {
+      localStorage.removeItem('PAWNSHOP_LOGGED_USER');
+      if (!window.location.hash.includes('/login')) {
+        window.location.hash = '#/login';
+      }
+    }
+    const err = new Error(message);
+    err.status = res.status;
+    throw err;
   }
 
   return res.json();
@@ -121,6 +142,18 @@ export const employeeApi = {
   update: (id, data) => request(`/empleados/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   delete: (id) => request(`/empleados/${id}`, { method: 'DELETE' }),
   reactivate: (id) => request(`/empleados/${id}/reactivar`, { method: 'PATCH' }),
+  setRecoveryPin: (id, pin, confirmPin) => request(`/empleados/${id}/recovery-pin`, {
+    method: 'PUT',
+    body: JSON.stringify({ pin, confirmPin }),
+  }),
+  verifyRecoveryPin: (alias, pin) => request('/empleados/recovery/verify-pin', {
+    method: 'POST',
+    body: JSON.stringify({ alias, pin }),
+  }),
+  resetPasswordWithRecovery: (alias, recoveryToken, newPassword, confirmPassword) => request('/empleados/recovery/reset-password', {
+    method: 'POST',
+    body: JSON.stringify({ alias, recoveryToken, newPassword, confirmPassword }),
+  }),
 };
 
 // ─── Compras ─────────────────────────────────────────────────────────────────
@@ -214,4 +247,30 @@ export const apartadoApi = {
   update: (id, data) => request(`/apartados/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   addAbono: (id, data) => request(`/apartados/${id}/abono`, { method: 'PATCH', body: JSON.stringify(data) }),
   delete: (id) => request(`/apartados/${id}`, { method: 'DELETE' }),
+};
+
+// ─── Diagnóstico / Desarrollador ─────────────────────────────────────────────
+
+export const devApi = {
+  baseUrl: BASE_URL,
+  health: () => request('/health'),
+  getDiagnostics: () => request('/dev/diagnostics'),
+  testCloudinary: () => request('/dev/test-cloudinary', { method: 'POST' }),
+  migrateDuisToCloudinary: (folderPath) => request('/dev/migrate-duis-cloudinary', {
+    method: 'POST',
+    body: JSON.stringify(folderPath ? { folderPath } : {}),
+  }),
+  getDuiFolderStatus: (folderPath) => request('/dev/dui-folder-status', {
+    method: 'POST',
+    body: JSON.stringify(folderPath ? { folderPath } : {}),
+  }),
+  deleteLocalDuis: (folderPath) => request('/dev/delete-local-duis', {
+    method: 'POST',
+    body: JSON.stringify(folderPath ? { folderPath } : {}),
+  }),
+  getCustomDuiDir: () => request('/dev/custom-dui-dir'),
+  setCustomDuiDir: (folderPath) => request('/dev/custom-dui-dir', {
+    method: 'POST',
+    body: JSON.stringify({ folderPath: folderPath || '' }),
+  }),
 };

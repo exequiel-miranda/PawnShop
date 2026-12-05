@@ -92,4 +92,33 @@ export const downloadRawFile = async (url) => {
   return Buffer.from(arrayBuffer);
 };
 
+export const testCloudinaryConnection = async () => {
+  if (!isCloudinaryConfigured()) {
+    return {
+      ok: false,
+      configured: false,
+      error: 'Faltan variables de entorno: CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY o CLOUDINARY_API_SECRET.'
+    };
+  }
+  const start = Date.now();
+  try {
+    const res = await cloudinary.api.ping();
+    return {
+      ok: res?.status === 'ok',
+      configured: true,
+      cloudName: process.env.CLOUDINARY_CLOUD_NAME,
+      status: res?.status || 'ok',
+      latencyMs: Date.now() - start
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      configured: true,
+      cloudName: process.env.CLOUDINARY_CLOUD_NAME,
+      error: err?.message || String(err),
+      latencyMs: Date.now() - start
+    };
+  }
+};
+
 export default cloudinary;

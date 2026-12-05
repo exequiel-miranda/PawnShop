@@ -34,5 +34,9 @@ export const employeeService = {
 
   reactivate: async (idEmpleado) => {
     return await employeeApi.reactivate(idEmpleado);
+  },
+
+  setRecoveryPin: async (idEmpleado, pin, confirmPin) => {
+    return await employeeApi.setRecoveryPin(idEmpleado, pin, confirmPin);
   }
 };

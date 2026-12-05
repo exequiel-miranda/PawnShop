@@ -18,13 +18,14 @@ import { ContractStatusModal } from '../components/modals/ContractStatusModal';
 import { ClientModal } from '../components/modals/ClientModal';
 import { DocumentPreviewModal } from '../components/modals/DocumentPreviewModal';
 import { ContractDetailModal } from '../components/modals/ContractDetailModal';
+import { RenewContractModal } from '../components/modals/RenewContractModal';
 import { Toast } from '../components/ui/Toast';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { ActionBtn } from '../components/ui/ActionBtn';
 
 import {
   Eye, Pencil, Tag, FileText, Trash2,
-  LayoutList, LayoutGrid, ArrowDown, RotateCcw, CalendarClock, ArrowUpRight
+  LayoutList, LayoutGrid, ArrowDown, RotateCcw, CalendarClock, ArrowUpRight, RefreshCw
 } from 'lucide-react';
 
 const cardHover = { type: "spring", damping: 10, stiffness: 100 };
@@ -76,6 +77,8 @@ export const ContractsPage = () => {
   // Detail Modal state (replaces side panel)
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
   const [contractForDetail, setContractForDetail] = useState(null);
+  const [contractToRenewModal, setContractToRenewModal] = useState(null);
+  const [isRenewingContract, setIsRenewingContract] = useState(false);
 
   const [toast, setToast] = useState({ message: '', type: 'success' });
   const [confirmDelete, setConfirmDelete] = useState({ isOpen: false, id: null });
@@ -281,17 +284,62 @@ export const ContractsPage = () => {
     }
   };
 
+  const isContractClosed = (contract) => {
+    return ['Cancelado', 'Renovado', 'Vendido', 'Liquidado', 'Anulado'].includes(contract?.estado);
+  };
+
   const handleRenewContract = (c) => {
     if (!c) return;
-    const rootId = c.idOriginal || c.idContrato;
-    setSelectedContract({
-      ...c,
-      idContrato: '',
-      idOriginal: rootId,
-      _mode: 'renew',
-      _originalToRenew: c.idContrato
-    });
-    setIsContractModalOpen(true);
+    if (c.activo === false || c.estado === 'Inactivo' || isContractClosed(c)) {
+      setToast({ message: 'Este contrato no está disponible para renovación.', type: 'warning' });
+      return;
+    }
+    setContractToRenewModal(c);
+  };
+
+  const handleConfirmQuickRenew = async (renewData) => {
+    if (!renewData?.contract) return;
+    setIsRenewingContract(true);
+    try {
+      const orig = renewData.contract;
+      // eslint-disable-next-line no-unused-vars
+      const { _id, __v, idContrato: _ignoredId, ...origClean } = orig;
+      const rootId = origClean.idOriginal || orig.idContrato;
+      const montoTrans = parseFloat(renewData.montoTransaccion) || 0;
+      const tipo = renewData.tipoTransaccion || 'Ninguno';
+      const cap = parseFloat(renewData.nuevoCapital) || parseFloat(orig.cantidadPrestada);
+      const now = new Date();
+
+      const created = await contractService.renewContract(
+        renewData.idContrato,
+        tipo,
+        montoTrans,
+        {
+          ...origClean,
+          idOriginal: rootId,
+          cantidadPrestada: cap,
+          estado: 'Activo',
+          idEmpleado: renewData.idEmpleado || orig.idEmpleado,
+          fechaExpedicion: now.toISOString().slice(0, 10),
+          tipoTransaccion: tipo === 'Ninguno' ? '' : tipo,
+          montoTransaccion: montoTrans,
+          abono: tipo === 'Abono' ? montoTrans : 0,
+          sobreprestamo: tipo === 'Sobreprestamo' ? montoTrans : 0,
+          notas: `Renovación del contrato #${renewData.idContrato}${montoTrans > 0 ? ` con ${tipo.toLowerCase()} de ${montoTrans.toFixed(2)}` : ''}`
+        }
+      );
+
+      setToast({
+        message: `Contrato #${renewData.idContrato} renovado exitosamente${created?.idContrato ? ` (nuevo #${created.idContrato})` : ''}.`,
+        type: 'success'
+      });
+      setContractToRenewModal(null);
+      loadContracts(page, limit);
+    } catch (err) {
+      setToast({ message: friendlyError(err, 'Renovar contrato'), type: 'error' });
+    } finally {
+      setIsRenewingContract(false);
+    }
   };
 
   const handleOpenDocument = (docType, contract) => {
@@ -327,6 +375,13 @@ export const ContractsPage = () => {
           <ActionBtn variant="edit" tip="Editar contrato"
             onClick={() => { setSelectedContract(c); setIsContractModalOpen(true); }}>
             <Pencil size={16} />
+          </ActionBtn>
+        )}
+
+        {!isInactive && !isContractClosed(c) && (
+          <ActionBtn variant="special" tip="Renovar contrato (abono / sobrepréstamo)"
+            onClick={() => handleRenewContract(c)}>
+            <RefreshCw size={16} />
           </ActionBtn>
         )}
 
@@ -506,6 +561,9 @@ export const ContractsPage = () => {
                   <th className="hidden sm:table-cell text-(--text-muted) text-[0.72rem] font-bold uppercase tracking-[0.05em] py-[0.85rem] px-5 border-b border-(--border-light) whitespace-nowrap">
                     Vencimiento
                   </th>
+                  <th className="hidden xl:table-cell text-(--text-muted) text-[0.72rem] font-bold uppercase tracking-[0.05em] py-[0.85rem] px-5 border-b border-(--border-light) whitespace-nowrap">
+                    Fecha Trámite
+                  </th>
                   <th className="text-(--text-muted) text-[0.72rem] font-bold uppercase tracking-[0.05em] py-[0.85rem] px-5 border-b border-(--border-light) whitespace-nowrap">
                     Cliente
                   </th>
@@ -529,7 +587,7 @@ export const ContractsPage = () => {
               <tbody>
                 {sortedContracts.length === 0 ? (
                   <tr>
-                    <td colSpan="9" className="text-center py-16 px-8 text-(--text-muted)">
+                    <td colSpan="10" className="text-center py-16 px-8 text-(--text-muted)">
                       <p className="text-[0.9rem] text-(--text-muted) mt-[0.35rem]">No se encontraron contratos con los criterios especificados.</p>
                     </td>
                   </tr>
@@ -548,6 +606,17 @@ export const ContractsPage = () => {
                       </td>
                       <td className="hidden sm:table-cell py-4 px-5 border-b border-(--border-light) align-middle font-semibold text-rose-700 whitespace-nowrap">
                         {formatDate(c.fechaVencimiento) || '—'}
+                      </td>
+                      <td className="hidden xl:table-cell py-4 px-5 border-b border-(--border-light) align-middle text-(--text-secondary) whitespace-nowrap">
+                        {(() => {
+                          const ft = c.fechaTramite || (c.estado === 'Renovado' ? c.fechaRenovado : null);
+                          const formatted = formatDate(ft);
+                          return ft && formatted !== '—' ? (
+                            <span className="font-medium text-(--text-primary)">{formatted}</span>
+                          ) : (
+                            <span className="text-[0.72rem] font-semibold text-slate-400 uppercase tracking-wide">NO APLICA</span>
+                          );
+                        })()}
                       </td>
                       <td className="py-4 px-5 border-b border-(--border-light) align-middle font-medium text-(--text-secondary)">
                         <div className="font-semibold text-slate-800 line-clamp-1 max-w-[240px]" title={clients.find(cli => String(cli.idCliente) === String(c.idCliente))?.nombreCliente || c.nombreCliente}>
@@ -670,6 +739,15 @@ export const ContractsPage = () => {
                     >
                       <Eye size={13} /> Ver
                     </button>
+                    {c.activo !== false && c.estado !== 'Inactivo' && !isContractClosed(c) && (
+                      <button
+                        type="button"
+                        className="inline-flex items-center justify-center gap-1 py-1.5 px-3 rounded-full text-xs font-semibold text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 cursor-pointer transition flex-1"
+                        onClick={() => handleRenewContract(c)}
+                      >
+                        <RefreshCw size={13} /> Renovar
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="inline-flex items-center justify-center gap-1 py-1.5 px-3 rounded-full text-xs font-semibold text-(--accent) bg-transparent hover:bg-(--accent-light) border border-(--accent-border) cursor-pointer transition flex-1"
@@ -743,6 +821,17 @@ export const ContractsPage = () => {
         onDownloadDoc={handleDownloadWordDoc}
         downloadingDoc={downloadingDoc}
       />
+
+      {contractToRenewModal && (
+        <RenewContractModal
+          contract={contractToRenewModal}
+          employees={employees}
+          defaultInterest={defaultInterest}
+          onClose={() => setContractToRenewModal(null)}
+          onConfirm={handleConfirmQuickRenew}
+          submitting={isRenewingContract}
+        />
+      )}
 
       {/* Modals */}
       <ContractModal

@@ -216,20 +216,20 @@ function PreviewStep({ file, preview, mode, onModeChange, onBack, onProceed }) {
           <p className="text-xs font-semibold text-[#475569] mb-1">Modo de importación:</p>
 
           <label className={`flex items-start gap-3 p-3 rounded-xl border-[1.5px] cursor-pointer transition-colors
-            ${mode === 'merge' ? 'border-[#6366f1] bg-[#eef2ff]' : 'border-[#e2e8f0] hover:bg-[#f1f5f9]'}`}>
-            <input type="radio" className="mt-0.5 accent-[#6366f1]" value="merge" checked={mode === 'merge'} onChange={() => onModeChange('merge')} />
+            ${mode === 'replace' ? 'border-[#e11d48] bg-[#fff1f2]' : 'border-[#e2e8f0] hover:bg-[#f1f5f9]'}`}>
+            <input type="radio" className="mt-0.5 accent-[#e11d48]" value="replace" checked={mode === 'replace'} onChange={() => onModeChange('replace')} />
             <div>
-              <span className="font-semibold text-sm text-[#0f172a]">Combinar (recomendado)</span>
-              <p className="text-[0.75rem] text-[#64748b] mt-0.5">Añade sólo los registros cuyo ID no exista aún. Los datos actuales se conservan intactos.</p>
+              <span className="font-semibold text-sm text-[#0f172a]">Reemplazar colecciones (recomendado)</span>
+              <p className="text-[0.75rem] text-[#64748b] mt-0.5">Borra los registros actuales de cada colección importada y los sustituye por los del script. ¡Irreversible!</p>
             </div>
           </label>
 
           <label className={`flex items-start gap-3 p-3 rounded-xl border-[1.5px] cursor-pointer transition-colors
-            ${mode === 'replace' ? 'border-[#e11d48] bg-[#fff1f2]' : 'border-[#e2e8f0] hover:bg-[#f1f5f9]'}`}>
-            <input type="radio" className="mt-0.5 accent-[#e11d48]" value="replace" checked={mode === 'replace'} onChange={() => onModeChange('replace')} />
+            ${mode === 'merge' ? 'border-[#6366f1] bg-[#eef2ff]' : 'border-[#e2e8f0] hover:bg-[#f1f5f9]'}`}>
+            <input type="radio" className="mt-0.5 accent-[#6366f1]" value="merge" checked={mode === 'merge'} onChange={() => onModeChange('merge')} />
             <div>
-              <span className="font-semibold text-sm text-[#0f172a]">Reemplazar colecciones</span>
-              <p className="text-[0.75rem] text-[#64748b] mt-0.5">Borra los registros actuales de cada colección importada y los sustituye por los del script. ¡Irreversible!</p>
+              <span className="font-semibold text-sm text-[#0f172a]">Combinar</span>
+              <p className="text-[0.75rem] text-[#64748b] mt-0.5">Añade sólo los registros cuyo ID no exista aún. Los datos actuales se conservan intactos.</p>
             </div>
           </label>
         </div>
@@ -347,7 +347,7 @@ function ConfirmStep({ file, preview, mode, onBack, onConfirm, isImporting, resu
 export function ImportSQLModal({ isOpen, onClose, onSuccess }) {
   const [step, setStep] = useState(1); // 1=drop, 2=preview, 3=confirm
   const [file, setFile] = useState(null);
-  const [mode, setMode] = useState('merge');
+  const [mode, setMode] = useState('replace');
   const [isParsing, setIsParsing] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
   const [preview, setPreview] = useState(null);
@@ -357,7 +357,7 @@ export function ImportSQLModal({ isOpen, onClose, onSuccess }) {
   const reset = () => {
     setStep(1);
     setFile(null);
-    setMode('merge');
+    setMode('replace');
     setIsParsing(false);
     setIsImporting(false);
     setPreview(null);

@@ -1,11 +1,33 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Modal } from '../ui/Modal';
 import { DatePicker } from '../ui/DatePicker';
-import { Check } from 'lucide-react';
+import { Check, ShieldCheck, KeyRound, Lock } from 'lucide-react';
 
-export const EmployeeModal = ({ isOpen, onClose, employee = null, onSave }) => {
+export const EmployeeModal = ({ isOpen, onClose, employee = null, currentUser = null, onSave }) => {
   const isEditing = !!employee;
   const prevOpenRef = useRef(false);
+
+  const isAdminUser = Boolean(
+    currentUser && (
+      currentUser.isAdmin ||
+      String(currentUser.alias || '').trim().toUpperCase() === 'ADMIN' ||
+      /admin/i.test(String(currentUser.oficioEmpleado || '')) ||
+      Number(currentUser.idEmpleado) === 1
+    )
+  );
+  const isSelf = Boolean(
+    currentUser && employee && (
+      (currentUser.idEmpleado && employee.idEmpleado && String(currentUser.idEmpleado) === String(employee.idEmpleado)) ||
+      (currentUser.alias && employee.alias && String(currentUser.alias).toLowerCase() === String(employee.alias).toLowerCase())
+    )
+  );
+  const canManagePin = isEditing ? (isAdminUser || isSelf) : isAdminUser;
+  const hasExistingPin = Boolean(employee?.hasRecoveryPin);
+
+  const [recoveryPin, setRecoveryPin] = useState('');
+  const [confirmRecoveryPin, setConfirmRecoveryPin] = useState('');
+  const [showChangePin, setShowChangePin] = useState(false);
+  const [pinError, setPinError] = useState('');
 
   const [formData, setFormData] = useState({
     idEmpleado: '',
@@ -26,6 +48,10 @@ export const EmployeeModal = ({ isOpen, onClose, employee = null, onSave }) => {
     const justOpened = isOpen && !prevOpenRef.current;
     prevOpenRef.current = isOpen;
     if (!justOpened) return;
+    setRecoveryPin('');
+    setConfirmRecoveryPin('');
+    setPinError('');
+    setShowChangePin(!employee || !employee.hasRecoveryPin);
     if (employee) {
       setFormData({
         idEmpleado: employee.idEmpleado,
@@ -67,7 +93,27 @@ export const EmployeeModal = ({ isOpen, onClose, employee = null, onSave }) => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    onSave(formData);
+    setPinError('');
+    const pinTrim = recoveryPin.trim();
+    const confirmTrim = confirmRecoveryPin.trim();
+
+    if (pinTrim || confirmTrim) {
+      if (!/^\d{4,6}$/.test(pinTrim)) {
+        setPinError('El PIN de recuperación debe tener entre 4 y 6 dígitos numéricos (más de 3 dígitos).');
+        return;
+      }
+      if (pinTrim !== confirmTrim) {
+        setPinError('La confirmación del PIN no coincide.');
+        return;
+      }
+    }
+
+    const payload = { ...formData };
+    if (pinTrim && canManagePin) {
+      payload.recoveryPin = pinTrim;
+      payload.confirmRecoveryPin = confirmTrim;
+    }
+    onSave(payload);
   };
 
   return (
@@ -210,6 +256,120 @@ export const EmployeeModal = ({ isOpen, onClose, employee = null, onSave }) => {
               onChange={handleChange}
             />
           </div>
+        </div>
+
+        {/* Sección: Seguridad y recuperación de cuenta */}
+        <div className="mt-4 pt-5 border-t border-(--border-light)">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-xl bg-(--accent-light) text-(--accent) flex items-center justify-center shrink-0">
+                <ShieldCheck size={17} />
+              </div>
+              <div>
+                <h4 className="text-sm font-bold text-(--text-primary)">Seguridad y recuperación de cuenta</h4>
+                <p className="text-[0.74rem] text-(--text-muted)">
+                  PIN personal para restablecer la contraseña si el empleado la olvida (opcional).
+                </p>
+              </div>
+            </div>
+
+            {isEditing && (
+              <span
+                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[0.72rem] font-bold border ${
+                  hasExistingPin
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                    : 'bg-slate-100 text-slate-600 border-slate-200'
+                }`}
+              >
+                <KeyRound size={12} />
+                {hasExistingPin ? 'PIN configurado' : 'Sin PIN configurado'}
+              </span>
+            )}
+          </div>
+
+          {!canManagePin ? (
+            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-600 flex items-center gap-2">
+              <Lock size={14} className="text-slate-400 shrink-0" />
+              <span>Solo los usuarios con permisos administrativos autorizados pueden configurar o modificar el PIN de otros empleados.</span>
+            </div>
+          ) : (
+            <div className="bg-(--bg-muted) border border-(--border-light) rounded-2xl p-4">
+              {isEditing && hasExistingPin && !showChangePin ? (
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <p className="text-xs text-(--text-secondary)">
+                    Este empleado ya tiene un PIN de seguridad configurado (oculto por seguridad).
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setShowChangePin(true)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white border border-(--border) text-(--text-primary) hover:bg-(--bg-hover) cursor-pointer transition-colors"
+                  >
+                    <KeyRound size={13} /> Cambiar PIN
+                  </button>
+                </div>
+              ) : (
+                <>
+                  {pinError && (
+                    <div className="mb-3 p-2.5 rounded-xl bg-(--rose-light) border border-(--rose-border) text-(--rose) text-xs font-medium">
+                      {pinError}
+                    </div>
+                  )}
+                  <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(220px,1fr))]">
+                    <div className="flex flex-col gap-[0.4rem]">
+                      <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">
+                        {isEditing && hasExistingPin ? 'Nuevo PIN de recuperación' : 'PIN de recuperación (opcional)'}
+                      </label>
+                      <input
+                        type="password"
+                        inputMode="numeric"
+                        maxLength={6}
+                        autoComplete="new-password"
+                        className="w-full py-[0.6rem] px-4 bg-(--bg-surface) border-[1.5px] border-(--border) rounded-full text-(--text-primary) text-sm outline-none transition-[border-color,box-shadow] duration-150 font-sans focus:border-(--accent) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)] placeholder:text-(--text-dim)"
+                        placeholder="4 a 6 dígitos numéricos"
+                        value={recoveryPin}
+                        onChange={(e) => setRecoveryPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      />
+                    </div>
+
+                    <div className="flex flex-col gap-[0.4rem]">
+                      <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">
+                        Confirmar PIN
+                      </label>
+                      <input
+                        type="password"
+                        inputMode="numeric"
+                        maxLength={6}
+                        autoComplete="new-password"
+                        className="w-full py-[0.6rem] px-4 bg-(--bg-surface) border-[1.5px] border-(--border) rounded-full text-(--text-primary) text-sm outline-none transition-[border-color,box-shadow] duration-150 font-sans focus:border-(--accent) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)] placeholder:text-(--text-dim)"
+                        placeholder="Repite el PIN"
+                        value={confirmRecoveryPin}
+                        onChange={(e) => setConfirmRecoveryPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      />
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between mt-2.5 gap-2">
+                    <span className="text-[0.72rem] text-(--text-muted)">
+                      Debe contener más de 3 dígitos numéricos (recomendado: 6 dígitos). No afecta la contraseña actual.
+                    </span>
+                    {isEditing && hasExistingPin && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRecoveryPin('');
+                          setConfirmRecoveryPin('');
+                          setPinError('');
+                          setShowChangePin(false);
+                        }}
+                        className="text-xs font-semibold text-(--text-muted) hover:text-(--text-primary) cursor-pointer bg-transparent border-none shrink-0"
+                      >
+                        Cancelar cambio
+                      </button>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="flex justify-end gap-3 mt-6">

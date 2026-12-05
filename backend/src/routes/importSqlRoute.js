@@ -15,7 +15,7 @@ const router = Router();
 
 /** Convert SQL date string to ISO YYYY-MM-DD if possible */
 function normalizeDate(val) {
-  if (!val || val === 'NULL' || val === 'null') return '';
+  if (!val || val === 'NULL' || val === 'null' || /^0000-00-00/.test(String(val).trim())) return '';
   // Already ISO
   const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(val);
   if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;

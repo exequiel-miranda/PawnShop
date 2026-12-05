@@ -6,7 +6,7 @@
  * @returns {string}
  */
 export function formatDate(dateStr) {
-  if (!dateStr) return '—';
+  if (!dateStr || String(dateStr).startsWith('0000-00-00')) return '—';
   // Take only the date part (before any space or 'T')
   const datePart = String(dateStr).split(/[ T]/)[0];
   const parts = datePart.split('-');
