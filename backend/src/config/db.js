@@ -1,7 +1,5 @@
 import mongoose from 'mongoose';
-import bcrypt from 'bcryptjs';
 import { DEFAULT_TEMPLATES } from './defaultTemplates.js';
-import { Employee } from '../models/Employee.js';
 import { Config } from '../models/Config.js';
 import { PlantillaTemplate } from '../models/PlantillaTemplate.js';
 
@@ -30,9 +28,8 @@ export const getIsMongoConnected = () => isMongoConnected;
  * Asegura únicamente la configuración técnica indispensable:
  * - Plantillas oficiales de Word (para recibos/contratos).
  * - Configuración básica del sistema (interés predeterminado).
- * - Usuario ADMIN inicial si y sólo si no existe ningún empleado en el sistema.
  * 
- * NO inserta contratos, clientes ni compras de ejemplo (seeder deshabilitado).
+ * NO inserta usuarios por defecto ni contratos/clientes/compras de ejemplo.
  */
 export const ensureSystemBasics = async () => {
   if (!isMongoConnected) return;
@@ -52,28 +49,7 @@ export const ensureSystemBasics = async () => {
       console.log(`✓ ${DEFAULT_TEMPLATES.length} plantillas de Word registradas exitosamente.`);
     }
 
-    // 3. Usuario administrador básico solo si la base de datos no tiene NINGÚN empleado
-    const employeeCount = await Employee.countDocuments();
-    if (employeeCount === 0) {
-      const hashedClave = await bcrypt.hash('123456', 10);
-      await Employee.create({
-        idEmpleado: 1,
-        alias: 'ADMIN',
-        clave: hashedClave,
-        nombreEmpleado: 'Administrador del Sistema',
-        generoEmpleado: true,
-        fechaNacimientoEmpleado: '1990-01-01',
-        duiEmpleado: '00000000-0',
-        nitEmpleado: '0000-000000-000-0',
-        oficioEmpleado: 'Administrador',
-        correoEmpleado: 'admin@pawnshop.local',
-        telefonoEmpleado: '7000-0000',
-        estado: true
-      });
-      console.log('✓ Usuario Administrador inicial creado (alias: ADMIN, clave: 123456).');
-    }
-
-    // 4. Asegurar campos financieros calculados en contratos existentes de MongoDB
+    // 3. Asegurar campos financieros calculados en contratos existentes de MongoDB
     const { Contract } = await import('../models/Contract.js');
     const { computeContractFinancials } = await import('../utils/contractFinancials.js');
     const contractsToFix = await Contract.find({

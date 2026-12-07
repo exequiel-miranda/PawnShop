@@ -204,6 +204,147 @@ const isSelfAction = async (targetId, currentUserId, currentUserAlias) => {
   return false;
 };
 
+let firstSetupInProgress = false;
+
+// ─── GET /api/empleados/setup-status ────────────────────────────────────────
+router.get('/setup-status', async (req, res) => {
+  try {
+    if (!getIsMongoConnected()) {
+      return res.json({ needsSetup: false, mongoConnected: false });
+    }
+    const count = await Employee.countDocuments();
+    return res.json({ needsSetup: count === 0, mongoConnected: true });
+  } catch (err) {
+    return res.status(500).json({ message: friendlyError(err, 'Error al verificar estado inicial del sistema') });
+  }
+});
+
+// ─── POST /api/empleados/setup-first-user ───────────────────────────────────
+router.post('/setup-first-user', recoveryRateLimiter, async (req, res) => {
+  const clientIp = req.ip || req.connection?.remoteAddress || '';
+  if (!getIsMongoConnected()) {
+    return res.status(503).json({ message: 'Base de datos no conectada. No es posible completar la configuración inicial.' });
+  }
+
+  if (firstSetupInProgress) {
+    return res.status(409).json({ message: 'Ya hay una creación de usuario inicial en proceso. Intenta de nuevo en unos segundos.' });
+  }
+
+  firstSetupInProgress = true;
+  try {
+    const existingCount = await Employee.countDocuments();
+    if (existingCount > 0) {
+      await writeAuditLog({
+        action: 'FIRST_SETUP_BLOCKED',
+        ip: clientIp,
+        status: 'blocked',
+        detail: 'Intento de crear usuario inicial cuando ya existen empleados registrados',
+      });
+      return res.status(403).json({ message: 'El sistema ya cuenta con usuarios registrados. La configuración inicial está bloqueada.' });
+    }
+
+    const {
+      alias,
+      nombreEmpleado,
+      clave,
+      confirmClave,
+      duiEmpleado,
+      nitEmpleado,
+      fechaNacimientoEmpleado,
+      generoEmpleado,
+      telefonoEmpleado,
+      correoEmpleado,
+      recoveryPin,
+      confirmRecoveryPin,
+    } = req.body || {};
+
+    const cleanAlias = typeof alias === 'string' ? alias.trim() : '';
+    const cleanNombre = typeof nombreEmpleado === 'string' && nombreEmpleado.trim()
+      ? nombreEmpleado.trim()
+      : cleanAlias;
+    const cleanDui = typeof duiEmpleado === 'string' && duiEmpleado.trim()
+      ? duiEmpleado.trim()
+      : 'N/A';
+    const cleanNit = typeof nitEmpleado === 'string' && nitEmpleado.trim()
+      ? nitEmpleado.trim()
+      : 'N/A';
+    const cleanFechaNac = typeof fechaNacimientoEmpleado === 'string' && fechaNacimientoEmpleado.trim()
+      ? fechaNacimientoEmpleado.trim()
+      : '1990-01-01';
+
+    if (!/^[a-zA-Z0-9_.-]{3,30}$/.test(cleanAlias)) {
+      return res.status(400).json({ message: 'El usuario (alias) debe tener entre 3 y 30 caracteres (letras, números, punto, guion o guion bajo).' });
+    }
+    if (typeof clave !== 'string' || clave.length < 6) {
+      return res.status(400).json({ message: 'La contraseña debe tener al menos 6 caracteres.' });
+    }
+    if (clave !== confirmClave) {
+      return res.status(400).json({ message: 'Las contraseñas no coinciden.' });
+    }
+
+    let recoveryPinHash = null;
+    if (recoveryPin !== undefined && recoveryPin !== null && String(recoveryPin).trim() !== '') {
+      const pinStr = String(recoveryPin).trim();
+      if (!validateRecoveryPin(pinStr)) {
+        return res.status(400).json({ message: 'El PIN de recuperación debe ser numérico de 4 a 6 dígitos.' });
+      }
+      if (pinStr !== String(confirmRecoveryPin || '').trim()) {
+        return res.status(400).json({ message: 'Los PIN de recuperación no coinciden.' });
+      }
+      recoveryPinHash = await bcrypt.hash(pinStr, 10);
+    }
+
+    // Re-check count right before writing to prevent race conditions
+    const doubleCheckCount = await Employee.countDocuments();
+    if (doubleCheckCount > 0) {
+      await writeAuditLog({
+        action: 'FIRST_SETUP_BLOCKED',
+        ip: clientIp,
+        status: 'blocked',
+        detail: 'Condición de carrera detectada en setup-first-user',
+      });
+      return res.status(403).json({ message: 'El sistema ya cuenta con usuarios registrados.' });
+    }
+
+    const hashedPassword = await bcrypt.hash(clave, 10);
+
+    const created = await Employee.create({
+      idEmpleado: 1,
+      alias: cleanAlias,
+      clave: hashedPassword,
+      nombreEmpleado: cleanNombre,
+      generoEmpleado: generoEmpleado === undefined ? true : Boolean(generoEmpleado),
+      fechaNacimientoEmpleado: cleanFechaNac,
+      duiEmpleado: cleanDui,
+      nitEmpleado: cleanNit,
+      oficioEmpleado: 'Administrador',
+      telefonoEmpleado: typeof telefonoEmpleado === 'string' ? telefonoEmpleado.trim() : '',
+      correoEmpleado: typeof correoEmpleado === 'string' ? correoEmpleado.trim() : '',
+      estado: true,
+      recoveryPinHash,
+      sessionVersion: 1,
+      passwordChangedAt: new Date(),
+    });
+
+    await writeAuditLog({
+      action: 'FIRST_ADMIN_CREATED',
+      targetId: created.idEmpleado,
+      targetAlias: created.alias,
+      performedById: created.idEmpleado,
+      performedByAlias: created.alias,
+      ip: clientIp,
+      status: 'success',
+      detail: 'Primer usuario administrador creado mediante configuración inicial',
+    });
+
+    return res.status(201).json(sanitizeEmployee(created));
+  } catch (err) {
+    return res.status(400).json({ message: friendlyError(err, 'No se pudo crear el usuario inicial') });
+  } finally {
+    firstSetupInProgress = false;
+  }
+});
+
 // ─── POST /api/empleados/login ──────────────────────────────────────────────
 router.post('/login', async (req, res) => {
   try {

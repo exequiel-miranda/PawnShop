@@ -71,6 +71,8 @@ app.use('/api', async (req, res, next) => {
     if (
       req.path === '/health' ||
       req.path === '/empleados/login' ||
+      req.path === '/empleados/setup-status' ||
+      req.path === '/empleados/setup-first-user' ||
       req.path.startsWith('/empleados/recovery/')
     ) {
       return next();

@@ -38,6 +38,7 @@ async function request(path, options = {}) {
     try {
       const data = await res.json();
       if (data.message) message = data.message;
+      else if (data.error) message = data.error;
       if (data.sessionInvalidated) sessionInvalidated = true;
     } catch (_) {}
     if (res.status === 401 && sessionInvalidated && typeof window !== 'undefined') {
@@ -76,6 +77,7 @@ async function requestFormData(path, method, formData) {
     try {
       const data = await res.json();
       if (data.message) message = data.message;
+      else if (data.error) message = data.error;
       if (data.sessionInvalidated) sessionInvalidated = true;
     } catch (_) {}
     if (res.status === 401 && sessionInvalidated && typeof window !== 'undefined') {
@@ -153,6 +155,11 @@ export const employeeApi = {
   resetPasswordWithRecovery: (alias, recoveryToken, newPassword, confirmPassword) => request('/empleados/recovery/reset-password', {
     method: 'POST',
     body: JSON.stringify({ alias, recoveryToken, newPassword, confirmPassword }),
+  }),
+  getSetupStatus: () => request('/empleados/setup-status'),
+  setupFirstUser: (data) => request('/empleados/setup-first-user', {
+    method: 'POST',
+    body: JSON.stringify(data),
   }),
 };
 

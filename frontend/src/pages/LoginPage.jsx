@@ -1,11 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { friendlyError } from '../utils/friendlyError';
 
 import { useNavigate } from 'react-router-dom';
 import { authService } from '../services/authService';
-import { Lock, User, ArrowRight } from 'lucide-react';
+import { Lock, User, ArrowRight, UserPlus } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { ForgotPasswordModal } from '../components/modals/ForgotPasswordModal';
+import { FirstSetupModal } from '../components/modals/FirstSetupModal';
 
 export const LoginPage = ({ onLoginSuccess }) => {
   const [alias, setAlias] = useState('ADMIN');
@@ -13,8 +14,28 @@ export const LoginPage = ({ onLoginSuccess }) => {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [isForgotOpen, setIsForgotOpen] = useState(false);
+  const [needsSetup, setNeedsSetup] = useState(false);
+  const [isSetupOpen, setIsSetupOpen] = useState(false);
   const { mode } = useTheme();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    let active = true;
+    authService.getSetupStatus()
+      .then((res) => {
+        if (!active) return;
+        const shouldSetup = Boolean(res?.needsSetup);
+        setNeedsSetup(shouldSetup);
+        if (shouldSetup) {
+          setAlias('');
+          setClave('');
+        }
+      })
+      .catch(() => {
+        if (active) setNeedsSetup(false);
+      });
+    return () => { active = false; };
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -99,6 +120,22 @@ export const LoginPage = ({ onLoginSuccess }) => {
           </button>
         </form>
 
+        {needsSetup && (
+          <div className="mt-4 p-3.5 rounded-2xl bg-(--accent)/10 border border-(--accent)/30 text-center space-y-2">
+            <p className="text-xs font-medium text-(--text-secondary) m-0">
+              Primer uso detectado: no hay empleados registrados en la base de datos.
+            </p>
+            <button
+              type="button"
+              onClick={() => setIsSetupOpen(true)}
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-(--accent) hover:bg-(--accent-hover) border-none cursor-pointer transition-colors"
+            >
+              <UserPlus className="w-4 h-4" />
+              Crear usuario Administrador inicial
+            </button>
+          </div>
+        )}
+
         <div className="mt-4 text-center">
           <button
             type="button"
@@ -124,6 +161,19 @@ export const LoginPage = ({ onLoginSuccess }) => {
           setError('');
         }}
       />
+
+      {needsSetup && (
+        <FirstSetupModal
+          isOpen={isSetupOpen}
+          onClose={() => setIsSetupOpen(false)}
+          onSetupSuccess={(user) => {
+            setNeedsSetup(false);
+            setIsSetupOpen(false);
+            onLoginSuccess(user);
+            navigate('/');
+          }}
+        />
+      )}
     </div>
   );
 };

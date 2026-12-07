@@ -34,5 +34,15 @@ export const authService = {
 
   resetPasswordWithRecovery: async (alias, recoveryToken, newPassword, confirmPassword) => {
     return await employeeApi.resetPasswordWithRecovery(alias, recoveryToken, newPassword, confirmPassword);
+  },
+
+  getSetupStatus: async () => {
+    return await employeeApi.getSetupStatus();
+  },
+
+  setupFirstUser: async (payload) => {
+    const user = await employeeApi.setupFirstUser(payload);
+    localStorage.setItem(AUTH_USER_KEY, JSON.stringify(user));
+    return user;
   }
 };
