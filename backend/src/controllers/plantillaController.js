@@ -1,4 +1,4 @@
-﻿import { PlantillaTemplate } from '../models/PlantillaTemplate.js';
+import { PlantillaTemplate } from '../models/PlantillaTemplate.js';
 import { friendlyError } from '../utils/errorHandler.js';
 import cloudinary, { uploadRawFile, downloadRawFile, isCloudinaryConfigured } from '../config/cloudinary.js';
 import { getIsMongoConnected } from '../config/db.js';
@@ -13,7 +13,7 @@ const templateUrlsPath = resolve(__dirname, '../config/templateUrls.json');
 
 // ─── Sync templateUrls.json from MongoDB / Defaults ─────────────────────────
 
-async function syncTemplateUrls() {
+export async function syncTemplateUrls() {
   try {
     let urls = {};
     if (getIsMongoConnected()) {

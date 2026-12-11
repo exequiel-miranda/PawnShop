@@ -620,7 +620,7 @@ export const ContractModal = ({
       );
       setTransactionConfirmOpen(false);
       const newId = result?.newContract?.idContrato || result?.newContractId || '(nuevo)';
-      alert(`✅ Transacción aplicada correctamente.\n\nSe creó el contrato #${newId} con el capital ajustado.\nEl contrato #${originalId} fue marcado como "Renovado".`);
+      alert(`Transacción aplicada correctamente.\n\nSe creó el contrato #${newId} con el capital ajustado.\nEl contrato #${originalId} fue marcado como "Renovado".`);
       onSave(null);
       onClose();
     } catch (err) {
@@ -763,7 +763,7 @@ export const ContractModal = ({
                               <ShieldAlert size={18} className="text-rose-600 shrink-0 mt-0.5" />
                               <div>
                                 <strong className="text-rose-700 block uppercase tracking-wide">
-                                  ⛔ ¡ADVERTENCIA: CLIENTE EN LISTA NEGRA (NO ATENDER)!
+                                  ¡ADVERTENCIA: CLIENTE EN LISTA NEGRA (NO ATENDER)!
                                 </strong>
                                 <span className="text-[0.75rem] text-rose-900 block mt-0.5">
                                   {c.motivoListaNegra ? `Motivo registrado: "${c.motivoListaNegra}".` : 'Este cliente tiene recomendación explícita de NO ATENDER.'}

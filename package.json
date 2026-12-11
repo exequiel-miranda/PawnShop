@@ -1,6 +1,6 @@
 {
   "name": "pawnshop",
-  "version": "1.3.0",
+  "version": "1.3.2",
   "description": "Sistema de gestion PawnShop",
   "author": "PawnShop",
   "main": "electron/main.js",

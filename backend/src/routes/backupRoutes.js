@@ -5,8 +5,11 @@ import { Contract } from '../models/Contract.js';
 import { Employee } from '../models/Employee.js';
 import { Purchase } from '../models/Purchase.js';
 import { Config } from '../models/Config.js';
+import { PlantillaTemplate } from '../models/PlantillaTemplate.js';
 import { getIsMongoConnected } from '../config/db.js';
 import { fallbackStore } from '../services/fallbackStore.js';
+import { downloadRawFile, uploadRawFile, isCloudinaryConfigured } from '../config/cloudinary.js';
+import { syncTemplateUrls } from '../controllers/plantillaController.js';
 
 const router = Router();
 
@@ -84,14 +87,16 @@ router.get('/', requireAuth, async (req, res) => {
     let contracts = [];
     let employees = [];
     let purchases = [];
+    let plantillas = [];
     let configData = { interesPredeterminado: 9.4, nombreEmpresa: 'PawnShop', moneda: '$' };
 
     if (getIsMongoConnected()) {
-      [clients, contracts, employees, purchases, configData] = await Promise.all([
+      [clients, contracts, employees, purchases, plantillas, configData] = await Promise.all([
         Client.find().sort({ idCliente: 1 }).lean(),
         Contract.find().sort({ idContrato: 1 }).lean(),
         Employee.find().sort({ idEmpleado: 1 }).lean(),
         Purchase.find().sort({ idCompra: 1 }).lean(),
+        PlantillaTemplate.find().sort({ nombre: 1 }).lean(),
         Config.findOne().lean()
       ]);
 
@@ -104,6 +109,7 @@ router.get('/', requireAuth, async (req, res) => {
       contracts = all.contratos || [];
       employees = all.empleados || [];
       purchases = all.compras || [];
+      plantillas = fallbackStore.getPlantillas() || [];
       configData = all.config || configData;
     }
 
@@ -120,6 +126,26 @@ router.get('/', requireAuth, async (req, res) => {
     const cleanPurchases = purchases.map(cleanDoc);
     const cleanConfig = cleanDoc(configData);
 
+    // Descargar archivos .docx de Cloudinary para que el respaldo JSON sea autocontenido
+    const cleanPlantillas = await Promise.all(
+      plantillas.map(async (p) => {
+        const cleaned = cleanDoc(p);
+        let archivoBase64 = null;
+        if (cleaned.cloudinaryUrl) {
+          try {
+            const buffer = await downloadRawFile(cleaned.cloudinaryUrl);
+            archivoBase64 = buffer.toString('base64');
+          } catch (dlErr) {
+            console.warn(`[BACKUP] No se pudo descargar plantilla "${cleaned.clave}" de Cloudinary:`, dlErr.message);
+          }
+        }
+        return {
+          ...cleaned,
+          archivoBase64
+        };
+      })
+    );
+
     const backupPayload = {
       backupVersion: '1.0',
       appName: 'PawnShop',
@@ -133,13 +159,15 @@ router.get('/', requireAuth, async (req, res) => {
         totalClientes: cleanClients.length,
         totalContratos: cleanContracts.length,
         totalCompras: cleanPurchases.length,
-        totalEmpleados: cleanEmployees.length
+        totalEmpleados: cleanEmployees.length,
+        totalPlantillas: cleanPlantillas.length
       },
       config: cleanConfig,
       clientes: cleanClients,
       contratos: cleanContracts,
       empleados: cleanEmployees,
-      compras: cleanPurchases
+      compras: cleanPurchases,
+      plantillas: cleanPlantillas
     };
 
     return res.json(backupPayload);
@@ -177,15 +205,16 @@ router.post('/restore', requireAuth, async (req, res) => {
     const contratos = Array.isArray(body.contratos) ? body.contratos : [];
     const compras = Array.isArray(body.compras) ? body.compras : [];
     const empleados = Array.isArray(body.empleados) ? body.empleados : [];
+    const plantillas = Array.isArray(body.plantillas) ? body.plantillas : [];
     const config = body.config || { interesPredeterminado: 9.4 };
 
-    if (clientes.length === 0 && contratos.length === 0 && compras.length === 0) {
+    if (clientes.length === 0 && contratos.length === 0 && compras.length === 0 && plantillas.length === 0) {
       return res.status(400).json({
-        message: 'El archivo de respaldo no contiene colecciones válidas de clientes, contratos o compras para restaurar.'
+        message: 'El archivo de respaldo no contiene colecciones válidas de clientes, contratos, compras o plantillas para restaurar.'
       });
     }
 
-    console.log(`[RESTORE] Iniciando restauración: ${clientes.length} clientes, ${contratos.length} contratos, ${compras.length} compras, ${empleados.length} empleados`);
+    console.log(`[RESTORE] Iniciando restauración: ${clientes.length} clientes, ${contratos.length} contratos, ${compras.length} compras, ${empleados.length} empleados, ${plantillas.length} plantillas`);
 
     // Función para sanear documentos preservando IDs y eliminando campos internos de Mongoose
     const sanitizeDocs = (arr) =>
@@ -199,6 +228,28 @@ router.post('/restore', requireAuth, async (req, res) => {
     const cleanPurchases = sanitizeDocs(compras);
     const cleanEmployees = sanitizeDocs(empleados);
     const { _id: _cid, __v: _cv, ...cleanConfig } = config;
+
+    // Restaurar archivos .docx de plantillas en Cloudinary si el respaldo incluye archivoBase64
+    const cleanPlantillas = await Promise.all(
+      plantillas.map(async (item) => {
+        const { _id, __v, archivoBase64, ...rest } = item;
+        if (archivoBase64 && rest.clave && isCloudinaryConfigured()) {
+          try {
+            const buffer = Buffer.from(archivoBase64, 'base64');
+            const uploaded = await uploadRawFile(buffer, rest.clave, 'plantillas');
+            return {
+              ...rest,
+              cloudinaryPublicId: uploaded.public_id,
+              cloudinaryUrl: uploaded.secure_url,
+              tamanioBytes: buffer.length
+            };
+          } catch (upErr) {
+            console.warn(`[RESTORE] No se pudo subir plantilla "${rest.clave}" a Cloudinary, conservando referencia original:`, upErr.message);
+          }
+        }
+        return rest;
+      })
+    );
 
     // Restauración en MongoDB si está conectado
     if (getIsMongoConnected()) {
@@ -253,6 +304,12 @@ router.post('/restore', requireAuth, async (req, res) => {
             await Employee.insertMany(cleanEmployees, { session, ordered: false });
           }
 
+          if (cleanPlantillas.length > 0) {
+            console.log(`[RESTORE][TX] Reemplazando ${cleanPlantillas.length} plantillas...`);
+            await PlantillaTemplate.deleteMany({}, { session });
+            await PlantillaTemplate.insertMany(cleanPlantillas, { session, ordered: false });
+          }
+
           console.log('[RESTORE][TX] Reemplazando configuración...');
           await Config.deleteMany({}, { session });
           await Config.create([cleanConfig], { session });
@@ -277,6 +334,7 @@ router.post('/restore', requireAuth, async (req, res) => {
             contracts: await Contract.find().lean(),
             purchases: await Purchase.find().lean(),
             employees: await Employee.find().lean(),
+            plantillas: await PlantillaTemplate.find().lean(),
             config: await Config.findOne().lean()
           };
           console.log('[RESTORE][STANDALONE] Snapshot creado.');
@@ -312,6 +370,12 @@ router.post('/restore', requireAuth, async (req, res) => {
             await Employee.insertMany(cleanEmployees, { ordered: false });
           }
 
+          if (cleanPlantillas.length > 0) {
+            console.log(`[RESTORE][STANDALONE] Reemplazando ${cleanPlantillas.length} plantillas...`);
+            await PlantillaTemplate.deleteMany({});
+            await PlantillaTemplate.insertMany(cleanPlantillas, { ordered: false });
+          }
+
           console.log('[RESTORE][STANDALONE] Reemplazando configuración...');
           await Config.deleteMany({});
           await Config.create([cleanConfig]);
@@ -329,6 +393,8 @@ router.post('/restore', requireAuth, async (req, res) => {
               if (snapshot.purchases?.length > 0) await Purchase.insertMany(snapshot.purchases, { ordered: false });
               await Employee.deleteMany({});
               if (snapshot.employees?.length > 0) await Employee.insertMany(snapshot.employees, { ordered: false });
+              await PlantillaTemplate.deleteMany({});
+              if (snapshot.plantillas?.length > 0) await PlantillaTemplate.insertMany(snapshot.plantillas, { ordered: false });
               await Config.deleteMany({});
               if (snapshot.config) await Config.create([snapshot.config]);
               console.log('[RESTORE][STANDALONE] Rollback completado exitosamente.');
@@ -349,8 +415,13 @@ router.post('/restore', requireAuth, async (req, res) => {
       contratos: cleanContracts,
       compras: cleanPurchases,
       empleados: cleanEmployees.length > 0 ? cleanEmployees : undefined,
+      plantillas: cleanPlantillas.length > 0 ? cleanPlantillas : undefined,
       config: cleanConfig
     });
+
+    if (cleanPlantillas.length > 0) {
+      await syncTemplateUrls();
+    }
 
     console.log('[RESTORE] Restauración completada. Respuesta enviada.');
     return res.json({
@@ -360,7 +431,8 @@ router.post('/restore', requireAuth, async (req, res) => {
         clientes: cleanClients.length,
         contratos: cleanContracts.length,
         compras: cleanPurchases.length,
-        empleados: cleanEmployees.length
+        empleados: cleanEmployees.length,
+        plantillas: cleanPlantillas.length
       }
     });
   } catch (fatalError) {

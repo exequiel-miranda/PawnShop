@@ -951,7 +951,7 @@ export const ClientContractsPage = () => {
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="font-extrabold text-xs uppercase tracking-wider text-white bg-rose-700 px-2.5 py-0.5 rounded-full shadow-xs">
-                  ⛔ LISTA NEGRA — NO ATENDER
+                  LISTA NEGRA — NO ATENDER
                 </span>
                 <span className="text-xs text-rose-800 font-semibold">
                   Se recomienda no realizar contratos ni transacciones con este cliente.
@@ -1111,7 +1111,7 @@ export const ClientContractsPage = () => {
                   }
                 }}
               >
-                {client.listaNegra ? '⚠️ Nuevo Contrato' : 'Nuevo Contrato'}
+                Nuevo Contrato
               </button>
             )}
           </div>
@@ -2004,7 +2004,7 @@ export const ClientContractsPage = () => {
 
       <ConfirmDialog
         isOpen={isBlacklistConfirmOpen}
-        title="⚠️ Advertencia: Cliente en Lista Negra (No Atender)"
+        title="Advertencia: Cliente en Lista Negra (No Atender)"
         message={`ADVERTENCIA: Este cliente está registrado en la Lista Negra (No atender).${client?.motivoListaNegra ? ` Motivo: "${client.motivoListaNegra}".` : ''} Se recomienda rechazar operaciones con este expediente. ¿Desea continuar y emitir el contrato de todas formas?`}
         confirmLabel="Continuar de todos modos"
         cancelLabel="Cancelar"

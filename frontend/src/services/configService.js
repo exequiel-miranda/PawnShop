@@ -125,10 +125,11 @@ export const configService = {
     const contratos = Array.isArray(parsed.contratos) ? parsed.contratos : [];
     const compras = Array.isArray(parsed.compras) ? parsed.compras : [];
     const empleados = Array.isArray(parsed.empleados) ? parsed.empleados : [];
+    const plantillas = Array.isArray(parsed.plantillas) ? parsed.plantillas : [];
     const config = parsed.config || { interesPredeterminado: 9.4 };
 
-    if (clientes.length === 0 && contratos.length === 0 && compras.length === 0) {
-      throw new Error('El archivo no contiene registros reconocibles de clientes, contratos o compras para restaurar.');
+    if (clientes.length === 0 && contratos.length === 0 && compras.length === 0 && plantillas.length === 0) {
+      throw new Error('El archivo no contiene registros reconocibles de clientes, contratos, compras o plantillas para restaurar.');
     }
 
     return {
@@ -140,7 +141,8 @@ export const configService = {
         clientes: clientes.length,
         contratos: contratos.length,
         compras: compras.length,
-        empleados: empleados.length
+        empleados: empleados.length,
+        plantillas: plantillas.length
       },
       data: {
         backupVersion: version,
@@ -150,7 +152,8 @@ export const configService = {
         clientes,
         contratos,
         compras,
-        empleados
+        empleados,
+        plantillas
       }
     };
   },
@@ -170,7 +173,7 @@ export const configService = {
       throw new Error('Datos de respaldo no válidos para procesar la restauración.');
     }
 
-    const { clientes = [], contratos = [], compras = [], empleados = [], config = { interesPredeterminado: 9.4 } } = backupData;
+    const { clientes = [], contratos = [], compras = [], empleados = [], plantillas = [], config = { interesPredeterminado: 9.4 } } = backupData;
 
     const headers = {
       'x-user-id': String(currentUser.idEmpleado || ''),
@@ -179,7 +182,7 @@ export const configService = {
     };
 
     const backendResult = await backupApi.restore(
-      { backupVersion: backupData.backupVersion || '1.0', clientes, contratos, compras, empleados, config },
+      { backupVersion: backupData.backupVersion || '1.0', clientes, contratos, compras, empleados, plantillas, config },
       headers
     );
 
@@ -189,6 +192,7 @@ export const configService = {
       contratosCount: contratos.length,
       comprasCount: compras.length,
       empleadosCount: empleados.length,
+      plantillasCount: plantillas.length,
       empleadosList: empleados,
       backendResult
     };

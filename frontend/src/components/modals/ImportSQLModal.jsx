@@ -190,7 +190,7 @@ function PreviewStep({ file, preview, mode, onModeChange, onBack, onProceed }) {
 
       {total === 0 && (
         <div className="bg-[#fffbeb] border border-[#fef3c7] rounded-2xl p-4 text-xs text-[#92400e]">
-          <p className="font-bold mb-1">⚠️ Sin registros reconocibles</p>
+          <p className="font-bold mb-1">Sin registros reconocibles</p>
           El parser no encontró tablas de clientes, contratos, compras ni empleados en el script.
           Verifica que el archivo contenga sentencias <code className="bg-[#fef3c7] px-1 rounded">INSERT INTO</code> con nombres de columnas.
           {preview?.skippedStatements > 0 && (

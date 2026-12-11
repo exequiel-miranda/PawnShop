@@ -165,7 +165,7 @@ export const DocumentPreviewModal = ({ isOpen, onClose, docType, contract, clien
           background: '#fee2e2', border: '1px solid #fca5a5',
           borderRadius: 8, color: '#991b1b', fontSize: '0.82rem'
         }}>
-          ⚠ {downloadError}
+          {downloadError}
         </div>
       )}
 

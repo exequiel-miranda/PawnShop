@@ -445,13 +445,15 @@ export const fallbackStore = {
     if (Array.isArray(data.contratos)) store.contratos = [...data.contratos];
     if (Array.isArray(data.compras)) store.compras = [...data.compras];
     if (Array.isArray(data.apartados)) store.apartados = [...data.apartados];
+    if (Array.isArray(data.plantillas)) store.plantillas = [...data.plantillas];
     enrichStore();
     return {
       clientes: (store.clientes || []).length,
       contratos: (store.contratos || []).length,
       empleados: (store.empleados || []).length,
       compras: (store.compras || []).length,
-      apartados: (store.apartados || []).length
+      apartados: (store.apartados || []).length,
+      plantillas: (store.plantillas || []).length
     };
   }
 };

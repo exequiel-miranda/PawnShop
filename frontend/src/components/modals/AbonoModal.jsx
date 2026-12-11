@@ -102,7 +102,7 @@ export const AbonoModal = ({ isOpen, onClose, onSave, apartado }) => {
                 </span>
               </div>
               <div className="text-[0.68rem] text-blue-700 bg-blue-50/80 p-2 rounded-lg border border-blue-200 mt-1">
-                ℹ️ Al registrar este abono se generará un <strong>nuevo registro correlativo</strong> vinculado a la reserva original #{apartado.idOriginal || apartado.idApartado}.
+                Al registrar este abono se generará un <strong>nuevo registro correlativo</strong> vinculado a la reserva original #{apartado.idOriginal || apartado.idApartado}.
               </div>
             </div>
 

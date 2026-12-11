@@ -154,7 +154,7 @@ export const RestoreBackupModal = ({
               {/* Advertencia de Reemplazo Total de Estado */}
               <div className="bg-[#fffbeb] border border-[#fef3c7] rounded-2xl p-4 text-xs text-[#92400e] leading-relaxed">
                 <p className="font-bold text-sm text-[#78350f] mb-1">
-                  ⚠️ Restauración de Estado Completa:
+                  Restauración de Estado Completa:
                 </p>
                 Esta operación reemplazará los datos actuales de la aplicación por los datos contenidos en el respaldo.
                 Cualquier registro (cliente, contrato o compra) creado, modificado o eliminado con fecha posterior al respaldo
@@ -163,7 +163,7 @@ export const RestoreBackupModal = ({
 
               {/* Nota sobre imágenes en Cloudinary */}
               <div className="text-[0.78rem] text-[#64748b] bg-[#f1f5f9] rounded-xl p-3 border border-[#e2e8f0]">
-                📸 <strong>Archivos y Fotografías:</strong> Las imágenes del DUI y fotografías de prendas respaldadas apuntan a sus enlaces seguros de Cloudinary y permanecerán accesibles.
+                <strong>Archivos y Fotografías:</strong> Las imágenes del DUI y fotografías de prendas respaldadas apuntan a sus enlaces seguros de Cloudinary y permanecerán accesibles.
               </div>
             </>
           ) : (
