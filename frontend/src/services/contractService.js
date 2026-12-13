@@ -357,8 +357,10 @@ export const contractService = {
     });
   },
 
-  getPaginated: async ({ page = 1, limit = 25, search = '', startDate = '', endDate = '', estado = '' } = {}) => {
-    const data = await contractApi.getAll({ page, limit, search, startDate, endDate, estado });
+  getPaginated: async ({ page = 1, limit = 25, search = '', startDate = '', endDate = '', estado = '', moraMeses = '' } = {}) => {
+    const params = { page, limit, search, startDate, endDate, estado };
+    if (moraMeses) params.moraMeses = moraMeses;
+    const data = await contractApi.getAll(params);
     // If backend returns paginated shape {data, pagination, summary} use it directly
     if (data && data.pagination) {
       const today = new Date();

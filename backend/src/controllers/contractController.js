@@ -118,6 +118,27 @@ export const sortContractsWithSearchPriority = (contracts, search = '') => {
   });
 };
 
+const getMonthsAgoCutoff = (months) => {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  d.setMonth(d.getMonth() - months);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+};
+
+const buildPossibleMoraBounds = (moraMeses = '2+') => {
+  const raw = String(moraMeses || '2+').trim();
+  if (raw === '1') return { upper: getMonthsAgoCutoff(1), lower: getMonthsAgoCutoff(2) };
+  if (raw === '2') return { upper: getMonthsAgoCutoff(2), lower: getMonthsAgoCutoff(3) };
+  if (raw === '3') return { upper: getMonthsAgoCutoff(3), lower: getMonthsAgoCutoff(4) };
+  if (raw === '4') return { upper: getMonthsAgoCutoff(4), lower: getMonthsAgoCutoff(5) };
+  if (raw === '5') return { upper: getMonthsAgoCutoff(5), lower: getMonthsAgoCutoff(6) };
+  if (raw === '6+') return { upper: getMonthsAgoCutoff(6), lower: null };
+  return { upper: getMonthsAgoCutoff(2), lower: null };
+};
+
 export const getContracts = async (req, res) => {
   try {
     const {
@@ -127,7 +148,8 @@ export const getContracts = async (req, res) => {
       startDate = '',
       endDate = '',
       idCliente = '',
-      estado = ''
+      estado = '',
+      moraMeses = '2+'
     } = req.query;
 
     const numPage = Math.max(1, parseInt(page, 10) || 1);
@@ -141,12 +163,25 @@ export const getContracts = async (req, res) => {
         search,
         startDate,
         endDate,
-        estado
+        estado,
+        moraMeses
       });
 
       if (idCliente) {
         let list = fallbackStore.getAllContracts().filter((c) => String(c.idCliente) === String(idCliente));
-        if (estado === 'Inactivo' || estado === 'inactivos') {
+        if (estado === 'posible_mora') {
+          const { upper, lower } = buildPossibleMoraBounds(moraMeses);
+          const upperCmp = `${upper} 23:59:59`;
+          const lowerCmp = lower ? `${lower} 23:59:59` : null;
+          list = list.filter((c) => {
+            if (!['Activo', 'Activo con Retraso'].includes(c.estado) || c.activo === false) return false;
+            const v = String(c.fechaVencimiento || '').trim();
+            if (!v) return false;
+            if (v > upperCmp) return false;
+            if (lowerCmp && v <= lowerCmp) return false;
+            return true;
+          });
+        } else if (estado === 'Inactivo' || estado === 'inactivos') {
           list = list.filter((c) => c.estado === 'Inactivo' || c.activo === false);
         } else if (estado && estado !== 'Todos' && estado !== 'todos' && estado !== 'Todos_Con_Inactivos' && estado !== '') {
           list = list.filter((c) => c.estado === estado && c.activo !== false);
@@ -169,7 +204,13 @@ export const getContracts = async (req, res) => {
           counts: {
             activos: fallbackStore.getAllContracts().filter((c) => String(c.idCliente) === String(idCliente) && c.estado !== 'Inactivo' && c.activo !== false).length,
             inactivos: fallbackStore.getAllContracts().filter((c) => String(c.idCliente) === String(idCliente) && (c.estado === 'Inactivo' || c.activo === false)).length,
-            todos: list.length
+            todos: list.length,
+            posibleMora: fallbackStore.getAllContracts().filter((c) => {
+              if (String(c.idCliente) !== String(idCliente)) return false;
+              if (!['Activo', 'Activo con Retraso'].includes(c.estado) || c.activo === false) return false;
+              const v = String(c.fechaVencimiento || '').trim();
+              return v && v <= `${getMonthsAgoCutoff(2)} 23:59:59`;
+            }).length
           },
           summary: (() => {
             const CLOSED = new Set(['Renovado', 'Cancelado', 'Liquidado', 'Vendido', 'Anulado', 'Inactivo']);
@@ -263,7 +304,18 @@ export const getContracts = async (req, res) => {
       });
     }
 
-    if (estado === 'Inactivo' || estado === 'inactivos') {
+    if (estado === 'posible_mora') {
+      const { upper, lower } = buildPossibleMoraBounds(moraMeses);
+      const vencFilter = { $nin: ['', null], $lte: `${upper} 23:59:59` };
+      if (lower) {
+        vencFilter.$gt = `${lower} 23:59:59`;
+      }
+      baseConditions.push({
+        estado: { $in: ['Activo', 'Activo con Retraso'] },
+        activo: { $ne: false },
+        fechaVencimiento: vencFilter
+      });
+    } else if (estado === 'Inactivo' || estado === 'inactivos') {
       baseConditions.push({
         $or: [{ estado: 'Inactivo' }, { activo: false }]
       });
@@ -489,10 +541,17 @@ export const getContracts = async (req, res) => {
       : (contracts || []).sort((a, b) => (Number(b.idContrato) || 0) - (Number(a.idContrato) || 0));
 
     const countScope = idCliente ? { idCliente: Number(idCliente) } : {};
-    const [countActivos, countInactivos, countTodos] = await Promise.all([
+    const twoMonthsCutoff = `${getMonthsAgoCutoff(2)} 23:59:59`;
+    const [countActivos, countInactivos, countTodos, countPosibleMora] = await Promise.all([
       Contract.countDocuments({ ...countScope, estado: { $ne: 'Inactivo' }, activo: { $ne: false } }),
       Contract.countDocuments({ ...countScope, $or: [{ estado: 'Inactivo' }, { activo: false }] }),
-      Contract.countDocuments(countScope)
+      Contract.countDocuments(countScope),
+      Contract.countDocuments({
+        ...countScope,
+        estado: { $in: ['Activo', 'Activo con Retraso'] },
+        activo: { $ne: false },
+        fechaVencimiento: { $nin: ['', null], $lte: twoMonthsCutoff }
+      })
     ]);
 
     return res.json({
@@ -510,7 +569,8 @@ export const getContracts = async (req, res) => {
       counts: {
         activos: countActivos,
         inactivos: countInactivos,
-        todos: countTodos
+        todos: countTodos,
+        posibleMora: countPosibleMora
       },
       summary: {
         totalInvestment: parseFloat(totalInvestment.toFixed(2)),

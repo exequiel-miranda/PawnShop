@@ -466,12 +466,12 @@ export const PurchaseModal = ({ isOpen, onClose, purchase = null, clients = [], 
       onClose={onClose}
       title={isEditing ? `Editar Compra ${formData.idCompra}` : 'Registrar Nueva Compra Directa'}
       subtitle="Complete los datos del recibo, cliente vendedor, documento y producto"
-      maxWidth="min(1180px, 95vw)"
+      maxWidth="96vw"
       disableBackdropClose={true}
     >
       <form onSubmit={handleSubmit}>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-8 min-w-0 flex flex-col gap-5">
+          <div className="lg:col-span-8 xl:col-span-9 min-w-0 flex flex-col gap-4">
         {/* SECCIÓN 1: Datos del Recibo y Empleado */}
         <div className="bg-(--bg-muted)/40 border border-(--border-light) rounded-2xl p-4.5">
           <div className="flex items-center gap-2 mb-3 pb-2 border-b border-(--border-light)">
@@ -580,7 +580,7 @@ export const PurchaseModal = ({ isOpen, onClose, purchase = null, clients = [], 
             )}
           </div>
 
-          <div className="grid gap-3.5 grid-cols-1 sm:grid-cols-2">
+          <div className="grid gap-3.5 grid-cols-1 sm:grid-cols-2 xl:grid-cols-3">
             <div className="flex flex-col gap-1">
               <label className="text-[0.78rem] font-semibold text-(--text-secondary)">
                 Nombre Completo del Cliente <span className="text-rose-500">*</span>
@@ -924,7 +924,7 @@ export const PurchaseModal = ({ isOpen, onClose, purchase = null, clients = [], 
           </div>
 
           {/* Columna Derecha: Acciones */}
-          <div className="lg:col-span-4 flex flex-col gap-4 lg:sticky lg:top-0">
+          <div className="lg:col-span-4 xl:col-span-3 flex flex-col gap-4 lg:sticky lg:top-0">
             <div className="bg-(--bg-surface) border border-(--border-light) rounded-xl p-4 flex flex-col gap-2.5 shadow-xs">
               <span className="text-[0.72rem] font-black uppercase tracking-wider text-(--text-muted)">
                 Guardar Registro

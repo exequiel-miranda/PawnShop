@@ -4,9 +4,11 @@ import { Printer, Download, X, FileText } from 'lucide-react';
 import { numberToLetters, formatLongDate } from '../../utils/numberToLetters';
 import { formatDecimal } from '../../utils/formatCurrency';
 import { apartadoService } from '../../services/apartadoService';
+import { AlertModal } from '../ui/AlertModal';
 
 export const ReciboApartadoModal = ({ isOpen, onClose, apartado }) => {
   const [downloading, setDownloading] = useState(false);
+  const [alertModal, setAlertModal] = useState({ isOpen: false, title: '', message: '', variant: 'danger' });
   const receiptRef = useRef(null);
 
   if (!isOpen || !apartado) return null;
@@ -228,7 +230,12 @@ export const ReciboApartadoModal = ({ isOpen, onClose, apartado }) => {
       setDownloading(true);
       await apartadoService.downloadWord(apartado);
     } catch (err) {
-      alert('Error al descargar documento: ' + err.message);
+      setAlertModal({
+        isOpen: true,
+        title: 'Error al descargar documento',
+        message: 'Error al descargar documento: ' + err.message,
+        variant: 'danger'
+      });
     } finally {
       setDownloading(false);
     }
@@ -365,6 +372,13 @@ export const ReciboApartadoModal = ({ isOpen, onClose, apartado }) => {
           </div>
         </motion.div>
       </div>
+      <AlertModal
+        isOpen={alertModal.isOpen}
+        onClose={() => setAlertModal((prev) => ({ ...prev, isOpen: false }))}
+        title={alertModal.title}
+        message={alertModal.message}
+        variant={alertModal.variant}
+      />
     </AnimatePresence>
   );
 };

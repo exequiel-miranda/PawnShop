@@ -173,13 +173,13 @@ export const ApartadoModal = ({
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-[999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+      <div className="fixed inset-0 z-[999] flex items-center justify-center p-0 sm:p-3 md:p-4 bg-black/60 backdrop-blur-xs">
         <motion.div
           initial={{ opacity: 0, scale: 0.95, y: 15 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 15 }}
           transition={{ duration: 0.2 }}
-          className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-5xl overflow-hidden flex flex-col max-h-[92vh]"
+          className="bg-white rounded-none sm:rounded-2xl shadow-2xl border-0 sm:border border-slate-200 w-full max-w-[96vw] overflow-hidden flex flex-col h-dvh sm:h-auto max-h-dvh sm:max-h-[95vh]"
         >
           {/* Header */}
           <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
@@ -206,9 +206,9 @@ export const ApartadoModal = ({
           </div>
 
           {/* Form Content */}
-          <form onSubmit={handleSubmit} className="p-6 overflow-y-auto flex-1">
+          <form onSubmit={handleSubmit} className="p-4 sm:p-6 overflow-y-auto overscroll-contain flex-1">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              <div className="lg:col-span-8 min-w-0 space-y-4">
+              <div className="lg:col-span-8 xl:col-span-9 min-w-0 space-y-3.5">
             {/* Cliente */}
             <div className="bg-slate-50/70 p-4 rounded-xl border border-slate-200 space-y-3">
               <span className="text-xs font-bold text-[#059669] uppercase tracking-wider flex items-center gap-1.5">
@@ -543,7 +543,7 @@ export const ApartadoModal = ({
               </div>
 
               {/* Columna Derecha: Acciones */}
-              <div className="lg:col-span-4 flex flex-col gap-4 lg:sticky lg:top-0">
+              <div className="lg:col-span-4 xl:col-span-3 flex flex-col gap-4 lg:sticky lg:top-0">
                 <div className="bg-slate-50/80 border border-slate-200 rounded-xl p-4 flex flex-col gap-2.5 shadow-xs">
                   <span className="text-[0.72rem] font-black uppercase tracking-wider text-slate-500">
                     Guardar Registro

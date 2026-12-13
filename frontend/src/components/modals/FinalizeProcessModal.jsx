@@ -150,7 +150,7 @@ export const FinalizeProcessModal = ({
       onClose={onClose}
       title="Finalizar Proceso de Cobro"
       subtitle={client ? `Liquidación de contratos para ${client.nombreCliente} (DUI: ${client.duiCliente || 'N/A'})` : ''}
-      maxWidth="700px"
+      maxWidth="min(1260px, 95vw)"
       disableBackdropClose={isSubmitting}
     >
       {pendingContracts.length === 0 ? (

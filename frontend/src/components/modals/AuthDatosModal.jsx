@@ -176,7 +176,7 @@ export const AuthDatosModal = ({ isOpen, onClose, onNotify }) => {
       onClose={onClose}
       title="Autorización de manejo de datos personales"
       subtitle="Seleccione un cliente para descargar o imprimir la autorización lista para firma"
-      maxWidth="min(820px, 95vw)"
+      maxWidth="96vw"
       disableBackdropClose={true}
     >
       <form onSubmit={handleDownload} className="flex flex-col gap-5">
@@ -268,8 +268,8 @@ export const AuthDatosModal = ({ isOpen, onClose, onNotify }) => {
         </div>
 
         {/* Datos del titular */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-5 gap-y-3">
-          <div className="flex flex-col gap-1 md:col-span-2">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-4 gap-y-2.5">
+          <div className="flex flex-col gap-1 md:col-span-2 xl:col-span-3">
             <label className={labelCls}>Nombre completo</label>
             <input
               type="text"
@@ -355,7 +355,7 @@ export const AuthDatosModal = ({ isOpen, onClose, onNotify }) => {
             />
           </div>
 
-          <div className="flex flex-col gap-1 md:col-span-2">
+          <div className="flex flex-col gap-1 md:col-span-2 xl:col-span-3">
             <label className={labelCls}>Dirección completa</label>
             <input
               type="text"

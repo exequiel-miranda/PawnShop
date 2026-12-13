@@ -4,9 +4,11 @@ import { Printer, Download, X, FileText } from 'lucide-react';
 import { numberToLetters, formatLongDate } from '../../utils/numberToLetters';
 import { formatCurrency } from '../../utils/formatCurrency';
 import { documentApi } from '../../services/apiClient';
+import { AlertModal } from '../ui/AlertModal';
 
 export const ReciboCompraModal = ({ isOpen, onClose, purchase }) => {
   const [downloading, setDownloading] = useState(false);
+  const [alertModal, setAlertModal] = useState({ isOpen: false, title: '', message: '', variant: 'danger' });
   const receiptRef = useRef(null);
 
   if (!isOpen || !purchase) return null;
@@ -278,7 +280,12 @@ export const ReciboCompraModal = ({ isOpen, onClose, purchase }) => {
       setDownloading(true);
       await documentApi.downloadReciboCompra(purchase);
     } catch (err) {
-      alert('Error al descargar documento: ' + err.message);
+      setAlertModal({
+        isOpen: true,
+        title: 'Error al descargar documento',
+        message: 'Error al descargar documento: ' + err.message,
+        variant: 'danger'
+      });
     } finally {
       setDownloading(false);
     }
@@ -448,6 +455,13 @@ export const ReciboCompraModal = ({ isOpen, onClose, purchase }) => {
           </div>
         </motion.div>
       </div>
+      <AlertModal
+        isOpen={alertModal.isOpen}
+        onClose={() => setAlertModal((prev) => ({ ...prev, isOpen: false }))}
+        title={alertModal.title}
+        message={alertModal.message}
+        variant={alertModal.variant}
+      />
     </AnimatePresence>
   );
 };

@@ -90,11 +90,11 @@ export const RenewContractModal = ({
 
   return (
     <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-[fadeIn_0.15s_ease]"
+      className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-xs p-0 sm:p-4 animate-[fadeIn_0.15s_ease]"
       onClick={submitting ? undefined : onClose}
     >
       <div
-        className="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-lg w-full overflow-hidden animate-[modalIn_0.2s_ease]"
+        className="bg-white rounded-none sm:rounded-3xl shadow-2xl border-0 sm:border border-slate-200 max-w-[min(1100px,95vw)] w-full h-dvh sm:h-auto max-h-dvh sm:max-h-[94vh] flex flex-col overflow-hidden animate-[modalIn_0.2s_ease]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -107,7 +107,7 @@ export const RenewContractModal = ({
               <h3 className="text-base font-extrabold text-slate-800 leading-tight">
                 Renovar Contrato {contract.idContrato}
               </h3>
-              <p className="text-xs text-slate-500 mt-0.5 truncate max-w-[280px]">
+              <p className="text-xs text-slate-500 mt-0.5 truncate max-w-xl">
                 {contract.prenda || 'Sin descripción'}
               </p>
             </div>
@@ -123,7 +123,7 @@ export const RenewContractModal = ({
         </div>
 
         {/* Body */}
-        <form onSubmit={handleSubmit} className="p-6 flex flex-col gap-4 max-h-[82vh] overflow-y-auto overscroll-contain">
+        <form onSubmit={handleSubmit} className="p-4 sm:p-6 flex flex-col gap-4 flex-1 overflow-y-auto overscroll-contain">
           {error && (
             <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
               {error}

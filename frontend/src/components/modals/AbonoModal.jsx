@@ -49,7 +49,7 @@ export const AbonoModal = ({ isOpen, onClose, onSave, apartado }) => {
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 15 }}
           transition={{ duration: 0.2 }}
-          className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden flex flex-col"
+          className="bg-white rounded-none sm:rounded-2xl shadow-2xl border-0 sm:border border-slate-200 w-full max-w-[min(860px,95vw)] max-h-dvh sm:max-h-[94vh] overflow-hidden flex flex-col"
         >
           {/* Header */}
           <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
@@ -80,7 +80,7 @@ export const AbonoModal = ({ isOpen, onClose, onSave, apartado }) => {
             </button>
           </div>
 
-          <form onSubmit={handleSubmit} className="p-6 space-y-4">
+          <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4 overflow-y-auto overscroll-contain">
             {/* Summary card */}
             <div className="p-3 bg-(--bg-muted) rounded-xl border border-(--border-light) space-y-1.5 text-xs text-slate-600">
               <div className="flex justify-between">

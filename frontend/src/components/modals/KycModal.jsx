@@ -229,7 +229,7 @@ export const KycModal = ({ isOpen, onClose, onNotify }) => {
       onClose={onClose}
       title="Conoce a tu cliente"
       subtitle="Complete el perfil del cliente para generar el formulario imprimible en Word (.docx) listo para firma"
-      maxWidth="min(920px, 95vw)"
+      maxWidth="96vw"
       disableBackdropClose={true}
     >
       <form onSubmit={handleGenerateDocx} className="flex flex-col gap-5">
@@ -325,8 +325,8 @@ export const KycModal = ({ isOpen, onClose, onNotify }) => {
           <h4 className="text-xs font-extrabold uppercase tracking-wider text-emerald-800 border-b border-(--border-light) pb-1.5 mb-3">
             1. Datos generales del cliente
           </h4>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-5 gap-y-3">
-            <div className="flex flex-col gap-1 md:col-span-2">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-4 gap-y-2.5">
+            <div className="flex flex-col gap-1 md:col-span-2 xl:col-span-3">
               <label className={labelCls}>Nombre completo</label>
               <input
                 type="text"
@@ -457,7 +457,7 @@ export const KycModal = ({ isOpen, onClose, onNotify }) => {
               />
             </div>
 
-            <div className="flex flex-col gap-1 md:col-span-2">
+            <div className="flex flex-col gap-1 md:col-span-2 xl:col-span-3">
               <label className={labelCls}>Dirección completa</label>
               <input
                 type="text"
@@ -476,7 +476,7 @@ export const KycModal = ({ isOpen, onClose, onNotify }) => {
           <h4 className="text-xs font-extrabold uppercase tracking-wider text-emerald-800 border-b border-(--border-light) pb-1.5 mb-3">
             2. Perfil laboral, ingresos y operación esperada
           </h4>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-5 gap-y-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-4 gap-y-2.5">
             <div className="flex flex-col gap-1">
               <label className={labelCls}>Oficio / Profesión</label>
               <input
@@ -501,7 +501,7 @@ export const KycModal = ({ isOpen, onClose, onNotify }) => {
               />
             </div>
 
-            <div className="flex flex-col gap-1 md:col-span-2">
+            <div className="flex flex-col gap-1 md:col-span-2 xl:col-span-3">
               <label className={labelCls}>Procedencia de sus ingresos</label>
               <input
                 type="text"
@@ -513,7 +513,7 @@ export const KycModal = ({ isOpen, onClose, onNotify }) => {
               />
             </div>
 
-            <div className="flex flex-col gap-1 md:col-span-2">
+            <div className="flex flex-col gap-1 md:col-span-2 xl:col-span-3">
               <label className={labelCls}>Lugar de trabajo</label>
               <input
                 type="text"

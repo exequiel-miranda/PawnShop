@@ -5,6 +5,7 @@ import {
   ShoppingBag, ShieldCheck, ChevronDown, ChevronUp, Eye
 } from 'lucide-react';
 import { authService } from '../../services/authService';
+import { AlertModal } from '../ui/AlertModal';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
@@ -74,14 +75,14 @@ function SampleTable({ title, rows, columns }) {
 }
 
 /* ─── STEP 1: file drop zone ─── */
-function DropZone({ onFileSelected }) {
+function DropZone({ onFileSelected, onInvalidFile }) {
   const inputRef = useRef(null);
   const [dragging, setDragging] = useState(false);
 
   const handleFile = (file) => {
     if (!file) return;
     if (!file.name.match(/\.sql$/i)) {
-      alert('Solo se aceptan archivos con extensión .sql');
+      onInvalidFile?.('Solo se aceptan archivos con extensión .sql');
       return;
     }
     onFileSelected(file);
@@ -345,6 +346,7 @@ function ConfirmStep({ file, preview, mode, onBack, onConfirm, isImporting, resu
    MAIN MODAL
 ───────────────────────────────────────────────────────────── */
 export function ImportSQLModal({ isOpen, onClose, onSuccess }) {
+  const [sqlAlert, setSqlAlert] = useState({ isOpen: false, message: "" });
   const [step, setStep] = useState(1); // 1=drop, 2=preview, 3=confirm
   const [file, setFile] = useState(null);
   const [mode, setMode] = useState('replace');
@@ -543,7 +545,7 @@ export function ImportSQLModal({ isOpen, onClose, onSuccess }) {
           )}
 
           {!isParsing && step === 1 && (
-            <DropZone onFileSelected={handleFileSelected} />
+            <DropZone onFileSelected={handleFileSelected} onInvalidFile={(msg) => setSqlAlert({ isOpen: true, message: msg })} />
           )}
 
           {!isParsing && step === 2 && preview && (
@@ -584,6 +586,13 @@ export function ImportSQLModal({ isOpen, onClose, onSuccess }) {
           </div>
         )}
       </div>
+      <AlertModal
+        isOpen={sqlAlert.isOpen}
+        onClose={() => setSqlAlert({ isOpen: false, message: "" })}
+        title="Archivo no válido"
+        message={sqlAlert.message}
+        variant="warning"
+      />
     </div>
   );
 }

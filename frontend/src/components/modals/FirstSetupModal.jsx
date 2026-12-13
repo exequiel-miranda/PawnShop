@@ -85,7 +85,7 @@ export const FirstSetupModal = ({ isOpen, onClose, onSetupSuccess }) => {
       onClose={onClose}
       title="Configuración inicial (Primer uso)"
       subtitle="No hay empleados registrados. Crea el primer usuario Administrador del sistema."
-      maxWidth="620px"
+      maxWidth="min(960px, 95vw)"
       disableBackdropClose={loading}
     >
       <form onSubmit={handleSubmit} className="space-y-4">

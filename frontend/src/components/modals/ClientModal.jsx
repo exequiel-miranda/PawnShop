@@ -14,6 +14,7 @@ const PRESET_FRECUENCIAS = ['Semanal', 'Quincenal', 'Mensual', 'Bimestral', 'Tri
 export const ClientModal = ({ isOpen, onClose, client = null, onSave, disableBackdropClose = true }) => {
   const isEditing = !!client;
   const prevOpenRef = useRef(false);
+  const nombreInputRef = useRef(null);
 
   const [formData, setFormData] = useState({
     idCliente: '',
@@ -268,12 +269,10 @@ export const ClientModal = ({ isOpen, onClose, client = null, onSave, disableBac
 
   const handleDocAction = async (docType, mode) => {
     if (!formData.nombreCliente.trim()) {
-      setKycAlert({
-        isOpen: true,
-        title: 'Datos requeridos',
-        message: 'Ingrese al menos el nombre completo del cliente para generar o imprimir la plantilla.',
-        variant: 'warning'
-      });
+      if (nombreInputRef.current) {
+        nombreInputRef.current.reportValidity();
+        nombreInputRef.current.focus();
+      }
       return;
     }
 
@@ -344,17 +343,18 @@ export const ClientModal = ({ isOpen, onClose, client = null, onSave, disableBac
       onClose={onClose}
       title={isEditing ? `Editar Cliente ${formData.idCliente}` : 'Añadir Nuevo Cliente'}
       subtitle="Complete los datos personales e identificación del cliente"
-      maxWidth="min(1260px, 95vw)"
+      maxWidth="96vw"
       disableBackdropClose={disableBackdropClose}
     >
       <form onSubmit={handleSubmit}>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-8 min-w-0">
-        <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(320px,1fr))]">
-          <div className="flex flex-col gap-[0.4rem] mb-[1.1rem]">
+          <div className="lg:col-span-8 xl:col-span-9 min-w-0">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-4 gap-y-2.5">
+          <div className="flex flex-col gap-[0.4rem] mb-0.5">
             <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">Nombre Completo</label>
             <input
               type="text"
+              ref={nombreInputRef}
               name="nombreCliente"
               className="w-full py-[0.6rem] px-4 bg-(--bg-input) border-[1.5px] border-(--border) rounded-full text-(--text-primary) text-sm outline-none transition-[border-color,box-shadow,background] duration-150 font-sans focus:border-(--accent) focus:bg-(--bg-surface) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)] placeholder:text-(--text-dim) disabled:bg-(--bg-muted) disabled:text-(--text-muted) disabled:cursor-not-allowed read-only:bg-(--bg-muted) read-only:text-(--text-muted) read-only:cursor-not-allowed"
               placeholder="Ej. Carlos Alberto Mendoza"
@@ -364,7 +364,7 @@ export const ClientModal = ({ isOpen, onClose, client = null, onSave, disableBac
             />
           </div>
 
-          <div className="flex flex-col gap-[0.4rem] mb-[1.1rem]">
+          <div className="flex flex-col gap-[0.4rem] mb-0.5">
             <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">Tipo de Documento</label>
             <select
               name="tipoDocumento"
@@ -378,7 +378,7 @@ export const ClientModal = ({ isOpen, onClose, client = null, onSave, disableBac
             </select>
           </div>
 
-          <div className="flex flex-col gap-[0.4rem] mb-[1.1rem]">
+          <div className="flex flex-col gap-[0.4rem] mb-0.5">
             <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">Número de DUI / Documento</label>
             <input
               type="text"
@@ -391,7 +391,7 @@ export const ClientModal = ({ isOpen, onClose, client = null, onSave, disableBac
             />
           </div>
 
-          <div className="flex flex-col gap-[0.4rem] mb-[1.1rem]">
+          <div className="flex flex-col gap-[0.4rem] mb-0.5">
             <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">
               Fecha de Expedición del Documento <span className="text-[0.7rem] text-(--text-muted) font-normal">(Opcional)</span>
             </label>
@@ -407,7 +407,7 @@ export const ClientModal = ({ isOpen, onClose, client = null, onSave, disableBac
             />
           </div>
 
-          <div className="flex flex-col gap-[0.4rem] mb-[1.1rem]">
+          <div className="flex flex-col gap-[0.4rem] mb-0.5">
             <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">
               Ciudadanía <span className="text-[0.7rem] text-(--text-muted) font-normal">(Opcional)</span>
             </label>
@@ -421,7 +421,7 @@ export const ClientModal = ({ isOpen, onClose, client = null, onSave, disableBac
             />
           </div>
 
-          <div className="flex flex-col gap-[0.4rem] mb-[1.1rem]">
+          <div className="flex flex-col gap-[0.4rem] mb-0.5">
             <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">Número de NIT</label>
             <input
               type="text"
@@ -433,7 +433,7 @@ export const ClientModal = ({ isOpen, onClose, client = null, onSave, disableBac
             />
           </div>
 
-          <div className="flex flex-col gap-[0.4rem] mb-[1.1rem]">
+          <div className="flex flex-col gap-[0.4rem] mb-0.5">
             <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">Teléfonos / Contacto</label>
             <input
               type="text"
@@ -446,7 +446,7 @@ export const ClientModal = ({ isOpen, onClose, client = null, onSave, disableBac
             />
           </div>
 
-          <div className="flex flex-col gap-[0.4rem] mb-[1.1rem]">
+          <div className="flex flex-col gap-[0.4rem] mb-0.5">
             <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">
               Correo Electrónico (E-Mail) <span className="text-[0.7rem] text-(--text-muted) font-normal">(Opcional)</span>
             </label>
@@ -460,7 +460,7 @@ export const ClientModal = ({ isOpen, onClose, client = null, onSave, disableBac
             />
           </div>
 
-          <div className="flex flex-col gap-[0.4rem] mb-[1.1rem]">
+          <div className="flex flex-col gap-[0.4rem] mb-0.5">
             <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">Fecha de Nacimiento</label>
             <DatePicker
               name="fechaNacimientoCliente"
@@ -476,7 +476,7 @@ export const ClientModal = ({ isOpen, onClose, client = null, onSave, disableBac
             />
           </div>
 
-          <div className="flex flex-col gap-[0.4rem] mb-[1.1rem]">
+          <div className="flex flex-col gap-[0.4rem] mb-0.5">
             <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">Edad Calculada</label>
             <input
               type="number"
@@ -486,7 +486,7 @@ export const ClientModal = ({ isOpen, onClose, client = null, onSave, disableBac
             />
           </div>
 
-          <div className="flex flex-col gap-[0.4rem] mb-[1.1rem]">
+          <div className="flex flex-col gap-[0.4rem] mb-0.5">
             <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">Oficio / Profesión</label>
             <input
               type="text"
@@ -499,7 +499,7 @@ export const ClientModal = ({ isOpen, onClose, client = null, onSave, disableBac
             />
           </div>
 
-          <div className="flex flex-col gap-[0.4rem] mb-[1.1rem]">
+          <div className="flex flex-col gap-[0.4rem] mb-0.5">
             <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">
               Ocupación Actual <span className="text-[0.7rem] text-(--text-muted) font-normal">(Opcional)</span>
             </label>
@@ -513,7 +513,7 @@ export const ClientModal = ({ isOpen, onClose, client = null, onSave, disableBac
             />
           </div>
 
-          <div className="flex flex-col gap-[0.4rem] mb-[1.1rem]">
+          <div className="flex flex-col gap-[0.4rem] mb-0.5">
             <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">
               Lugar de trabajo <span className="text-[0.7rem] text-(--text-muted) font-normal">(Opcional)</span>
             </label>
@@ -527,7 +527,7 @@ export const ClientModal = ({ isOpen, onClose, client = null, onSave, disableBac
             />
           </div>
 
-          <div className="flex flex-col gap-[0.4rem] mb-[1.1rem]">
+          <div className="flex flex-col gap-[0.4rem] mb-0.5">
             <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">
               De dónde provienen sus ingresos <span className="text-[0.7rem] text-(--text-muted) font-normal">(Opcional)</span>
             </label>
@@ -541,7 +541,7 @@ export const ClientModal = ({ isOpen, onClose, client = null, onSave, disableBac
             />
           </div>
 
-          <div className="flex flex-col gap-[0.4rem] mb-[1.1rem]">
+          <div className="flex flex-col gap-[0.4rem] mb-0.5">
             <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">
               Frecuencia con la que espera pagar <span className="text-[0.7rem] text-(--text-muted) font-normal">(Opcional)</span>
             </label>
@@ -572,7 +572,7 @@ export const ClientModal = ({ isOpen, onClose, client = null, onSave, disableBac
             )}
           </div>
 
-          <div className="flex flex-col gap-[0.4rem] mb-[1.1rem]">
+          <div className="flex flex-col gap-[0.4rem] mb-0.5">
             <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">
               ¿Cuándo espera pagar el monto? <span className="text-[0.7rem] text-(--text-muted) font-normal">(Opcional)</span>
             </label>
@@ -584,7 +584,7 @@ export const ClientModal = ({ isOpen, onClose, client = null, onSave, disableBac
             />
           </div>
 
-          <div className="flex flex-col gap-[0.4rem] mb-[1.1rem]">
+          <div className="flex flex-col gap-[0.4rem] mb-0.5">
             <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">Municipio / Domicilio</label>
             <input
               type="text"
@@ -597,7 +597,7 @@ export const ClientModal = ({ isOpen, onClose, client = null, onSave, disableBac
             />
           </div>
 
-          <div className="flex flex-col gap-[0.4rem] mb-[1.1rem]">
+          <div className="flex flex-col gap-[0.4rem] mb-0.5 md:col-span-2 xl:col-span-3">
             <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">Dirección Completa</label>
             <textarea
               name="direccionCliente"
@@ -610,7 +610,7 @@ export const ClientModal = ({ isOpen, onClose, client = null, onSave, disableBac
         </div>
 
         {/* DUI Image Upload Area */}
-        <div className="mt-5 p-4.5 bg-(--bg-surface) rounded-2xl border border-(--border-light) shadow-(--shadow-xs)">
+        <div className="mt-3.5 p-3.5 bg-(--bg-surface) rounded-2xl border border-(--border-light) shadow-(--shadow-xs)">
           <div className="flex items-center justify-between mb-3">
             <div>
               <h4 className="text-sm font-bold text-(--text-primary)">Fotografías del Documento DUI</h4>
@@ -646,7 +646,7 @@ export const ClientModal = ({ isOpen, onClose, client = null, onSave, disableBac
               />
 
               {duiFrentePreview ? (
-                <div className="relative group border border-(--border-light) rounded-xl overflow-hidden bg-slate-900/5 aspect-4/2 flex items-center justify-center">
+                <div className="relative group border border-(--border-light) rounded-xl overflow-hidden bg-slate-900/5 h-36 sm:h-40 flex items-center justify-center">
                   <img
                     src={duiFrentePreview}
                     alt="DUI Frente Preview"
@@ -679,7 +679,7 @@ export const ClientModal = ({ isOpen, onClose, client = null, onSave, disableBac
               ) : (
                 <div
                   onClick={() => frenteInputRef.current?.click()}
-                  className="border-2 border-dashed border-(--border) hover:border-(--accent) rounded-xl p-6 flex flex-col items-center justify-center text-center cursor-pointer transition-colors bg-(--bg-input)/50 hover:bg-(--bg-surface) group aspect-4/2"
+                  className="border-2 border-dashed border-(--border) hover:border-(--accent) rounded-xl p-4 flex flex-col items-center justify-center text-center cursor-pointer transition-colors bg-(--bg-input)/50 hover:bg-(--bg-surface) group h-36 sm:h-40"
                 >
                   <div className="w-10 h-10 rounded-full bg-slate-100 text-(--text-muted) group-hover:bg-emerald-50 group-hover:text-(--accent) flex items-center justify-center transition-colors mb-2">
                     <Upload size={18} />
@@ -720,7 +720,7 @@ export const ClientModal = ({ isOpen, onClose, client = null, onSave, disableBac
               />
 
               {duiVueltoPreview ? (
-                <div className="relative group border border-(--border-light) rounded-xl overflow-hidden bg-slate-900/5 aspect-4/2 flex items-center justify-center">
+                <div className="relative group border border-(--border-light) rounded-xl overflow-hidden bg-slate-900/5 h-36 sm:h-40 flex items-center justify-center">
                   <img
                     src={duiVueltoPreview}
                     alt="DUI Reverso Preview"
@@ -753,7 +753,7 @@ export const ClientModal = ({ isOpen, onClose, client = null, onSave, disableBac
               ) : (
                 <div
                   onClick={() => vueltoInputRef.current?.click()}
-                  className="border-2 border-dashed border-(--border) hover:border-(--accent) rounded-xl p-6 flex flex-col items-center justify-center text-center cursor-pointer transition-colors bg-(--bg-input)/50 hover:bg-(--bg-surface) group aspect-4/2"
+                  className="border-2 border-dashed border-(--border) hover:border-(--accent) rounded-xl p-4 flex flex-col items-center justify-center text-center cursor-pointer transition-colors bg-(--bg-input)/50 hover:bg-(--bg-surface) group h-36 sm:h-40"
                 >
                   <div className="w-10 h-10 rounded-full bg-slate-100 text-(--text-muted) group-hover:bg-emerald-50 group-hover:text-(--accent) flex items-center justify-center transition-colors mb-2">
                     <Upload size={18} />
@@ -777,7 +777,7 @@ export const ClientModal = ({ isOpen, onClose, client = null, onSave, disableBac
           </div>
         </div>
 
-        <div className="flex flex-col gap-[0.4rem] mb-[1.1rem] mt-4">
+        <div className="flex flex-col gap-[0.4rem] mb-0.5 mt-4">
           <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">Comentarios u Observaciones</label>
           <textarea
             name="comentarios"
@@ -788,71 +788,10 @@ export const ClientModal = ({ isOpen, onClose, client = null, onSave, disableBac
           />
         </div>
 
-        {/* Sección Lista Negra / No Atender */}
-        <div className={`p-4 rounded-2xl border transition-all mb-4 ${
-          formData.listaNegra 
-            ? 'bg-rose-50/80 border-rose-300 shadow-xs' 
-            : 'bg-slate-50/70 border-slate-200'
-        }`}>
-          <div className="flex items-center justify-between gap-3 flex-wrap">
-            <div className="flex items-center gap-2.5">
-              <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                formData.listaNegra ? 'bg-rose-600 text-white' : 'bg-slate-200 text-slate-600'
-              }`}>
-                <ShieldAlert size={18} />
-              </div>
-              <div>
-                <span className="text-sm font-bold text-slate-800 flex items-center gap-2">
-                  Lista Negra (No Atender)
-                  {formData.listaNegra && (
-                    <span className="text-[0.68rem] bg-rose-600 text-white font-extrabold px-2 py-0.5 rounded-full uppercase tracking-wider">
-                      Activado
-                    </span>
-                  )}
-                </span>
-                <p className="text-xs text-slate-500 m-0">
-                  Advierte al personal que no se debe realizar contratos ni transacciones con este cliente.
-                </p>
-              </div>
-            </div>
-
-            <label className="relative inline-flex items-center cursor-pointer shrink-0">
-              <input
-                type="checkbox"
-                name="listaNegra"
-                checked={formData.listaNegra}
-                onChange={(e) => setFormData(prev => ({ ...prev, listaNegra: e.target.checked }))}
-                className="sr-only peer"
-              />
-              <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-rose-600"></div>
-            </label>
-          </div>
-
-          {formData.listaNegra && (
-            <div className="mt-3.5 pt-3 border-t border-rose-200 flex flex-col gap-1.5 animate-[fadeIn_0.15s_ease]">
-              <label className="text-[0.78rem] font-bold text-rose-900 flex items-center gap-1.5">
-                <AlertCircle size={14} className="text-rose-600" />
-                Motivo de inclusión en lista negra:
-              </label>
-              <input
-                type="text"
-                name="motivoListaNegra"
-                value={formData.motivoListaNegra}
-                onChange={handleChange}
-                placeholder="Ej. Intento de empeño con prenda no legítima, morosidad extrema, agresión..."
-                className="w-full py-2 px-3.5 bg-white border border-rose-300 rounded-xl text-xs text-slate-800 outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-200 placeholder:text-slate-400"
-              />
-              <span className="text-[0.7rem] text-rose-700 italic">
-                Este motivo se mostrará en las advertencias del expediente y en la selección de contratos.
-              </span>
-            </div>
-          )}
-        </div>
-
           </div>
 
           {/* Columna Derecha: Acciones y Plantillas (estilo ContractModal) */}
-          <div className="lg:col-span-4 flex flex-col gap-4 lg:sticky lg:top-0">
+          <div className="lg:col-span-4 xl:col-span-3 flex flex-col gap-4 lg:sticky lg:top-0">
             {/* Tarjeta: Acciones del Cliente */}
             <div className="bg-(--bg-surface) border border-(--border-light) rounded-xl p-4 flex flex-col gap-2.5 shadow-xs">
               <span className="text-[0.72rem] font-black uppercase tracking-wider text-(--text-muted)">
@@ -936,6 +875,67 @@ export const ClientModal = ({ isOpen, onClose, client = null, onSave, disableBac
                 </div>
               </div>
             </div>
+
+            {/* Sección Lista Negra / No Atender */}
+        <div className={`p-4 rounded-xl border transition-all shadow-xs ${
+          formData.listaNegra 
+            ? 'bg-rose-50/80 border-rose-300 shadow-xs' 
+            : 'bg-slate-50/70 border-slate-200'
+        }`}>
+          <div className="flex items-start justify-between gap-2.5">
+            <div className="flex items-center gap-2.5">
+              <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                formData.listaNegra ? 'bg-rose-600 text-white' : 'bg-slate-200 text-slate-600'
+              }`}>
+                <ShieldAlert size={18} />
+              </div>
+              <div>
+                <span className="text-sm font-bold text-slate-800 flex items-center gap-2">
+                  Lista Negra (No Atender)
+                  {formData.listaNegra && (
+                    <span className="text-[0.68rem] bg-rose-600 text-white font-extrabold px-2 py-0.5 rounded-full uppercase tracking-wider">
+                      Activado
+                    </span>
+                  )}
+                </span>
+                <p className="text-xs text-slate-500 m-0">
+                  Advierte al personal que no se debe realizar contratos ni transacciones con este cliente.
+                </p>
+              </div>
+            </div>
+
+            <label className="relative inline-flex items-center cursor-pointer shrink-0">
+              <input
+                type="checkbox"
+                name="listaNegra"
+                checked={formData.listaNegra}
+                onChange={(e) => setFormData(prev => ({ ...prev, listaNegra: e.target.checked }))}
+                className="sr-only peer"
+              />
+              <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-rose-600"></div>
+            </label>
+          </div>
+
+          {formData.listaNegra && (
+            <div className="mt-3.5 pt-3 border-t border-rose-200 flex flex-col gap-1.5 animate-[fadeIn_0.15s_ease]">
+              <label className="text-[0.78rem] font-bold text-rose-900 flex items-center gap-1.5">
+                <AlertCircle size={14} className="text-rose-600" />
+                Motivo de inclusión en lista negra:
+              </label>
+              <input
+                type="text"
+                name="motivoListaNegra"
+                value={formData.motivoListaNegra}
+                onChange={handleChange}
+                placeholder="Ej. Intento de empeño con prenda no legítima, morosidad extrema, agresión..."
+                className="w-full py-2 px-3.5 bg-white border border-rose-300 rounded-xl text-xs text-slate-800 outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-200 placeholder:text-slate-400"
+              />
+              <span className="text-[0.7rem] text-rose-700 italic">
+                Este motivo se mostrará en las advertencias del expediente y en la selección de contratos.
+              </span>
+            </div>
+          )}
+        </div>
           </div>
         </div>
       </form>

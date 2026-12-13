@@ -52,6 +52,7 @@ const QuickRenewModal = ({ contract, employees, defaultInterest, onClose, onConf
   const [montoTransaccion, setMontoTransaccion] = useState(initialMonto ?? '');
   const savedLastEmpId = localStorage.getItem('lastEmployee');
   const [idEmpleado, setIdEmpleado] = useState(savedLastEmpId || employees?.[0]?.idEmpleado || '');
+  const montoInputRef = useRef(null);
 
   if (!contract) return null;
 
@@ -91,11 +92,19 @@ const QuickRenewModal = ({ contract, employees, defaultInterest, onClose, onConf
   const handleSubmit = (e) => {
     e.preventDefault();
     if (tipoTransaccion !== 'Ninguno' && montoNum <= 0) {
-      alert('Por favor ingrese un monto mayor a $0 para el ' + (tipoTransaccion === 'Abono' ? 'abono' : 'sobrepréstamo') + '.');
+      if (montoInputRef.current) {
+        montoInputRef.current.setCustomValidity('Por favor ingrese un monto mayor a $0.');
+        montoInputRef.current.reportValidity();
+        montoInputRef.current.focus();
+      }
       return;
     }
     if (tipoTransaccion === 'Abono' && montoNum >= prestado) {
-      alert('El abono no puede ser igual o mayor al total del capital prestado (' + formatCurrency(prestado) + '). Para liquidar el contrato completo, use la opción "Cancelar".');
+      if (montoInputRef.current) {
+        montoInputRef.current.setCustomValidity('El abono no puede ser igual o mayor al capital (' + formatCurrency(prestado) + '). Use "Cancelar" para liquidar.');
+        montoInputRef.current.reportValidity();
+        montoInputRef.current.focus();
+      }
       return;
     }
     if (idEmpleado) {
@@ -212,12 +221,14 @@ const QuickRenewModal = ({ contract, employees, defaultInterest, onClose, onConf
                 Monto del {tipoTransaccion === 'Abono' ? 'Abono al Capital' : 'Sobrepréstamo Adicional'} ($)
               </label>
               <input
+                ref={montoInputRef}
                 type="text"
                 inputMode="decimal"
                 autoFocus
                 placeholder="0.00"
                 value={montoTransaccion}
                 onChange={(e) => {
+                  e.target.setCustomValidity('');
                   const val = e.target.value.replace(/[^0-9.,]/g, '');
                   setMontoTransaccion(val);
                 }}
@@ -601,21 +612,25 @@ export const ClientContractsPage = () => {
   const handleSaveContract = async (formData) => {
     if (!formData) {
       loadClientData();
-      return;
+      return null;
     }
     try {
+      let saved;
       if (formData.idContrato) {
-        await contractService.update(formData.idContrato, formData);
+        saved = await contractService.update(formData.idContrato, formData);
         setToast({ message: 'Contrato actualizado exitosamente.', type: 'success' });
       } else {
-        await contractService.create(formData);
+        saved = await contractService.create(formData);
         setToast({ message: 'Contrato registrado exitosamente.', type: 'success' });
       }
-      setIsContractModalOpen(false);
-      setSelectedContract(null);
+      if (saved && saved.idContrato) {
+        setSelectedContract(saved);
+      }
       loadClientData();
+      return saved || true;
     } catch (e) {
       setToast({ message: e.message || 'Error al guardar contrato.', type: 'error' });
+      return null;
     }
   };
 

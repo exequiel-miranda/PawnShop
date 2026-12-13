@@ -44,7 +44,7 @@ export const DateRangeReportModal = ({ isOpen, onClose, reportType = 'contratos'
       }}
       title={`Generar Reporte de ${reportType === 'contratos' ? 'Contratos' : 'Compras'}`}
       subtitle="Filtre el período y los estados deseados para la exportación"
-      maxWidth="800px"
+      maxWidth="min(1180px, 95vw)"
       disableBackdropClose={true}
     >
       <div>

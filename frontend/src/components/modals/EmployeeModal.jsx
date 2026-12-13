@@ -122,14 +122,14 @@ export const EmployeeModal = ({ isOpen, onClose, employee = null, currentUser = 
       onClose={onClose}
       title={isEditing ? `Editar Empleado ${formData.idEmpleado}` : 'Añadir Nuevo Empleado'}
       subtitle="Ingrese los datos del usuario del sistema"
-      maxWidth="min(1100px, 95vw)"
+      maxWidth="96vw"
       disableBackdropClose={true}
     >
       <form onSubmit={handleSubmit}>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-8 min-w-0">
-        <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(320px,1fr))]">
-          <div className="flex flex-col gap-[0.4rem] mb-[1.1rem]">
+          <div className="lg:col-span-8 xl:col-span-9 min-w-0">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-4 gap-y-3">
+          <div className="flex flex-col gap-[0.4rem] mb-0.5">
             <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">Alias / Nombre de Usuario</label>
             <input
               type="text"
@@ -142,7 +142,7 @@ export const EmployeeModal = ({ isOpen, onClose, employee = null, currentUser = 
             />
           </div>
 
-          <div className="flex flex-col gap-[0.4rem] mb-[1.1rem]">
+          <div className="flex flex-col gap-[0.4rem] mb-0.5">
             <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">Contraseña {isEditing && '(Dejar en blanco para no cambiar)'}</label>
             <input
               type="password"
@@ -155,7 +155,7 @@ export const EmployeeModal = ({ isOpen, onClose, employee = null, currentUser = 
             />
           </div>
 
-          <div className="flex flex-col gap-[0.4rem] mb-[1.1rem]">
+          <div className="flex flex-col gap-[0.4rem] mb-0.5">
             <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">Nombre Completo</label>
             <input
               type="text"
@@ -168,7 +168,7 @@ export const EmployeeModal = ({ isOpen, onClose, employee = null, currentUser = 
             />
           </div>
 
-          <div className="flex flex-col gap-[0.4rem] mb-[1.1rem]">
+          <div className="flex flex-col gap-[0.4rem] mb-0.5">
             <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">Cargo / Puesto (Opcional)</label>
             <input
               type="text"
@@ -180,7 +180,7 @@ export const EmployeeModal = ({ isOpen, onClose, employee = null, currentUser = 
             />
           </div>
 
-          <div className="flex flex-col gap-[0.4rem] mb-[1.1rem]">
+          <div className="flex flex-col gap-[0.4rem] mb-0.5">
             <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">Género</label>
             <select
               name="generoEmpleado"
@@ -193,7 +193,7 @@ export const EmployeeModal = ({ isOpen, onClose, employee = null, currentUser = 
             </select>
           </div>
 
-          <div className="flex flex-col gap-[0.4rem] mb-[1.1rem]">
+          <div className="flex flex-col gap-[0.4rem] mb-0.5">
             <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">Fecha de Nacimiento</label>
             <DatePicker
               name="fechaNacimientoEmpleado"
@@ -209,7 +209,7 @@ export const EmployeeModal = ({ isOpen, onClose, employee = null, currentUser = 
             />
           </div>
 
-          <div className="flex flex-col gap-[0.4rem] mb-[1.1rem]">
+          <div className="flex flex-col gap-[0.4rem] mb-0.5">
             <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">DUI Empleado</label>
             <input
               type="text"
@@ -222,7 +222,7 @@ export const EmployeeModal = ({ isOpen, onClose, employee = null, currentUser = 
             />
           </div>
 
-          <div className="flex flex-col gap-[0.4rem] mb-[1.1rem]">
+          <div className="flex flex-col gap-[0.4rem] mb-0.5">
             <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">NIT Empleado</label>
             <input
               type="text"
@@ -235,7 +235,7 @@ export const EmployeeModal = ({ isOpen, onClose, employee = null, currentUser = 
             />
           </div>
 
-          <div className="flex flex-col gap-[0.4rem] mb-[1.1rem]">
+          <div className="flex flex-col gap-[0.4rem] mb-0.5">
             <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">Teléfono (Opcional)</label>
             <input
               type="text"
@@ -247,7 +247,7 @@ export const EmployeeModal = ({ isOpen, onClose, employee = null, currentUser = 
             />
           </div>
 
-          <div className="flex flex-col gap-[0.4rem] mb-[1.1rem]">
+          <div className="flex flex-col gap-[0.4rem] mb-0.5">
             <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">Correo Electrónico (Opcional)</label>
             <input
               type="email"
@@ -376,7 +376,7 @@ export const EmployeeModal = ({ isOpen, onClose, employee = null, currentUser = 
           </div>
 
           {/* Columna Derecha: Acciones */}
-          <div className="lg:col-span-4 flex flex-col gap-4 lg:sticky lg:top-0">
+          <div className="lg:col-span-4 xl:col-span-3 flex flex-col gap-4 lg:sticky lg:top-0">
             <div className="bg-(--bg-surface) border border-(--border-light) rounded-xl p-4 flex flex-col gap-2.5 shadow-xs">
               <span className="text-[0.72rem] font-black uppercase tracking-wider text-(--text-muted)">
                 Guardar Registro

@@ -44,6 +44,7 @@ export const ContractsPage = () => {
   const [startDate, setStartDate] = useState('2010-01-01');
   const [endDate, setEndDate] = useState(new Date(Date.now() + 86400000).toISOString().slice(0, 10));
   const [statusFilter, setStatusFilter] = useState('');
+  const [moraMonthsFilter, setMoraMonthsFilter] = useState('3');
 
   // Pagination states
   const [page, setPage] = useState(1);
@@ -93,7 +94,8 @@ export const ContractsPage = () => {
   const [contractCounts, setContractCounts] = useState({
     activos: 0,
     inactivos: 0,
-    todos: 0
+    todos: 0,
+    posibleMora: 0
   });
 
   // Debounce search term by 300ms
@@ -111,7 +113,7 @@ export const ContractsPage = () => {
       return;
     }
     setPage(1);
-  }, [debouncedSearch, startDate, endDate, statusFilter]);
+  }, [debouncedSearch, startDate, endDate, statusFilter, moraMonthsFilter]);
 
   const loadContracts = async (targetPage = page, targetLimit = limit) => {
     setLoadingContracts(true);
@@ -122,7 +124,8 @@ export const ContractsPage = () => {
         search: debouncedSearch,
         startDate,
         endDate,
-        estado: statusFilter
+        estado: statusFilter,
+        moraMeses: statusFilter === 'posible_mora' ? moraMonthsFilter : ''
       });
 
       const dataList = Array.isArray(res.data) ? res.data : [];
@@ -170,7 +173,7 @@ export const ContractsPage = () => {
 
   useEffect(() => {
     loadContracts(page, limit);
-  }, [page, limit, debouncedSearch, startDate, endDate, statusFilter]);
+  }, [page, limit, debouncedSearch, startDate, endDate, statusFilter, moraMonthsFilter]);
 
   const location = useLocation();
   useEffect(() => {
@@ -218,23 +221,27 @@ export const ContractsPage = () => {
   const handleSaveContract = async (formData) => {
     if (!formData) {
       loadContracts(page, limit);
-      return;
+      return null;
     }
     try {
+      let saved;
       if (formData.idContrato) {
-        await contractService.update(formData.idContrato, formData);
+        saved = await contractService.update(formData.idContrato, formData);
         setToast({ message: 'Contrato actualizado exitosamente.', type: 'success' });
         loadContracts(page, limit);
       } else {
-        await contractService.create(formData);
+        saved = await contractService.create(formData);
         setToast({ message: 'Contrato registrado exitosamente.', type: 'success' });
         setPage(1);
         loadContracts(1, limit);
       }
-      setIsContractModalOpen(false);
-      setSelectedContract(null);
+      if (saved && saved.idContrato) {
+        setSelectedContract(saved);
+      }
+      return saved || true;
     } catch (e) {
       setToast({ message: e.message || 'Error al guardar contrato.', type: 'error' });
+      return null;
     }
   };
 
@@ -570,31 +577,78 @@ export const ContractsPage = () => {
       </div>
 
       {/* Filters & Status Tabs */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
-        <div className="inline-flex bg-(--bg-muted) p-1 rounded-full border border-(--border-light) shrink-0 flex-wrap gap-1">
-          <button
-            type="button"
-            className={`px-4 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition-all ${
-              statusFilter !== 'Inactivo'
-                ? 'bg-(--bg-surface) text-(--accent) shadow-(--shadow-xs)'
-                : 'text-(--text-muted) hover:text-(--text-secondary)'
-            }`}
-            onClick={() => setStatusFilter('')}
-          >
-            Vigentes / Activos ({contractCounts.activos})
-          </button>
-          <button
-            type="button"
-            className={`px-4 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition-all flex items-center gap-1.5 ${
-              statusFilter === 'Inactivo'
-                ? 'bg-rose-50 text-rose-700 border border-rose-200 shadow-(--shadow-xs)'
-                : 'text-(--text-muted) hover:text-(--text-secondary)'
-            }`}
-            onClick={() => setStatusFilter('Inactivo')}
-          >
-            Inactivos ({contractCounts.inactivos})
-          </button>
+      <div className="flex flex-col gap-2.5 mb-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="inline-flex bg-(--bg-muted) p-1 rounded-full border border-(--border-light) shrink-0 flex-wrap gap-1">
+            <button
+              type="button"
+              className={`px-4 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition-all ${
+                statusFilter !== 'Inactivo' && statusFilter !== 'posible_mora'
+                  ? 'bg-(--bg-surface) text-(--accent) shadow-(--shadow-xs)'
+                  : 'text-(--text-muted) hover:text-(--text-secondary)'
+              }`}
+              onClick={() => setStatusFilter('')}
+            >
+              Vigentes / Activos ({contractCounts.activos})
+            </button>
+            <button
+              type="button"
+              className={`px-4 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition-all flex items-center gap-1.5 ${
+                statusFilter === 'Inactivo'
+                  ? 'bg-rose-50 text-rose-700 border border-rose-200 shadow-(--shadow-xs)'
+                  : 'text-(--text-muted) hover:text-(--text-secondary)'
+              }`}
+              onClick={() => setStatusFilter('Inactivo')}
+            >
+              Inactivos ({contractCounts.inactivos})
+            </button>
+            <button
+              type="button"
+              className={`px-4 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition-all flex items-center gap-1.5 ${
+                statusFilter === 'posible_mora'
+                  ? 'bg-amber-50 text-amber-800 border border-amber-300 shadow-(--shadow-xs)'
+                  : 'text-(--text-muted) hover:text-(--text-secondary)'
+              }`}
+              onClick={() => {
+                setStatusFilter('posible_mora');
+                setMoraMonthsFilter('3');
+              }}
+            >
+              Contratos con posible Mora ({contractCounts.posibleMora || 0})
+            </button>
+          </div>
         </div>
+
+        {/* Sub-pills de antigüedad de vencimiento para posible Mora */}
+        {statusFilter === 'posible_mora' && (
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-xs font-semibold text-(--text-muted)">Vencidos hace:</span>
+            <div className="inline-flex bg-amber-50/70 p-1 rounded-full border border-amber-200/80 flex-wrap gap-1">
+              {[
+                { key: '2+', label: 'Todos (2+ meses)' },
+                { key: '1', label: '1 mes' },
+                { key: '2', label: '2 meses' },
+                { key: '3', label: '3 meses' },
+                { key: '4', label: '4 meses' },
+                { key: '5', label: '5 meses' },
+                { key: '6+', label: '6 y más meses' }
+              ].map((opt) => (
+                <button
+                  key={opt.key}
+                  type="button"
+                  onClick={() => setMoraMonthsFilter(opt.key)}
+                  className={`px-3 py-1 rounded-full text-xs font-semibold cursor-pointer transition-all ${
+                    moraMonthsFilter === opt.key
+                      ? 'bg-amber-600 text-white shadow-xs'
+                      : 'text-amber-900/80 hover:bg-amber-100/80'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Filters */}

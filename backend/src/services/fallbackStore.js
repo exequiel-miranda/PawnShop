@@ -103,7 +103,7 @@ export const sortContractsWithSearchPriority = (contracts, search = '') => {
 };
 
 export const fallbackStore = {
-  getContractsPaginated: ({ page = 1, limit = 25, search = '', startDate = '', endDate = '', estado = '' }) => {
+  getContractsPaginated: ({ page = 1, limit = 25, search = '', startDate = '', endDate = '', estado = '', moraMeses = '2+' }) => {
     let list = [...(store.contratos || [])];
 
     // Search filter
@@ -134,17 +134,52 @@ export const fallbackStore = {
       });
     }
 
+    const getMonthsAgoStr = (months) => {
+      const d = new Date();
+      d.setHours(0, 0, 0, 0);
+      d.setMonth(d.getMonth() - months);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    };
+    const twoMonthsCutoff = `${getMonthsAgoStr(2)} 23:59:59`;
     const allForCounts = store.contratos || [];
     const countActivos = allForCounts.filter(c => c.estado !== 'Inactivo' && c.activo !== false).length;
     const countInactivos = allForCounts.filter(c => c.estado === 'Inactivo' || c.activo === false).length;
     const counts = {
       activos: countActivos,
       inactivos: countInactivos,
-      todos: allForCounts.length
+      todos: allForCounts.length,
+      posibleMora: allForCounts.filter((c) => {
+        if (!['Activo', 'Activo con Retraso'].includes(c.estado) || c.activo === false) return false;
+        const v = String(c.fechaVencimiento || '').trim();
+        return Boolean(v) && v <= twoMonthsCutoff;
+      }).length
     };
 
     // Status filter
-    if (estado === 'Inactivo' || estado === 'inactivos') {
+    if (estado === 'posible_mora') {
+      const raw = String(moraMeses || '2+').trim();
+      let upper = getMonthsAgoStr(2);
+      let lower = null;
+      if (raw === '1') { upper = getMonthsAgoStr(1); lower = getMonthsAgoStr(2); }
+      else if (raw === '2') { upper = getMonthsAgoStr(2); lower = getMonthsAgoStr(3); }
+      else if (raw === '3') { upper = getMonthsAgoStr(3); lower = getMonthsAgoStr(4); }
+      else if (raw === '4') { upper = getMonthsAgoStr(4); lower = getMonthsAgoStr(5); }
+      else if (raw === '5') { upper = getMonthsAgoStr(5); lower = getMonthsAgoStr(6); }
+      else if (raw === '6+') { upper = getMonthsAgoStr(6); lower = null; }
+      const upperCmp = `${upper} 23:59:59`;
+      const lowerCmp = lower ? `${lower} 23:59:59` : null;
+      list = list.filter((c) => {
+        if (!['Activo', 'Activo con Retraso'].includes(c.estado) || c.activo === false) return false;
+        const v = String(c.fechaVencimiento || '').trim();
+        if (!v) return false;
+        if (v > upperCmp) return false;
+        if (lowerCmp && v <= lowerCmp) return false;
+        return true;
+      });
+    } else if (estado === 'Inactivo' || estado === 'inactivos') {
       list = list.filter((c) => c.estado === 'Inactivo' || c.activo === false);
     } else if (estado && estado !== 'Todos' && estado !== 'todos' && estado !== 'Todos_Con_Inactivos' && estado !== '') {
       list = list.filter((c) => c.estado === estado && c.activo !== false);

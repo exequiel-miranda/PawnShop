@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Modal } from '../ui/Modal';
+import { AlertModal } from '../ui/AlertModal';
 import { DatePicker } from '../ui/DatePicker';
 import { contractService, calculateContractFields, calculateProratedInterest, getContractStartDate } from '../../services/contractService';
 import { clientService } from '../../services/clientService';
@@ -66,6 +67,11 @@ export const ContractModal = ({
   const isSimplified = Boolean(simplified && !isViewing && !isDuplicateMode && !isRenewMode);
   const prevOpenRef = useRef(false);
   const prevContractRef = useRef(null);
+  const justSavedContractIdRef = useRef(null);
+  const [hasSavedOnce, setHasSavedOnce] = useState(false);
+  const [isDirty, setIsDirty] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [alertModal, setAlertModal] = useState({ isOpen: false, title: '', message: '', variant: 'warning', closeParentOnClose: false });
 
   const [clientSearch, setClientSearch] = useState('');
   const [isClientDropdownOpen, setIsClientDropdownOpen] = useState(false);
@@ -74,6 +80,8 @@ export const ContractModal = ({
   const [isCancelConfirmOpen, setIsCancelConfirmOpen] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
   const clientDropdownRef = useRef(null);
+  const clientSearchInputRef = useRef(null);
+  const montoTransaccionInputRef = useRef(null);
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -135,7 +143,7 @@ export const ContractModal = ({
   });
 
   // Temporary, isolated date used solely for payment simulation (never saved or synced to formData)
-  const [simulatedDate, setSimulatedDate] = useState(getLocalTodayStr);
+  const [simulatedDate, setSimulatedDate] = useState('');
 
   // Load contracts of the currently selected client
   useEffect(() => {
@@ -155,11 +163,23 @@ export const ContractModal = ({
     const contractChanged = isOpen && contract !== prevContractRef.current;
     prevOpenRef.current = isOpen;
     prevContractRef.current = contract;
-    if (!isOpen) return;
+    if (!isOpen) {
+      justSavedContractIdRef.current = null;
+      return;
+    }
     if (!justOpened && !contractChanged) return;
+    if (!justOpened && contract?.idContrato && String(contract.idContrato) === String(justSavedContractIdRef.current)) {
+      return;
+    }
+    justSavedContractIdRef.current = null;
+    const isEditExisting = Boolean(
+      contract && contract._mode !== 'duplicate' && contract._mode !== 'renew' && contract.idContrato
+    );
+    setHasSavedOnce(false);
+    setIsDirty(!isEditExisting);
 
     // Reset simulation date to today whenever modal opens or contract changes
-    setSimulatedDate(getLocalTodayStr());
+    setSimulatedDate('');
 
     if (contract) {
       const mode = contract._mode;
@@ -398,6 +418,8 @@ export const ContractModal = ({
 
   const handleChange = (e) => {
     const { name, value } = e.target;
+    e.target.setCustomValidity?.('');
+    setIsDirty(true);
 
     // Track when user manually edits a calculated field
     if (['renovar', 'iva', 'aPagarRenovar', 'cantidadPagar'].includes(name)) {
@@ -471,7 +493,11 @@ export const ContractModal = ({
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.idCliente) {
-      alert("Por favor seleccione un cliente.");
+      if (clientSearchInputRef.current) {
+        clientSearchInputRef.current.setCustomValidity('Por favor seleccione un cliente.');
+        clientSearchInputRef.current.reportValidity();
+        clientSearchInputRef.current.focus();
+      }
       return;
     }
 
@@ -559,12 +585,27 @@ export const ContractModal = ({
         onClose();
         return;
       } catch (err) {
-        alert('Error al renovar contrato: ' + err.message);
+        setAlertModal({ isOpen: true, title: 'Error al renovar contrato', message: err.message, variant: 'danger', closeParentOnClose: false });
         return;
       }
     }
 
-    onSave(payload);
+    setIsSaving(true);
+    try {
+      const saved = await onSave(payload);
+      if (saved) {
+        if (saved?.idContrato) {
+          justSavedContractIdRef.current = saved.idContrato;
+          setFormData((prev) => ({ ...prev, idContrato: saved.idContrato }));
+          setIsDuplicateMode(false);
+          setIsRenewMode(false);
+        }
+        setHasSavedOnce(true);
+        setIsDirty(false);
+      }
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handleDuplicate = () => {
@@ -601,7 +642,7 @@ export const ContractModal = ({
 
     if (!contractToRenew) {
       setFormData(prev => ({ ...prev, estado: 'Renovado' }));
-      alert('Contrato marcado como Renovación.');
+      setAlertModal({ isOpen: true, title: 'Renovación', message: 'Contrato marcado como Renovación.', variant: 'info', closeParentOnClose: false });
       return;
     }
     const defaultEmp = currentUser?.idEmpleado || formData.idEmpleado || employees[0]?.idEmpleado || '';
@@ -631,7 +672,11 @@ export const ContractModal = ({
       idContrato: formData.idContrato || 'NUEVO'
     };
     if (!contractData.idCliente) {
-      alert('Por favor seleccione un cliente antes de generar el documento.');
+      if (clientSearchInputRef.current) {
+        clientSearchInputRef.current.setCustomValidity('Por favor seleccione un cliente antes de generar el documento.');
+        clientSearchInputRef.current.reportValidity();
+        clientSearchInputRef.current.focus();
+      }
       return;
     }
     setDownloadingDoc(docType);
@@ -646,7 +691,7 @@ export const ContractModal = ({
       await contractService.generateDocument(docType, contractData, cli || {}, emp);
     } catch (err) {
       console.error(err);
-      alert(`Error al generar documento Word: ${err.message}`);
+      setAlertModal({ isOpen: true, title: 'Error al generar documento', message: `Error al generar documento Word: ${err.message}`, variant: 'danger', closeParentOnClose: false });
     } finally {
       setDownloadingDoc(null);
     }
@@ -664,7 +709,11 @@ export const ContractModal = ({
   const handleApplyTransactionClick = () => {
     const monto = parseAmount(formData.montoTransaccion);
     if (monto <= 0) {
-      alert('Por favor ingrese un monto mayor a $0 para aplicar la transacción.');
+      if (montoTransaccionInputRef.current) {
+        montoTransaccionInputRef.current.setCustomValidity('Por favor ingrese un monto mayor a $0.');
+        montoTransaccionInputRef.current.reportValidity();
+        montoTransaccionInputRef.current.focus();
+      }
       return;
     }
     setTransactionConfirmOpen(true);
@@ -689,11 +738,9 @@ export const ContractModal = ({
       );
       setTransactionConfirmOpen(false);
       const newId = result?.newContract?.idContrato || result?.newContractId || '(nuevo)';
-      alert(`Transacción aplicada correctamente.\n\nSe creó el contrato ${newId} con el capital ajustado.\nEl contrato ${originalId} fue marcado como "Renovado".`);
-      onSave(null);
-      onClose();
+      setAlertModal({ isOpen: true, title: 'Transacción aplicada', message: `Transacción aplicada correctamente.\n\nSe creó el contrato ${newId} con el capital ajustado.\nEl contrato ${originalId} fue marcado como "Renovado".`, variant: 'success', closeParentOnClose: true });
     } catch (err) {
-      alert('Error al aplicar transacción: ' + err.message);
+      setAlertModal({ isOpen: true, title: 'Error al aplicar transacción', message: err.message, variant: 'danger', closeParentOnClose: false });
     } finally {
       setIsApplyingTransaction(false);
     }
@@ -707,7 +754,7 @@ export const ContractModal = ({
       onSave(null);
       onClose();
     } catch (err) {
-      alert('Error al cancelar contrato: ' + err.message);
+      setAlertModal({ isOpen: true, title: 'Error al cancelar contrato', message: err.message, variant: 'danger', closeParentOnClose: false });
     } finally {
       setIsCancelling(false);
     }
@@ -739,7 +786,7 @@ export const ContractModal = ({
                 ? undefined
                 : 'Complete la información requerida'
       }
-      maxWidth="min(1480px, 96vw)"
+      maxWidth="96vw"
       disableBackdropClose={true}
       headerCenter={
         isCreatingNew ? (
@@ -783,8 +830,8 @@ export const ContractModal = ({
         
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Columna Izquierda: Formulario (7-8 cols) */}
-          <div className="lg:col-span-7 xl:col-span-8 flex flex-col gap-4">
-            <div className="grid gap-4 grid-cols-1 md:grid-cols-2">
+          <div className="lg:col-span-8 xl:col-span-9 min-w-0 flex flex-col gap-4">
+            <div className="grid gap-x-4 gap-y-2 grid-cols-1 md:grid-cols-2 xl:grid-cols-3">
               {/* 1. Empleado */}
               <div className="flex flex-col gap-[0.4rem] mb-[0.6rem]">
                 <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">
@@ -831,7 +878,7 @@ export const ContractModal = ({
                           )}
                           <button
                             type="button"
-                            onClick={() => setFormData(prev => ({ ...prev, idCliente: '' }))}
+                            onClick={() => (setIsDirty(true), setFormData(prev => ({ ...prev, idCliente: '' })))}
                             className="text-(--text-muted) hover:text-(--rose) cursor-pointer"
                             title="Cambiar cliente"
                           >
@@ -867,11 +914,14 @@ export const ContractModal = ({
                   ) : (
                     <div className="relative">
                       <input
+                        ref={clientSearchInputRef}
                         type="text"
+                        required
                         className="w-full py-[0.6rem] px-4 bg-(--bg-input) border-[1.5px] border-(--border) rounded-full text-(--text-primary) text-sm outline-none transition-[border-color,box-shadow,background] duration-150 font-sans focus:border-(--accent) focus:bg-(--bg-surface) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)] placeholder:text-(--text-dim)"
                         placeholder="Escriba para buscar cliente..."
                         value={clientSearch}
                         onChange={(e) => {
+                          e.target.setCustomValidity('');
                           setClientSearch(e.target.value);
                           setIsClientDropdownOpen(true);
                         }}
@@ -936,7 +986,7 @@ export const ContractModal = ({
                   {formData.idOriginal && !isSimplified && (
                     <button
                       type="button"
-                      onClick={() => setFormData((prev) => ({ ...prev, idOriginal: '' }))}
+                      onClick={() => (setIsDirty(true), setFormData((prev) => ({ ...prev, idOriginal: '' })))}
                       className="text-[0.7rem] font-bold text-rose-600 hover:text-rose-800 cursor-pointer bg-transparent border-none p-0"
                     >
                       Quitar
@@ -1078,10 +1128,10 @@ export const ContractModal = ({
                       {isSimulationActive && (
                         <button
                           type="button"
-                          onClick={() => setSimulatedDate(todayStr)}
+                          onClick={() => setSimulatedDate('')}
                           className="text-[0.7rem] font-semibold text-(--accent) hover:underline bg-transparent border-none p-0 cursor-pointer"
                         >
-                          Volver a hoy
+                          Limpiar
                         </button>
                       )}
                     </div>
@@ -1091,7 +1141,7 @@ export const ContractModal = ({
                           name="fechaEstimadaSimulada"
                           value={simulatedDate}
                           onChange={(e) => setSimulatedDate(e?.target?.value || '')}
-                          allowClear={false}
+                          allowClear={true}
                         />
                         <span className={`text-[0.7rem] leading-tight ${isSimulationActive ? 'text-amber-700 font-medium' : 'text-(--text-muted)'}`}>
                           {isSimulationActive && simulationResult
@@ -1235,7 +1285,7 @@ export const ContractModal = ({
               </div>
 
               {/* 17. Descripción de prenda (ancho completo) */}
-              <div className="flex flex-col gap-[0.4rem] mb-[0.6rem] md:col-span-2">
+              <div className="flex flex-col gap-[0.4rem] mb-[0.6rem] md:col-span-2 xl:col-span-3">
                 <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">Descripción de prenda</label>
                 <textarea
                   name="prenda"
@@ -1249,7 +1299,7 @@ export const ContractModal = ({
               </div>
 
               {/* 18. Motivo de prestamo (ancho completo) */}
-              <div className="flex flex-col gap-[0.4rem] mb-[0.6rem] md:col-span-2">
+              <div className="flex flex-col gap-[0.4rem] mb-[0.6rem] md:col-span-2 xl:col-span-3">
                 <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">Motivo de prestamo</label>
                 <input
                   type="text"
@@ -1263,7 +1313,7 @@ export const ContractModal = ({
               </div>
 
               {/* 19. Notas (ancho completo) */}
-              <div className="flex flex-col gap-[0.4rem] mb-[0.6rem] md:col-span-2">
+              <div className="flex flex-col gap-[0.4rem] mb-[0.6rem] md:col-span-2 xl:col-span-3">
                 <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">Notas</label>
                 <input
                   type="text"
@@ -1278,57 +1328,7 @@ export const ContractModal = ({
           </div>
 
           {/* Columna Derecha: Panel Lateral Sticky con Totales Financieros y Acciones Rápidas (4-5 cols) */}
-          <div className="lg:col-span-5 xl:col-span-4 flex flex-col gap-4 lg:sticky lg:top-0">
-            {/* Panel de Resumen Financiero Destacado (Compacto) */}
-            <div className={`bg-[rgba(15,23,42,0.92)] border rounded-xl p-3 flex flex-col gap-1.5 shadow-md ${isSimulationActive ? 'border-amber-400/60' : 'border-[rgba(16,185,129,0.35)]'}`}>
-              <div className="flex items-center justify-between pb-1 border-b border-slate-700/60">
-                <span className={`text-[0.7rem] font-black uppercase tracking-wider ${isSimulationActive ? 'text-amber-300' : 'text-emerald-400'}`}>
-                  {isSimulationActive ? 'Resumen Simulado' : 'Resumen Financiero'}
-                </span>
-                <span className={`text-[0.65rem] ${isSimulationActive ? 'text-amber-300 font-semibold' : 'text-slate-400'}`}>
-                  {isSimulationActive && simulationResult
-                    ? `${simulationResult.daysPassed} ${simulationResult.daysPassed === 1 ? 'día' : 'días'} · Temporal`
-                    : 'En tiempo real'}
-                </span>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2 text-xs pt-0.5">
-                <div className="flex flex-col">
-                  <span className="text-[0.68rem] text-slate-400">Capital Prestado:</span>
-                  <span className="text-sm font-bold text-white leading-tight">
-                    {formatCurrency(formData.cantidadPrestada)}
-                  </span>
-                </div>
-                <div className="flex flex-col items-end text-right">
-                  <span className="text-[0.68rem] text-slate-400">Renovar (sin IVA):</span>
-                  <span className="text-sm font-bold text-white leading-tight">
-                    {formatCurrency(isSimulationActive && simulationResult ? simulationResult.cantidadRenovar : (calculated.cantidadRenovar || formData.renovar))}
-                  </span>
-                </div>
-                <div className="flex flex-col">
-                  <span className="text-[0.68rem] text-slate-400">IVA:</span>
-                  <span className="text-sm font-bold text-white leading-tight">
-                    {formatCurrency(isSimulationActive && simulationResult ? simulationResult.iva : (calculated.iva || formData.iva))}
-                  </span>
-                </div>
-                <div className="flex flex-col items-end text-right">
-                  <span className="text-[0.68rem] text-slate-400">A pagar renovar:</span>
-                  <span className="text-sm font-extrabold text-blue-400 leading-tight">
-                    {formatCurrency(isSimulationActive && simulationResult ? simulationResult.suma : (calculated.suma || formData.aPagarRenovar))}
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex justify-between items-center pt-1.5 border-t border-slate-700/80 mt-0.5">
-                <span className={`text-[0.7rem] font-extrabold uppercase tracking-wider ${isSimulationActive ? 'text-amber-300' : 'text-emerald-400'}`}>
-                  Cantidad a pagar:
-                </span>
-                <span className={`text-base font-black leading-tight ${isSimulationActive ? 'text-amber-300' : 'text-emerald-400'}`}>
-                  {formatCurrency(isSimulationActive && simulationResult ? simulationResult.cantidadPagar : (calculated.cantidadPagar || formData.cantidadPagar))}
-                </span>
-              </div>
-            </div>
-
+          <div className="lg:col-span-4 xl:col-span-3 flex flex-col gap-4 lg:sticky lg:top-0">
             {/* Panel Lateral: Abono / Sobreprestamo al editar o renovar contrato */}
             {(isViewing || isRenewMode) && (
               <div className="bg-(--bg-surface) border border-blue-200 dark:border-blue-900/40 rounded-xl p-3 flex flex-col gap-2 shadow-xs">
@@ -1388,6 +1388,7 @@ export const ContractModal = ({
                   <div className="relative">
                     <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-sm">$</span>
                     <input
+                      ref={montoTransaccionInputRef}
                       type="text"
                       inputMode="decimal"
                       name="montoTransaccion"
@@ -1467,20 +1468,39 @@ export const ContractModal = ({
                 </span>
               </div>
 
-              {/* Botón Principal (Guardar / Actualizar / Crear) */}
+              {/* Botón Principal (Guardar / Actualizar / Crear / Cambios guardados) */}
               <button
                 type="submit"
-                className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-transparent cursor-pointer font-extrabold py-3.5 px-4 text-sm bg-blue-600 text-white hover:bg-blue-700 active:scale-[0.99] transition-all shadow-md shadow-blue-600/25 border-none"
+                disabled={isSaving || (hasSavedOnce && !isDirty) || (isViewing && !isDirty && !hasSavedOnce)}
+                title={isViewing && !isDirty && !hasSavedOnce ? 'Aún no se han realizado cambios' : undefined}
+                className={`w-full inline-flex items-center justify-center gap-2 rounded-xl border border-transparent font-extrabold py-3.5 px-4 text-sm transition-all ${
+                  (hasSavedOnce && !isDirty) || (isViewing && !isDirty && !hasSavedOnce)
+                    ? 'bg-slate-200 text-slate-500 cursor-not-allowed shadow-none'
+                    : 'bg-blue-600 text-white hover:bg-blue-700 active:scale-[0.99] cursor-pointer shadow-md shadow-blue-600/25 disabled:opacity-60 disabled:cursor-not-allowed'
+                }`}
               >
-                {isRenewMode ? (
+                {isSaving ? (
+                  <><Loader2 size={16} className="animate-spin" /> Guardando...</>
+                ) : hasSavedOnce && !isDirty ? (
+                  <><Check size={16} /> Cambios guardados</>
+                ) : isRenewMode ? (
                   <><RefreshCw size={16} /> Guardar Renovación</>
                 ) : isDuplicateMode ? (
                   <><Copy size={16} /> Crear Contrato Duplicado</>
-                ) : isViewing ? (
+                ) : isViewing || hasSavedOnce ? (
                   <><Pencil size={15} /> Guardar Cambios</>
                 ) : (
                   <><Check size={16} /> Crear Contrato</>
                 )}
+              </button>
+
+              {/* Botón Cerrar con mayor protagonismo */}
+              <button
+                type="button"
+                onClick={onClose}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl cursor-pointer font-bold py-3 px-4 text-sm bg-slate-800 text-white hover:bg-slate-900 active:scale-[0.99] transition-all shadow-sm border-none"
+              >
+                <XCircle size={16} /> Cerrar
               </button>
 
               {/* Botón Renovar Destacado en Verde cuando se está editando */}
@@ -1494,55 +1514,46 @@ export const ContractModal = ({
                 </button>
               )}
 
-              {/* Botones secundarios (Cancelar / Cerrar / Duplicar) */}
-              <div className="grid grid-cols-2 gap-2 pt-1">
-                {isViewing && !isDuplicateMode && !isRenewMode ? (
+              {/* Botones secundarios (Cancelar Contrato / Duplicar) */}
+              {(isViewing || isDuplicateMode || isRenewMode) && (
+                <div className={`grid ${isViewing && !isDuplicateMode && !isRenewMode ? 'grid-cols-2' : 'grid-cols-1'} gap-2 pt-1`}>
+                  {isViewing && !isDuplicateMode && !isRenewMode && (
+                    <button
+                      type="button"
+                      className="inline-flex items-center justify-center gap-1.5 rounded-xl cursor-pointer font-semibold py-2 px-3 text-xs bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100 transition-all"
+                      onClick={handleCancelClick}
+                    >
+                      <XCircle size={13} /> Cancelar Contrato
+                    </button>
+                  )}
+
                   <button
                     type="button"
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl cursor-pointer font-semibold py-2 px-3 text-xs bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100 transition-all"
-                    onClick={handleCancelClick}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl cursor-pointer font-semibold py-2 px-3 text-xs bg-(--bg-surface) text-(--text-secondary) border border-(--border) hover:bg-(--bg-hover) transition-all"
+                    onClick={handleDuplicate}
+                    title="Duplicar este contrato"
                   >
-                    <XCircle size={13} /> Cancelar Contrato
+                    <Copy size={13} /> Duplicar
                   </button>
-                ) : (
-                  <button
-                    type="button"
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl cursor-pointer font-semibold py-2 px-3 text-xs bg-white text-slate-600 border border-slate-300 hover:bg-slate-100 transition-all"
-                    onClick={onClose}
-                  >
-                    <XCircle size={13} /> Cerrar
-                  </button>
-                )}
+                </div>
+              )}
 
-                <button
-                  type="button"
-                  className="inline-flex items-center justify-center gap-1.5 rounded-xl cursor-pointer font-semibold py-2 px-3 text-xs bg-(--bg-surface) text-(--text-secondary) border border-(--border) hover:bg-(--bg-hover) transition-all"
-                  onClick={handleDuplicate}
-                  title="Duplicar este contrato"
-                  style={{ display: (isViewing || isDuplicateMode || isRenewMode) ? '' : 'none' }}
-                >
-                  <Copy size={13} /> Duplicar
-                </button>
-              </div>
-
-              {/* Generar Documentos Word */}
+              {/* Generar Documentos Word (todas las plantillas disponibles siempre) */}
               <div className="pt-2.5 border-t border-(--border-light) flex flex-col gap-2">
                 <span className="text-[0.7rem] font-extrabold uppercase tracking-wider text-slate-700">
                   Generar Documentos Word
                 </span>
-                <div className={`grid ${isViewing ? 'grid-cols-2' : 'grid-cols-1'} gap-2`}>
-                  {isViewing && (
-                    <button
-                      type="button"
-                      disabled={downloadingDoc === 'ticket'}
-                      className="inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-semibold bg-(--accent) text-white hover:bg-(--accent-hover) cursor-pointer transition disabled:opacity-60 shadow-2xs border-none"
-                      onClick={() => handleDocClick('ticket')}
-                      title="Ticket de Empeño (.docx)"
-                    >
-                      {downloadingDoc === 'ticket' ? <Loader2 size={13} className="animate-spin" /> : <FileText size={13} />}
-                      Ticket
-                    </button>
-                  )}
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    disabled={downloadingDoc === 'ticket'}
+                    className="inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-semibold bg-(--accent) text-white hover:bg-(--accent-hover) cursor-pointer transition disabled:opacity-60 shadow-2xs border-none"
+                    onClick={() => handleDocClick('ticket')}
+                    title="Ticket de Empeño (.docx)"
+                  >
+                    {downloadingDoc === 'ticket' ? <Loader2 size={13} className="animate-spin" /> : <FileText size={13} />}
+                    Ticket
+                  </button>
 
                   <button
                     type="button"
@@ -1552,36 +1563,33 @@ export const ContractModal = ({
                     title="Declaración Jurada (.docx)"
                   >
                     {downloadingDoc === 'declaracion' ? <Loader2 size={13} className="animate-spin" /> : <FileText size={13} />}
-                    {isViewing ? 'Declaración' : 'Generar Declaración (.docx)'}
+                    Declaración
                   </button>
 
-                  {isViewing && (
-                    <>
-                      <button
-                        type="button"
-                        disabled={downloadingDoc === 'mutuo'}
-                        className="inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-semibold bg-cyan-600 text-white hover:bg-cyan-700 cursor-pointer transition disabled:opacity-60 shadow-2xs border-none"
-                        onClick={() => handleDocClick('mutuo')}
-                        title="Contrato de Mutuo (.docx)"
-                      >
-                        {downloadingDoc === 'mutuo' ? <Loader2 size={13} className="animate-spin" /> : <FileText size={13} />}
-                        Mutuo
-                      </button>
+                  <button
+                    type="button"
+                    disabled={downloadingDoc === 'mutuo'}
+                    className="inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-semibold bg-cyan-600 text-white hover:bg-cyan-700 cursor-pointer transition disabled:opacity-60 shadow-2xs border-none"
+                    onClick={() => handleDocClick('mutuo')}
+                    title="Contrato de Mutuo (.docx)"
+                  >
+                    {downloadingDoc === 'mutuo' ? <Loader2 size={13} className="animate-spin" /> : <FileText size={13} />}
+                    Mutuo
+                  </button>
 
-                      <button
-                        type="button"
-                        disabled={downloadingDoc === 'dacion'}
-                        className="inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-semibold bg-amber-500 text-white hover:bg-amber-600 cursor-pointer transition disabled:opacity-60 shadow-2xs border-none"
-                        onClick={() => handleDocClick('dacion')}
-                        title="Acta de Dación (.docx)"
-                      >
-                        {downloadingDoc === 'dacion' ? <Loader2 size={13} className="animate-spin" /> : <FileText size={13} />}
-                        Dación
-                      </button>
-                    </>
-                  )}
+                  <button
+                    type="button"
+                    disabled={downloadingDoc === 'dacion'}
+                    className="inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-semibold bg-amber-500 text-white hover:bg-amber-600 cursor-pointer transition disabled:opacity-60 shadow-2xs border-none"
+                    onClick={() => handleDocClick('dacion')}
+                    title="Acta de Dación (.docx)"
+                  >
+                    {downloadingDoc === 'dacion' ? <Loader2 size={13} className="animate-spin" /> : <FileText size={13} />}
+                    Dación
+                  </button>
                 </div>
               </div>
+
             </div>
           </div>
         </div>
@@ -1599,7 +1607,7 @@ export const ContractModal = ({
             setIsNewClientModalOpen(false);
             if (onClientCreated) onClientCreated(newClient);
           } catch (e) {
-            alert('Error al crear cliente: ' + e.message);
+            setAlertModal({ isOpen: true, title: 'Error al crear cliente', message: e.message, variant: 'danger', closeParentOnClose: false });
           }
         }}
       />
@@ -1652,6 +1660,20 @@ export const ContractModal = ({
           </div>
         </div>
       )}
+      <AlertModal
+        isOpen={alertModal.isOpen}
+        onClose={() => {
+          const shouldClose = alertModal.closeParentOnClose;
+          setAlertModal((prev) => ({ ...prev, isOpen: false, closeParentOnClose: false }));
+          if (shouldClose) {
+            onSave(null);
+            onClose();
+          }
+        }}
+        title={alertModal.title}
+        message={alertModal.message}
+        variant={alertModal.variant}
+      />
     </Modal>
   );
 };

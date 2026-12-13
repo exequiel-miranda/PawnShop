@@ -33,7 +33,7 @@ export const DepuracionModal = ({ isOpen, onClose, clients = [], onSuccess }) =>
       onClose={onClose}
       title="Depuración de Clientes en Lista Negra"
       subtitle="Desactivación masiva y archivado de expedientes no deseados"
-      maxWidth="620px"
+      maxWidth="min(960px, 95vw)"
     >
       <div className="flex flex-col gap-5">
         {/* Banner descriptivo */}

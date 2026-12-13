@@ -319,7 +319,7 @@ export const DeveloperOptionsModal = ({ isOpen, onClose, onNotify }) => {
       onClose={onClose}
       title="Opciones de Desarrollador"
       subtitle={`PawnShop Release v${appInfo.version} · Diagnóstico del sistema, conexiones y migración`}
-      maxWidth="820px"
+      maxWidth="min(1280px, 95vw)"
     >
       <div className="flex flex-col gap-5 text-sm">
         {/* Release & Environment Info Banner */}
