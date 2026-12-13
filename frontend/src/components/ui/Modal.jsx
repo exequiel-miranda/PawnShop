@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { X } from 'lucide-react';
 
-export const Modal = ({ isOpen, onClose, title, subtitle, children, maxWidth = '760px', disableBackdropClose = false }) => {
+export const Modal = ({ isOpen, onClose, title, subtitle, headerCenter = null, children, maxWidth = '760px', disableBackdropClose = false }) => {
   useEffect(() => {
     const handleKey = (e) => { if (e.key === 'Escape' && isOpen) onClose(); };
     window.addEventListener('keydown', handleKey);
@@ -21,14 +21,19 @@ export const Modal = ({ isOpen, onClose, title, subtitle, children, maxWidth = '
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex justify-between items-center pt-6 px-7 pb-5 border-b border-(--border-light) shrink-0">
-          <div>
+        <div className="flex justify-between items-center gap-4 pt-6 px-7 pb-5 border-b border-(--border-light) shrink-0">
+          <div className="min-w-0">
             <h3 className="text-[1.05rem] font-bold text-(--text-primary)">{title}</h3>
             {subtitle && (
               <p className="text-[0.8rem] text-(--text-muted) mt-0.5">{subtitle}</p>
             )}
           </div>
-          <button className="w-8 h-8 rounded-(--r-sm) border-[1.5px] border-(--border) bg-transparent cursor-pointer flex items-center justify-center text-(--text-muted) transition-all duration-150 hover:bg-(--rose-light) hover:border-(--rose-border) hover:text-(--rose)" onClick={onClose}>
+          {headerCenter && (
+            <div className="flex-1 flex justify-center">
+              {headerCenter}
+            </div>
+          )}
+          <button className="w-8 h-8 rounded-(--r-sm) border-[1.5px] border-(--border) bg-transparent cursor-pointer flex items-center justify-center text-(--text-muted) transition-all duration-150 hover:bg-(--rose-light) hover:border-(--rose-border) hover:text-(--rose) shrink-0" onClick={onClose}>
             <X size={16} />
           </button>
         </div>

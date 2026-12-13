@@ -162,7 +162,9 @@ function getTemplateKey(docType) {
     ticket:      'ticket_base',
     apartado:       'recibo_apartado',
     recibo_apartado: 'recibo_apartado',
-    recibo_compra:   'recibo_compra'
+    recibo_compra:     'recibo_compra',
+    conoce_tu_cliente:  'conoce_tu_cliente',
+    autorizacion_datos: 'autorizacion_datos'
   };
   return map[docType] || null;
 }
@@ -355,6 +357,65 @@ function buildPurchaseVariables(compra) {
   };
 }
 
+function buildKycVariables(cliente, empleado) {
+  const cl = cliente || {};
+  const emp = empleado || {};
+  const now = new Date();
+  const dia = String(now.getDate()).padStart(2, '0');
+  const mes = MESES[now.getMonth()] || 'enero';
+  const anio = String(now.getFullYear());
+  const fechaLarga = `${Number(dia)} de ${mes.charAt(0).toUpperCase() + mes.slice(1)} de ${anio}`;
+
+  const tipoDocMap = {
+    '1': 'DUI',
+    '2': 'Pasaporte',
+    '3': 'Carnet de Residencia'
+  };
+  const tipoDocRaw = String(cl.tipoDocumento || '1');
+  const tipoDocumento = tipoDocMap[tipoDocRaw] || tipoDocRaw;
+
+  const computedAge = cl.edadCliente ? Number(cl.edadCliente) : calculateAge(cl.fechaNacimientoCliente);
+  const edadStr = computedAge && computedAge > 0 ? `${computedAge} años` : 'N/A';
+
+  let fechaNacStr = 'N/A';
+  if (cl.fechaNacimientoCliente) {
+    const d = parseDate(String(cl.fechaNacimientoCliente));
+    fechaNacStr = isNaN(d.getTime()) ? String(cl.fechaNacimientoCliente) : d.toLocaleDateString('es-SV');
+  }
+
+  const generoStr = cl.generoCliente === false || cl.generoCliente === 'false' || cl.generoCliente === 'Femenino'
+    ? 'Femenino'
+    : (cl.generoCliente === true || cl.generoCliente === 'true' || cl.generoCliente === 'Masculino' ? 'Masculino' : 'N/A');
+
+  return {
+    fecha:                  fechaLarga,
+    nombreCliente:          cl.nombreCliente || 'N/A',
+    tipoDocumento,
+    duiCliente:             cl.duiCliente || 'N/A',
+    nitCliente:             cl.nitCliente || 'N/A',
+    telefonoCliente:        cl.telefonoCliente || 'N/A',
+    emailCliente:           cl.emailCliente || 'N/A',
+    fechaNacimientoCliente: fechaNacStr,
+    edadCliente:            edadStr,
+    generoCliente:          generoStr,
+    ciudadaniaCliente:      cl.ciudadaniaCliente || 'N/A',
+    domicilioCliente:       cl.domicilioCliente || 'N/A',
+    direccionCliente:       cl.direccionCliente || 'N/A',
+    oficioCliente:          cl.oficioCliente || 'N/A',
+    ocupacionActualCliente: cl.ocupacionActualCliente || 'N/A',
+    origenIngresosCliente:  cl.origenIngresosCliente || 'N/A',
+    lugarTrabajo:           cl.lugarTrabajo || 'N/A',
+    fechaEsperadaPago: (() => {
+      if (!cl.fechaEsperadaPago) return 'N/A';
+      const raw = String(cl.fechaEsperadaPago).trim();
+      const d = parseDate(raw);
+      return isNaN(d.getTime()) ? raw : d.toLocaleDateString('es-SV');
+    })(),
+    frecuenciaPago:         cl.frecuenciaPago || 'N/A',
+    nombreEmpleado:         emp.nombreEmpleado || cl.nombreEmpleado || 'Administrador'
+  };
+}
+
 // ─── Main controller ──────────────────────────────────────────────────────────
 
 export const generateDocument = async (req, res) => {
@@ -363,14 +424,48 @@ export const generateDocument = async (req, res) => {
 
     const isApartado    = docType === 'apartado' || docType === 'recibo_apartado';
     const isReciboCompra = docType === 'recibo_compra';
+    const isKyc          = docType === 'conoce_tu_cliente';
+    const isAuthDatos    = docType === 'autorizacion_datos';
 
-    if (!docType || (!contrato && !isApartado && !apartado && !isReciboCompra)) {
+    if (!docType || (!contrato && !isApartado && !apartado && !isReciboCompra && !isKyc && !isAuthDatos)) {
       return res.status(400).json({ message: 'Se requieren docType y datos válidos.' });
     }
 
     const key = getTemplateKey(docType);
     if (!key) {
       return res.status(400).json({ message: `Tipo de documento no válido: ${docType}` });
+    }
+
+    if (isKyc || isAuthDatos) {
+      const templateBuffer = await getTemplateBuffer(key);
+      const zip = new PizZip(templateBuffer);
+      const variables = buildKycVariables(cliente || {}, empleado || {});
+
+      const docXmlFile = zip.files['word/document.xml'];
+      if (!docXmlFile) {
+        throw new Error('Archivo word/document.xml no encontrado en la plantilla.');
+      }
+
+      let docXml = docXmlFile.asText();
+      docXml = replaceInXml(docXml, variables);
+      zip.file('word/document.xml', docXml);
+
+      for (const filename of Object.keys(zip.files)) {
+        if ((filename.startsWith('word/header') || filename.startsWith('word/footer')) && filename.endsWith('.xml')) {
+          let fc = zip.files[filename].asText();
+          fc = replaceInXml(fc, variables);
+          zip.file(filename, fc);
+        }
+      }
+
+      const outBuffer = zip.generate({ type: 'nodebuffer', compression: 'DEFLATE' });
+      const safeName = String(cliente?.nombreCliente || 'cliente').replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 40);
+      const prefix = isAuthDatos ? 'autorizacion_datos' : 'conoce_tu_cliente';
+      const fileName = `${prefix}_${safeName}.docx`;
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+      res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+      res.setHeader('Content-Length', outBuffer.length);
+      return res.send(outBuffer);
     }
 
     if (isReciboCompra) {

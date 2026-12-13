@@ -25,7 +25,8 @@ import { ActionBtn } from '../components/ui/ActionBtn';
 
 import {
   Eye, Pencil, Tag, FileText, Trash2,
-  LayoutList, LayoutGrid, ArrowDown, RotateCcw, CalendarClock, ArrowUpRight, RefreshCw
+  ArrowDown, RotateCcw, CalendarClock, ArrowUpRight, RefreshCw,
+  Banknote, TrendingUp, AlertTriangle, Wallet, Clock
 } from 'lucide-react';
 
 const cardHover = { type: "spring", damping: 10, stiffness: 100 };
@@ -56,6 +57,12 @@ export const ContractsPage = () => {
     endRange: 0
   });
   const [totalInvestment, setTotalInvestment] = useState(0);
+  const [totalRenovar, setTotalRenovar] = useState(0);
+  const [totalRecover, setTotalRecover] = useState(0);
+  const [totalMora, setTotalMora] = useState(0);
+  const [montoMora, setMontoMora] = useState(0);
+  const [totalActivos, setTotalActivos] = useState(0);
+  const [totalRetraso, setTotalRetraso] = useState(0);
   const [loadingContracts, setLoadingContracts] = useState(false);
 
   // View mode: 'table' | 'cards'
@@ -129,6 +136,26 @@ export const ContractsPage = () => {
       }
       if (res.summary?.totalInvestment !== undefined) {
         setTotalInvestment(res.summary.totalInvestment);
+      }
+      if (res.summary?.totalRenovar !== undefined) {
+        setTotalRenovar(res.summary.totalRenovar);
+      }
+      if (res.summary?.totalRecover !== undefined) {
+        setTotalRecover(res.summary.totalRecover);
+      } else if (res.summary?.totalInvestment !== undefined || res.summary?.totalRenovar !== undefined) {
+        setTotalRecover((Number(res.summary?.totalInvestment) || 0) + (Number(res.summary?.totalRenovar) || 0));
+      }
+      if (res.summary?.totalMora !== undefined) {
+        setTotalMora(res.summary.totalMora);
+      }
+      if (res.summary?.montoMora !== undefined) {
+        setMontoMora(res.summary.montoMora);
+      }
+      if (res.summary?.totalActivos !== undefined) {
+        setTotalActivos(res.summary.totalActivos);
+      }
+      if (res.summary?.totalRetraso !== undefined) {
+        setTotalRetraso(res.summary.totalRetraso);
       }
     } catch (e) {
       setToast({ message: 'Error al cargar contratos: ' + e.message, type: 'error' });
@@ -325,12 +352,12 @@ export const ContractsPage = () => {
           montoTransaccion: montoTrans,
           abono: tipo === 'Abono' ? montoTrans : 0,
           sobreprestamo: tipo === 'Sobreprestamo' ? montoTrans : 0,
-          notas: `Renovación del contrato #${renewData.idContrato}${montoTrans > 0 ? ` con ${tipo.toLowerCase()} de ${montoTrans.toFixed(2)}` : ''}`
+          notas: `Renovación del contrato ${renewData.idContrato}${montoTrans > 0 ? ` con ${tipo.toLowerCase()} de ${montoTrans.toFixed(2)}` : ''}`
         }
       );
 
       setToast({
-        message: `Contrato #${renewData.idContrato} renovado exitosamente${created?.idContrato ? ` (nuevo #${created.idContrato})` : ''}.`,
+        message: `Contrato ${renewData.idContrato} renovado exitosamente${created?.idContrato ? ` (nuevo ${created.idContrato})` : ''}.`,
         type: 'success'
       });
       setContractToRenewModal(null);
@@ -430,20 +457,6 @@ export const ContractsPage = () => {
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap">
-          {/* View toggle */}
-          <div className="inline-flex bg-(--bg-muted) rounded-full p-0.75 gap-0.5 border border-(--border-light)">
-            <button
-              className={viewMode === 'table' ? 'inline-flex items-center justify-center w-8 h-7 rounded-full border-none cursor-pointer transition-all duration-150 ease-in-out bg-(--bg-surface) text-(--text-primary) shadow-(--shadow-xs)' : 'inline-flex items-center justify-center w-8 h-7 rounded-full border-none cursor-pointer bg-transparent transition-all duration-150 ease-in-out text-(--text-muted) hover:text-(--text-secondary)'}
-              onClick={() => setViewMode('table')}
-              title="Vista de tabla"
-            ><LayoutList size={16} /></button>
-            <button
-              className={viewMode === 'cards' ? 'inline-flex items-center justify-center w-8 h-7 rounded-full border-none cursor-pointer transition-all duration-150 ease-in-out bg-(--bg-surface) text-(--text-primary) shadow-(--shadow-xs)' : 'inline-flex items-center justify-center w-8 h-7 rounded-full border-none cursor-pointer bg-transparent transition-all duration-150 ease-in-out text-(--text-muted) hover:text-(--text-secondary)'}
-              onClick={() => setViewMode('cards')}
-              title="Vista de tarjetas"
-            ><LayoutGrid size={16} /></button>
-          </div>
-
           <button
             type="button"
             onClick={() => navigate('/reportes?tab=vencimientos')}
@@ -471,6 +484,88 @@ export const ContractsPage = () => {
           >
             Nuevo Contrato
           </button>
+        </div>
+      </div>
+
+      {/* Summary KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 mb-6">
+        <div className="bg-(--bg-surface) border border-(--border-light) rounded-(--r-2xl) p-4 shadow-(--shadow-xs) flex items-center gap-3.5">
+          <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0">
+            <Banknote size={20} />
+          </div>
+          <div className="min-w-0">
+            <div className="text-[0.7rem] font-semibold text-(--text-muted) uppercase tracking-wide leading-tight">
+              Total prestado
+            </div>
+            <div className="text-lg font-extrabold text-(--text-primary) leading-tight mt-0.5 truncate">
+              {formatCurrency(totalInvestment)}
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-(--bg-surface) border border-(--border-light) rounded-(--r-2xl) p-4 shadow-(--shadow-xs) flex items-center gap-3.5">
+          <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-200 text-blue-700 flex items-center justify-center shrink-0">
+            <TrendingUp size={20} />
+          </div>
+          <div className="min-w-0">
+            <div className="text-[0.7rem] font-semibold text-(--text-muted) uppercase tracking-wide leading-tight">
+              Intereses por renovar
+            </div>
+            <div className="text-lg font-extrabold text-blue-700 leading-tight mt-0.5 truncate">
+              {formatCurrency(totalRenovar)}
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-(--bg-surface) border border-(--border-light) rounded-(--r-2xl) p-4 shadow-(--shadow-xs) flex items-center gap-3.5">
+          <div className="w-10 h-10 rounded-xl bg-violet-50 border border-violet-200 text-violet-700 flex items-center justify-center shrink-0">
+            <Wallet size={20} />
+          </div>
+          <div className="min-w-0">
+            <div className="text-[0.7rem] font-semibold text-(--text-muted) uppercase tracking-wide leading-tight">
+              Total por recuperar
+            </div>
+            <div className="text-lg font-extrabold text-violet-700 leading-tight mt-0.5 truncate">
+              {formatCurrency(totalRecover)}
+            </div>
+            <div className="text-[0.68rem] text-(--text-muted) mt-0.5 truncate">
+              Capital + intereses
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-(--bg-surface) border border-(--border-light) rounded-(--r-2xl) p-4 shadow-(--shadow-xs) flex items-center gap-3.5">
+          <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center shrink-0">
+            <Clock size={20} />
+          </div>
+          <div className="min-w-0">
+            <div className="text-[0.7rem] font-semibold text-(--text-muted) uppercase tracking-wide leading-tight">
+              Activos / con retraso
+            </div>
+            <div className="text-lg font-extrabold text-(--text-primary) leading-tight mt-0.5 truncate">
+              {totalActivos + totalRetraso}
+            </div>
+            <div className="text-[0.68rem] text-(--text-muted) mt-0.5 truncate">
+              <span className="font-semibold text-emerald-700">{totalActivos}</span> al día · <span className="font-semibold text-amber-700">{totalRetraso}</span> con retraso
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-(--bg-surface) border border-(--border-light) rounded-(--r-2xl) p-4 shadow-(--shadow-xs) flex items-center gap-3.5">
+          <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center shrink-0">
+            <AlertTriangle size={20} />
+          </div>
+          <div className="min-w-0">
+            <div className="text-[0.7rem] font-semibold text-(--text-muted) uppercase tracking-wide leading-tight">
+              Contratos en mora
+            </div>
+            <div className="text-lg font-extrabold text-rose-600 leading-tight mt-0.5 truncate">
+              {totalMora}
+            </div>
+            <div className="text-[0.68rem] text-rose-600/80 font-semibold mt-0.5 truncate">
+              {formatCurrency(montoMora)} en mora
+            </div>
+          </div>
         </div>
       </div>
 
@@ -555,13 +650,13 @@ export const ContractsPage = () => {
                       <ArrowDown size={13} className="text-(--accent)" title="Ordenado de mayor a menor" />
                     </span>
                   </th>
-                  <th className="hidden xl:table-cell text-(--text-muted) text-[0.72rem] font-bold uppercase tracking-[0.05em] py-[0.85rem] px-5 border-b border-(--border-light) whitespace-nowrap">
+                  <th className="text-(--text-muted) text-[0.72rem] font-bold uppercase tracking-[0.05em] py-[0.85rem] px-5 border-b border-(--border-light) whitespace-nowrap">
                     F. Contrato
                   </th>
-                  <th className="hidden sm:table-cell text-(--text-muted) text-[0.72rem] font-bold uppercase tracking-[0.05em] py-[0.85rem] px-5 border-b border-(--border-light) whitespace-nowrap">
+                  <th className="text-(--text-muted) text-[0.72rem] font-bold uppercase tracking-[0.05em] py-[0.85rem] px-5 border-b border-(--border-light) whitespace-nowrap">
                     Vencimiento
                   </th>
-                  <th className="hidden xl:table-cell text-(--text-muted) text-[0.72rem] font-bold uppercase tracking-[0.05em] py-[0.85rem] px-5 border-b border-(--border-light) whitespace-nowrap">
+                  <th className="text-(--text-muted) text-[0.72rem] font-bold uppercase tracking-[0.05em] py-[0.85rem] px-5 border-b border-(--border-light) whitespace-nowrap">
                     Fecha Trámite
                   </th>
                   <th className="text-(--text-muted) text-[0.72rem] font-bold uppercase tracking-[0.05em] py-[0.85rem] px-5 border-b border-(--border-light) whitespace-nowrap">
@@ -570,10 +665,10 @@ export const ContractsPage = () => {
                   <th className="text-(--text-muted) text-[0.72rem] font-bold uppercase tracking-[0.05em] py-[0.85rem] px-5 border-b border-(--border-light) whitespace-nowrap">
                     Prestado
                   </th>
-                  <th className="hidden md:table-cell text-(--text-muted) text-[0.72rem] font-bold uppercase tracking-[0.05em] py-[0.85rem] px-5 border-b border-(--border-light) whitespace-nowrap">
+                  <th className="text-(--text-muted) text-[0.72rem] font-bold uppercase tracking-[0.05em] py-[0.85rem] px-5 border-b border-(--border-light) whitespace-nowrap">
                     A Pagar / Renovar
                   </th>
-                  <th className="hidden lg:table-cell text-(--text-muted) text-[0.72rem] font-bold uppercase tracking-[0.05em] py-[0.85rem] px-5 border-b border-(--border-light) whitespace-nowrap">
+                  <th className="text-(--text-muted) text-[0.72rem] font-bold uppercase tracking-[0.05em] py-[0.85rem] px-5 border-b border-(--border-light) whitespace-nowrap">
                     Original
                   </th>
                   <th className="text-(--text-muted) text-[0.72rem] font-bold uppercase tracking-[0.05em] py-[0.85rem] px-5 border-b border-(--border-light) whitespace-nowrap">
@@ -599,15 +694,15 @@ export const ContractsPage = () => {
                       className="cursor-pointer transition-[background] duration-100 ease-in-out hover:bg-(--bg-muted) last:[&>td]:border-b-0"
                     >
                       <td className="py-4 px-5 border-b border-(--border-light) align-middle font-bold text-[#0f172a] whitespace-nowrap">
-                        #{c.idContrato}
+                        {c.idContrato}
                       </td>
-                      <td className="hidden xl:table-cell py-4 px-5 border-b border-(--border-light) align-middle text-(--text-secondary) whitespace-nowrap">
+                      <td className="py-4 px-5 border-b border-(--border-light) align-middle text-(--text-secondary) whitespace-nowrap">
                         {formatDate(c.fechaExpedicion)}
                       </td>
-                      <td className="hidden sm:table-cell py-4 px-5 border-b border-(--border-light) align-middle font-semibold text-rose-700 whitespace-nowrap">
+                      <td className="py-4 px-5 border-b border-(--border-light) align-middle font-semibold text-rose-700 whitespace-nowrap">
                         {formatDate(c.fechaVencimiento) || '—'}
                       </td>
-                      <td className="hidden xl:table-cell py-4 px-5 border-b border-(--border-light) align-middle text-(--text-secondary) whitespace-nowrap">
+                      <td className="py-4 px-5 border-b border-(--border-light) align-middle text-(--text-secondary) whitespace-nowrap">
                         {(() => {
                           const ft = c.fechaTramite || (c.estado === 'Renovado' ? c.fechaRenovado : null);
                           const formatted = formatDate(ft);
@@ -626,7 +721,7 @@ export const ContractsPage = () => {
                       <td className="py-4 px-5 border-b border-(--border-light) align-middle font-bold text-[#059669] whitespace-nowrap">
                         {formatCurrency(c.cantidadPrestada)}
                       </td>
-                      <td className="hidden md:table-cell py-4 px-5 border-b border-(--border-light) align-middle font-bold text-slate-800 whitespace-nowrap">
+                      <td className="py-4 px-5 border-b border-(--border-light) align-middle font-bold text-slate-800 whitespace-nowrap">
                         {c.estado === 'Renovado' && c.aPagarRenovar != null ? (
                           <span title="A pagar por renovar" className="text-blue-700">
                             {formatCurrency(c.aPagarRenovar)}
@@ -636,7 +731,7 @@ export const ContractsPage = () => {
                           <span>{formatCurrency(getContractCancelar(c))}</span>
                         )}
                       </td>
-                      <td className="hidden lg:table-cell py-4 px-5 border-b border-(--border-light) align-middle text-(--text-secondary) whitespace-nowrap">
+                      <td className="py-4 px-5 border-b border-(--border-light) align-middle text-(--text-secondary) whitespace-nowrap">
                         {c.idOriginal || '—'}
                       </td>
                       <td className="py-4 px-5 border-b border-(--border-light) text-(--text-secondary) align-middle whitespace-nowrap">
@@ -688,7 +783,7 @@ export const ContractsPage = () => {
                   <div className="flex justify-between items-start gap-2">
                     <div>
                       <div className="text-[0.7rem] font-bold text-(--text-muted) uppercase tracking-[0.05em]">
-                        Contrato #{c.idContrato}{c.idOriginal ? ` · Renueva #${c.idOriginal}` : ''}
+                        Contrato {c.idContrato}{c.idOriginal ? ` · Renueva ${c.idOriginal}` : ''}
                       </div>
                       <div className="text-[0.95rem] font-bold text-(--text-primary) leading-[1.3] mt-[0.1rem]">
                         {clients.find(cli => String(cli.idCliente) === String(c.idCliente))?.nombreCliente || c.nombreCliente || 'Cliente'}

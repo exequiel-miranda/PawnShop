@@ -1,6 +1,6 @@
 import React from 'react';
 
-const BASE = 'inline-flex items-center py-[0.2rem] px-[0.65rem] text-[0.72rem] font-bold rounded-full tracking-[0.02em] border';
+const BASE = 'inline-flex items-center justify-center text-center min-w-[132px] whitespace-nowrap py-[0.22rem] px-[0.65rem] text-[0.72rem] font-bold rounded-full tracking-[0.02em] border';
 
 const VARIANTS = {
   activo:              'bg-[#ecfdf5] text-[#047857] border-[#a7f3d0]',

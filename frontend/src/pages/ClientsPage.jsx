@@ -11,7 +11,7 @@ import { ActionBtn } from '../components/ui/ActionBtn';
 
 import {
   Eye, Pencil, BookOpen, Trash2,
-  LayoutList, LayoutGrid, Phone, CreditCard,
+  Phone, CreditCard,
   RotateCcw, ShieldAlert, UserX, CalendarClock, ArrowUpRight
 } from 'lucide-react';
 
@@ -230,11 +230,6 @@ export const ClientsPage = () => {
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap">
-          <div className="inline-flex bg-(--bg-muted) rounded-full p-0.75 gap-0.5 border border-(--border-light)">
-            <button className={`inline-flex items-center justify-center w-8 h-7 rounded-full border-none cursor-pointer transition-all duration-150 ease-in-out ${viewMode === 'table' ? 'bg-(--bg-surface) text-(--text-primary) shadow-(--shadow-xs)' : 'bg-transparent text-(--text-muted) hover:text-(--text-secondary)'}`} onClick={() => setViewMode('table')} title="Vista de tabla"><LayoutList size={16} /></button>
-            <button className={`inline-flex items-center justify-center w-8 h-7 rounded-full border-none cursor-pointer transition-all duration-150 ease-in-out ${viewMode === 'cards' ? 'bg-(--bg-surface) text-(--text-primary) shadow-(--shadow-xs)' : 'bg-transparent text-(--text-muted) hover:text-(--text-secondary)'}`} onClick={() => setViewMode('cards')} title="Vista de tarjetas"><LayoutGrid size={16} /></button>
-          </div>
-
           {/* Botón de Depuración de Lista Negra (solo visible en la pestaña Lista Negra) */}
           {statusFilter === 'lista-negra' && (
             <button
@@ -479,7 +474,7 @@ export const ClientsPage = () => {
                         {getInitials(c.nombreCliente)}
                       </div>
                       <div>
-                        <div className="text-[0.7rem] font-bold text-(--text-muted) uppercase tracking-wider">Cliente #{c.idCliente}</div>
+                        <div className="text-[0.7rem] font-bold text-(--text-muted) uppercase tracking-wider">Cliente {c.idCliente}</div>
                         <div className={`text-[0.95rem] font-bold leading-[1.3] mt-[0.1rem] transition-colors ${isInactive ? 'text-slate-500 line-through' : 'text-(--text-primary) hover:text-(--accent)'}`}>
                           {c.nombreCliente}
                         </div>

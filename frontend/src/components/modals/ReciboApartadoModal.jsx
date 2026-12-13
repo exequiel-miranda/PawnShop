@@ -252,7 +252,7 @@ export const ReciboApartadoModal = ({ isOpen, onClose, apartado }) => {
               </div>
               <div>
                 <h3 className="text-base font-extrabold text-[#0f172a]">
-                  Recibo de Reserva #{apartado.numeroRecibo || apartado.idApartado}
+                  Recibo de Reserva {apartado.numeroRecibo || apartado.idApartado}
                 </h3>
                 <p className="text-xs text-[#64748b]">
                   Formato idéntico al documento de Word (.docx)

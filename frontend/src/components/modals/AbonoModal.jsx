@@ -63,10 +63,10 @@ export const AbonoModal = ({ isOpen, onClose, onSave, apartado }) => {
                 </h3>
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <span className="text-xs text-[#64748b]">
-                    Recibo #{apartado.numeroRecibo || apartado.idApartado}
+                    Recibo {apartado.numeroRecibo || apartado.idApartado}
                   </span>
                   <span className="inline-flex items-center px-1.5 py-0.2 rounded-full text-[0.65rem] font-bold bg-blue-50 text-blue-700 border border-blue-200">
-                    {apartado.idOriginal ? `Orig: #${apartado.idOriginal}` : `Reserva Original #${apartado.idApartado}`}
+                    {apartado.idOriginal ? `Orig: ${apartado.idOriginal}` : `Reserva Original ${apartado.idApartado}`}
                   </span>
                 </div>
               </div>
@@ -102,7 +102,7 @@ export const AbonoModal = ({ isOpen, onClose, onSave, apartado }) => {
                 </span>
               </div>
               <div className="text-[0.68rem] text-blue-700 bg-blue-50/80 p-2 rounded-lg border border-blue-200 mt-1">
-                Al registrar este abono se generará un <strong>nuevo registro correlativo</strong> vinculado a la reserva original #{apartado.idOriginal || apartado.idApartado}.
+                Al registrar este abono se generará un <strong>nuevo registro correlativo</strong> vinculado a la reserva original {apartado.idOriginal || apartado.idApartado}.
               </div>
             </div>
 

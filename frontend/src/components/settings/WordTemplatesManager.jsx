@@ -28,6 +28,8 @@ const PLANTILLAS_PREDEFINIDAS = [
   { clave: 'ticket_base', label: 'Ticket de Contrato (ticket_base)' },
   { clave: 'recibo_apartado', label: 'Recibo de Apartado (recibo_apartado)' },
   { clave: 'recibo_compra', label: 'Recibo de Compra (recibo_compra)' },
+  { clave: 'conoce_tu_cliente', label: 'Conoce a tu cliente (conoce_tu_cliente)' },
+  { clave: 'autorizacion_datos', label: 'Autorización de Datos Personales (autorizacion_datos)' },
   { clave: 'personalizada', label: 'Otra / Personalizada...' },
 ];
 
@@ -107,6 +109,40 @@ const GLOSARIO_VARIABLES = {
     { name: '${telefonoCliente}', desc: 'Teléfono de contacto del cliente vendedor.' },
     { name: '${direccionCliente}', desc: 'Dirección de residencia del cliente vendedor.' },
     { name: '${nombreEmpleado}', desc: 'Nombre del empleado que registró la compra.' }
+  ],
+  conoce_tu_cliente: [
+    { name: '${fecha}', desc: 'Fecha extendida de emisión del formulario.' },
+    { name: '${nombreCliente}', desc: 'Nombre completo del cliente.' },
+    { name: '${tipoDocumento}', desc: 'Tipo de documento (DUI, Pasaporte, Carnet de Residencia).' },
+    { name: '${duiCliente}', desc: 'Número de documento del cliente.' },
+    { name: '${nitCliente}', desc: 'NIT del cliente.' },
+    { name: '${telefonoCliente}', desc: 'Teléfono de contacto del cliente.' },
+    { name: '${emailCliente}', desc: 'Correo electrónico del cliente.' },
+    { name: '${fechaNacimientoCliente}', desc: 'Fecha de nacimiento del cliente.' },
+    { name: '${edadCliente}', desc: 'Edad calculada del cliente.' },
+    { name: '${generoCliente}', desc: 'Género del cliente.' },
+    { name: '${ciudadaniaCliente}', desc: 'Nacionalidad o ciudadanía.' },
+    { name: '${domicilioCliente}', desc: 'Municipio o domicilio.' },
+    { name: '${direccionCliente}', desc: 'Dirección completa del cliente.' },
+    { name: '${oficioCliente}', desc: 'Oficio o profesión del cliente.' },
+    { name: '${ocupacionActualCliente}', desc: 'Ocupación actual del cliente.' },
+    { name: '${origenIngresosCliente}', desc: 'Procedencia de los ingresos del cliente.' },
+    { name: '${lugarTrabajo}', desc: 'Lugar de trabajo del cliente.' },
+    { name: '${fechaEsperadaPago}', desc: 'Fecha en que el cliente espera pagar el monto.' },
+    { name: '${frecuenciaPago}', desc: 'Frecuencia con la que espera pagar.' },
+    { name: '${nombreEmpleado}', desc: 'Nombre del empleado que atiende.' }
+  ],
+  autorizacion_datos: [
+    { name: '${fecha}', desc: 'Fecha extendida de emisión del documento.' },
+    { name: '${nombreCliente}', desc: 'Nombre completo del titular / cliente.' },
+    { name: '${tipoDocumento}', desc: 'Tipo de documento (DUI, Pasaporte, Carnet de Residencia).' },
+    { name: '${duiCliente}', desc: 'Número de documento del cliente.' },
+    { name: '${nitCliente}', desc: 'NIT del cliente.' },
+    { name: '${telefonoCliente}', desc: 'Teléfono de contacto del cliente.' },
+    { name: '${emailCliente}', desc: 'Correo electrónico del cliente.' },
+    { name: '${domicilioCliente}', desc: 'Municipio o domicilio.' },
+    { name: '${direccionCliente}', desc: 'Dirección completa del cliente.' },
+    { name: '${nombreEmpleado}', desc: 'Nombre del empleado que atiende.' }
   ]
 };
 
@@ -371,6 +407,12 @@ export const WordTemplatesManager = ({ onNotify }) => {
     if (currentKey === 'recibo_compra') {
       return { categoria: 'Recibo de Compra', vars: GLOSARIO_VARIABLES.recibo_compra };
     }
+    if (currentKey === 'conoce_tu_cliente') {
+      return { categoria: 'Conoce a tu cliente', vars: GLOSARIO_VARIABLES.conoce_tu_cliente };
+    }
+    if (currentKey === 'autorizacion_datos') {
+      return { categoria: 'Autorización de Datos Personales', vars: GLOSARIO_VARIABLES.autorizacion_datos };
+    }
     return { categoria: 'Contrato de Empeño / Declaración', vars: GLOSARIO_VARIABLES.contrato };
   };
 
@@ -547,39 +589,37 @@ export const WordTemplatesManager = ({ onNotify }) => {
             />
           </div>
 
-          {/* Clave identificadora */}
-          <div className="flex flex-col gap-1">
-            <label className="text-xs font-semibold text-(--text-secondary)">
-              Tipo de Documento / Clave del Sistema *
-            </label>
-            <select
-              value={formClavePreset}
-              disabled={isEditing}
-              onChange={(e) => setFormClavePreset(e.target.value)}
-              className="py-2 px-3 bg-(--bg-input) border border-(--border) rounded-xl text-sm outline-none focus:border-(--accent) focus:bg-(--bg-surface) disabled:opacity-60"
-            >
-              {PLANTILLAS_PREDEFINIDAS.map((p) => (
-                <option key={p.clave} value={p.clave}>{p.label}</option>
-              ))}
-            </select>
+          {/* Clave identificadora (solo visible al crear plantilla nueva) */}
+          {!isEditing && (
+            <div className="flex flex-col gap-1">
+              <label className="text-xs font-semibold text-(--text-secondary)">
+                Tipo de Documento / Clave del Sistema *
+              </label>
+              <select
+                value={formClavePreset}
+                onChange={(e) => setFormClavePreset(e.target.value)}
+                className="py-2 px-3 bg-(--bg-input) border border-(--border) rounded-xl text-sm outline-none focus:border-(--accent) focus:bg-(--bg-surface)"
+              >
+                {PLANTILLAS_PREDEFINIDAS.map((p) => (
+                  <option key={p.clave} value={p.clave}>{p.label}</option>
+                ))}
+              </select>
 
-            {formClavePreset === 'personalizada' && (
-              <input
-                type="text"
-                required
-                disabled={isEditing}
-                value={formClaveCustom}
-                onChange={(e) => setFormClaveCustom(e.target.value)}
-                placeholder="identificador_en_minusculas"
-                className="mt-1 py-2 px-3 bg-(--bg-input) border border-(--border) rounded-xl text-xs font-mono outline-none focus:border-(--accent)"
-              />
-            )}
-            <p className="text-[0.72rem] text-[#64748b]">
-              {isEditing
-                ? 'La clave técnica no se puede modificar para conservar las referencias existentes del sistema.'
-                : 'Identifica el tipo de documento generado por el sistema (contratos, recibos, etc.).'}
-            </p>
-          </div>
+              {formClavePreset === 'personalizada' && (
+                <input
+                  type="text"
+                  required
+                  value={formClaveCustom}
+                  onChange={(e) => setFormClaveCustom(e.target.value)}
+                  placeholder="identificador_en_minusculas"
+                  className="mt-1 py-2 px-3 bg-(--bg-input) border border-(--border) rounded-xl text-xs font-mono outline-none focus:border-(--accent)"
+                />
+              )}
+              <p className="text-[0.72rem] text-[#64748b]">
+                Identifica el tipo de documento generado por el sistema (contratos, recibos, etc.).
+              </p>
+            </div>
+          )}
 
           {/* Descripción */}
           <div className="flex flex-col gap-1">

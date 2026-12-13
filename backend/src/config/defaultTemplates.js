@@ -57,6 +57,24 @@ export const DEFAULT_TEMPLATES = [
     cloudinaryPublicId: 'plantillas/recibo_compra',
     tamanioBytes: 28063,
     activa: true
+  },
+  {
+    clave: 'conoce_tu_cliente',
+    nombre: 'Conoce a tu cliente',
+    descripcion: 'Formulario de perfil general y declaración del cliente (KYC)',
+    cloudinaryUrl: 'https://res.cloudinary.com/dih3ryab0/raw/upload/v1797191633/plantillas/conoce_tu_cliente',
+    cloudinaryPublicId: 'plantillas/conoce_tu_cliente',
+    tamanioBytes: 11220,
+    activa: true
+  },
+  {
+    clave: 'autorizacion_datos',
+    nombre: 'Autorización de Datos Personales',
+    descripcion: 'Consentimiento informado para el manejo de datos personales del cliente',
+    cloudinaryUrl: 'https://res.cloudinary.com/dih3ryab0/raw/upload/v1797194629/plantillas/autorizacion_datos',
+    cloudinaryPublicId: 'plantillas/autorizacion_datos',
+    tamanioBytes: 11199,
+    activa: true
   }
 ];
 

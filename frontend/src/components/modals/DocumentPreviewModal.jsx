@@ -63,7 +63,7 @@ export const DocumentPreviewModal = ({ isOpen, onClose, docType, contract, clien
         <div>
           <div style={{ fontWeight: 800, fontSize: '0.9rem' }}>{getDocTitle()}</div>
           <div style={{ fontSize: '0.75rem', opacity: 0.8 }}>
-            Contrato #{contract.idContrato} · {formatDate(contract.fechaExpedicion)}
+            Contrato {contract.idContrato} · {formatDate(contract.fechaExpedicion)}
           </div>
         </div>
       </div>
@@ -73,7 +73,7 @@ export const DocumentPreviewModal = ({ isOpen, onClose, docType, contract, clien
         <div className="text-center mb-6 border-b-2 border-black pb-3">
           <h2 className="text-[1.4rem] font-bold text-black">MONEY PAWNSHOP EL SALVADOR</h2>
           <p className="text-[0.85rem] uppercase tracking-wider">{getDocTitle()}</p>
-          <p className="text-[0.8rem]">Nº CONTRATO: <strong>#{contract.idContrato}</strong> | FECHA: {formatDate(contract.fechaExpedicion)}</p>
+          <p className="text-[0.8rem]">Nº CONTRATO: <strong>{contract.idContrato}</strong> | FECHA: {formatDate(contract.fechaExpedicion)}</p>
         </div>
 
         {/* Declaracion Jurada */}
@@ -118,7 +118,7 @@ export const DocumentPreviewModal = ({ isOpen, onClose, docType, contract, clien
               Por medio del presente instrumento, <strong>{clientName}</strong> con DUI N° <strong>{clientDui}</strong>,
               libre y voluntariamente traslada la propiedad absoluta de la prenda descrita como{' '}
               <strong>"{contract.prenda}"</strong> a favor de <strong>MONEY PAWNSHOP</strong>,
-              para dar por cancelada totalmente la deuda acumulada del contrato N° #{contract.idContrato}.
+              para dar por cancelada totalmente la deuda acumulada del contrato N° {contract.idContrato}.
             </p>
           </div>
         )}
@@ -129,7 +129,7 @@ export const DocumentPreviewModal = ({ isOpen, onClose, docType, contract, clien
             <div className="text-center border-b border-dashed border-black pb-2 mb-2">
               <strong>*** MONEY PAWNSHOP ***</strong><br />
               COMPROBANTE DE EMPEÑO<br />
-              CONTRATO #{contract.idContrato}
+              CONTRATO {contract.idContrato}
             </div>
             <div>FECHA: {formatDate(contract.fechaExpedicion)}</div>
             <div>CLIENTE: {clientName}</div>

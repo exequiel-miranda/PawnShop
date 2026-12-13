@@ -377,7 +377,7 @@ const GroupedTimeline = ({ groups, statusColors, navigate, maxHeight = '640px' }
                         navigate('/contratos', { state: { selectedContractId: c.idContrato } });
                       }
                     }}
-                    title={`Click para abrir Contrato #${c.idContrato} en la tabla de contratos`}
+                    title={`Click para abrir Contrato ${c.idContrato} en la tabla de contratos`}
                     className="group/card bg-(--bg-muted) hover:bg-(--bg-hover) border border-(--border-light) hover:border-(--accent) rounded-(--r-xl) px-4 py-3 flex items-center justify-between gap-3 cursor-pointer transition-all duration-150 shadow-(--shadow-xs) hover:shadow-(--shadow-sm) relative overflow-hidden"
                   >
                     {/* Status color left stripe */}
@@ -392,11 +392,11 @@ const GroupedTimeline = ({ groups, statusColors, navigate, maxHeight = '640px' }
                           {c.nombreCliente}
                         </span>
                         <span className="text-[0.66rem] font-bold text-(--text-muted) px-1.5 py-0.5 rounded bg-(--bg-surface) border border-(--border-light) shrink-0">
-                          #{c.idContrato}
+                          {c.idContrato}
                         </span>
                         {c.idOriginal && (
                           <span className="text-[0.62rem] font-medium text-(--text-muted) px-1.5 py-0.5 rounded bg-(--bg-surface) border border-(--border-light) shrink-0">
-                            Renueva #{c.idOriginal}
+                            Renueva {c.idOriginal}
                           </span>
                         )}
                       </div>

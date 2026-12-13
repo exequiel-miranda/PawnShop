@@ -32,7 +32,7 @@ import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { ActionBtn } from '../components/ui/ActionBtn';
 
 import {
-  Eye, Pencil, LayoutList, LayoutGrid, FileText, MessageSquare, RefreshCw, Copy, Printer,
+  Eye, Pencil, FileText, MessageSquare, RefreshCw, Copy, Printer,
   RotateCcw, AlertCircle, Tag, XCircle, Loader2, CheckSquare, ZoomIn, ZoomOut, RotateCw, X, CreditCard, FileDown,
   Coins, Wallet, CheckCircle2, ArrowDown, Trash2, ShieldAlert, Check
 } from 'lucide-react';
@@ -124,7 +124,7 @@ const QuickRenewModal = ({ contract, employees, defaultInterest, onClose, onConf
             </div>
             <div>
               <h3 className="text-base font-extrabold text-slate-800 leading-tight">
-                Renovar Contrato #{contract.idContrato}
+                Renovar Contrato {contract.idContrato}
               </h3>
               <p className="text-xs text-slate-500 mt-0.5 truncate max-w-[280px]">
                 {contract.prenda || 'Sin descripción'}
@@ -632,7 +632,7 @@ export const ClientContractsPage = () => {
     setToCancel(prev => prev.filter(x => x.idContrato !== renewData.idContrato));
     setToRenew(prev => [...prev.filter(x => x.idContrato !== renewData.idContrato), renewData]);
     setToast({
-      message: `Contrato #${renewData.idContrato} añadido a la cuenta para renovación${renewData.tipoTransaccion !== 'Ninguno' ? ` (${renewData.tipoTransaccion.toLowerCase()} de ${formatCurrency(renewData.montoTransaccion)})` : ''}.`,
+      message: `Contrato ${renewData.idContrato} añadido a la cuenta para renovación${renewData.tipoTransaccion !== 'Ninguno' ? ` (${renewData.tipoTransaccion.toLowerCase()} de ${formatCurrency(renewData.montoTransaccion)})` : ''}.`,
       type: 'info'
     });
     setContractToRenewModal(null);
@@ -706,7 +706,7 @@ export const ClientContractsPage = () => {
       totalAPagar: monto
     }]);
     setToast({
-      message: `Contrato #${c.idContrato} añadido a la cuenta para cancelación (liquidación).`,
+      message: `Contrato ${c.idContrato} añadido a la cuenta para cancelación (liquidación).`,
       type: 'info'
     });
     setIsDetailModalOpen(false);
@@ -719,7 +719,7 @@ export const ClientContractsPage = () => {
     if (e) e.stopPropagation();
     setToRenew(prev => prev.filter(x => x.idContrato !== idContrato));
     setToCancel(prev => prev.filter(x => x.idContrato !== idContrato));
-    setToast({ message: `Contrato #${idContrato} retirado de la cuenta.`, type: 'info' });
+    setToast({ message: `Contrato ${idContrato} retirado de la cuenta.`, type: 'info' });
   };
 
   const clearTramites = () => {
@@ -752,7 +752,7 @@ export const ClientContractsPage = () => {
           montoTransaccion: monto,
           notas: item.contract?.notas
             ? `${item.contract.notas} | Liquidado: $${monto.toFixed(2)}`
-            : `Cancelación del contrato #${item.idContrato}. Monto liquidado: $${monto.toFixed(2)}`
+            : `Cancelación del contrato ${item.idContrato}. Monto liquidado: $${monto.toFixed(2)}`
         });
       }
 
@@ -782,7 +782,7 @@ export const ClientContractsPage = () => {
             montoTransaccion: montoTrans,
             abono: tipo === 'Abono' ? montoTrans : 0,
             sobreprestamo: tipo === 'Sobreprestamo' ? montoTrans : 0,
-            notas: `Renovación del contrato #${item.idContrato}${montoTrans > 0 ? ` con ${tipo.toLowerCase()} de $${montoTrans.toFixed(2)}` : ''}`
+            notas: `Renovación del contrato ${item.idContrato}${montoTrans > 0 ? ` con ${tipo.toLowerCase()} de $${montoTrans.toFixed(2)}` : ''}`
           }
         );
       }
@@ -988,11 +988,8 @@ export const ClientContractsPage = () => {
           ? 'bg-slate-50/90 border-slate-300'
           : 'bg-(--bg-surface) border-(--border-light)'
       }`}>
-        <div className="flex justify-between items-start flex-wrap gap-6">
-          <div>
-            <span className="text-xs text-[#059669] font-bold uppercase tracking-[0.04em]">
-              Expediente del Cliente
-            </span>
+        <div className="flex flex-col lg:flex-row lg:items-stretch lg:justify-between gap-6">
+          <div className="flex-1 min-w-0">
             <div className="flex items-center gap-3 flex-wrap">
               <h1 className={`text-[1.85rem] mt-[0.1rem] ${client.activo === false || client.estado === 'Inactivo' ? 'text-slate-600' : 'text-[#0f172a]'}`}>
                 {client.nombreCliente}
@@ -1010,41 +1007,150 @@ export const ClientContractsPage = () => {
               )}
             </div>
 
-            {/* If inactive, mask/protect secondary data */}
-            {client.activo === false || client.estado === 'Inactivo' ? (
-              <div className="flex gap-6 mt-3 flex-wrap text-[#64748b] text-sm">
-                <div><strong>DUI:</strong> {client.duiCliente} | <strong>NIT:</strong> <span className="text-slate-400 italic">Archivado</span></div>
-                <div><strong>Tel:</strong> <span className="text-slate-400 italic">No disponible</span></div>
-                <div><strong>Dirección:</strong> <span className="text-slate-400 italic">Expediente inactivo</span></div>
-              </div>
-            ) : (
-              <div className="flex flex-col gap-1.5 mt-3 text-[#64748b] text-sm">
-                <div className="flex gap-6 flex-wrap">
-                  <div><strong>DUI:</strong> {client.duiCliente} | <strong>NIT:</strong> {client.nitCliente || 'N/A'}</div>
-                  {client.fechaExpedicionDocCliente && <div><strong>F. Expedición Doc:</strong> {formatDate(client.fechaExpedicionDocCliente)}</div>}
-                  {client.ciudadaniaCliente && <div><strong>Ciudadanía:</strong> {client.ciudadaniaCliente}</div>}
-                  <div><strong>Tel:</strong> {client.telefonoCliente}</div>
-                  {client.emailCliente && <div><strong>E-mail:</strong> {client.emailCliente}</div>}
+            {/* DUI Photos */}
+            {(client.duiFrente || client.duiVuelto) && (
+              <div className="mt-3 mb-3">
+                <div className="flex items-center justify-start gap-3 mb-2 flex-wrap">
+                  <span className="text-[0.75rem] font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                    <CreditCard size={14} className="text-(--accent)" /> Fotografías del DUI
+                  </span>
+                  <span className="text-[0.7rem] text-(--text-muted) italic flex items-center gap-1">
+                    <ZoomIn size={12} className="text-slate-400" /> Clic en una imagen para ampliar
+                  </span>
                 </div>
-                <div className="flex gap-6 flex-wrap">
-                  <div><strong>Dirección:</strong> {client.direccionCliente || client.domicilioCliente}</div>
-                  {client.oficioCliente && <div><strong>Profesión:</strong> {client.oficioCliente}</div>}
-                  {client.ocupacionActualCliente && <div><strong>Ocupación Actual:</strong> {client.ocupacionActualCliente}</div>}
-                  {client.origenIngresosCliente && <div><strong>Origen Ingresos:</strong> {client.origenIngresosCliente}</div>}
+
+                <div className="flex gap-4 flex-wrap">
+                  {client.duiFrente && (
+                    <div
+                      onClick={() => openDuiViewer('frente')}
+                      className="group relative cursor-pointer rounded-xl border border-slate-200 overflow-hidden bg-slate-50 transition-all duration-200 hover:border-(--accent) hover:shadow-md"
+                      style={{ width: '180px', height: '112px' }}
+                      title="Clic para ampliar DUI Frente"
+                    >
+                      <img
+                        src={getDuiUrl(client.duiFrente)}
+                        alt="DUI Frente"
+                        className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
+                      />
+                      <div className="absolute inset-0 bg-slate-950/45 opacity-0 group-hover:opacity-100 transition-opacity duration-150 flex flex-col items-center justify-center gap-1 text-white">
+                        <ZoomIn size={22} className="drop-shadow-sm text-white" />
+                        <span className="text-[0.7rem] font-bold tracking-wide drop-shadow-sm">Ampliar Frente</span>
+                      </div>
+                      <div className="absolute bottom-1.5 left-1.5 bg-slate-900/80 backdrop-blur-xs text-white text-[0.62rem] font-bold px-2 py-0.5 rounded-full shadow-xs">
+                        DUI Frente
+                      </div>
+                    </div>
+                  )}
+
+                  {client.duiVuelto && (
+                    <div
+                      onClick={() => openDuiViewer('vuelto')}
+                      className="group relative cursor-pointer rounded-xl border border-slate-200 overflow-hidden bg-slate-50 transition-all duration-200 hover:border-(--accent) hover:shadow-md"
+                      style={{ width: '180px', height: '112px' }}
+                      title="Clic para ampliar DUI Reverso"
+                    >
+                      <img
+                        src={getDuiUrl(client.duiVuelto)}
+                        alt="DUI Reverso"
+                        className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
+                      />
+                      <div className="absolute inset-0 bg-slate-950/45 opacity-0 group-hover:opacity-100 transition-opacity duration-150 flex flex-col items-center justify-center gap-1 text-white">
+                        <ZoomIn size={22} className="drop-shadow-sm text-white" />
+                        <span className="text-[0.7rem] font-bold tracking-wide drop-shadow-sm">Ampliar Reverso</span>
+                      </div>
+                      <div className="absolute bottom-1.5 left-1.5 bg-slate-900/80 backdrop-blur-xs text-white text-[0.62rem] font-bold px-2 py-0.5 rounded-full shadow-xs">
+                        DUI Reverso
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             )}
+
+            {/* If inactive, mask/protect secondary data */}
+            {client.activo === false || client.estado === 'Inactivo' ? (
+              <div className="overflow-x-auto mt-3">
+                <table className="w-auto border-collapse text-[#64748b] text-lg">
+                  <tbody>
+                    <tr>
+                      <td className="py-1 pr-8 align-top whitespace-nowrap"><strong>DUI:</strong> {client.duiCliente}</td>
+                      <td className="py-1 pr-8 align-top whitespace-nowrap"><strong>NIT:</strong> <span className="text-slate-400 italic">Archivado</span></td>
+                      <td className="py-1 pr-8 align-top whitespace-nowrap"><strong>Tel:</strong> <span className="text-slate-400 italic">No disponible</span></td>
+                      <td className="py-1 align-top whitespace-nowrap"><strong>E-mail:</strong> <span className="text-slate-400 italic">No disponible</span></td>
+                    </tr>
+                    <tr>
+                      <td colSpan={4} className="py-1 align-top"><strong>Dirección:</strong> <span className="text-slate-400 italic">Expediente inactivo</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            ) : (() => {
+              const calcEdad = (() => {
+                if (client.fechaNacimientoCliente) {
+                  const birth = new Date(String(client.fechaNacimientoCliente).replace(' ', 'T'));
+                  if (!isNaN(birth.getTime())) {
+                    const today = new Date();
+                    let age = today.getFullYear() - birth.getFullYear();
+                    const m = today.getMonth() - birth.getMonth();
+                    if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--;
+                    if (age >= 0) return `${age} años`;
+                  }
+                }
+                return client.edadCliente ? `${client.edadCliente} años` : '—';
+              })();
+              const shortFields = [
+                { label: 'DUI', value: client.duiCliente || '—' },
+                { label: 'NIT', value: client.nitCliente || 'N/A' },
+                { label: 'Tel', value: client.telefonoCliente || '—' },
+                { label: 'E-mail', value: client.emailCliente && client.emailCliente.trim() !== '' ? client.emailCliente : 'N/A' },
+                ...(client.fechaExpedicionDocCliente ? [{ label: 'F. Expedición Doc', value: formatDate(client.fechaExpedicionDocCliente) }] : []),
+                ...(client.ciudadaniaCliente ? [{ label: 'Ciudadanía', value: client.ciudadaniaCliente }] : []),
+                { label: 'Edad', value: calcEdad },
+                ...(client.ocupacionActualCliente ? [{ label: 'Ocupación Actual', value: client.ocupacionActualCliente }] : []),
+                ...(client.origenIngresosCliente ? [{ label: 'Origen Ingresos', value: client.origenIngresosCliente }] : []),
+              ];
+              const rows = [];
+              for (let i = 0; i < shortFields.length; i += 4) {
+                rows.push(shortFields.slice(i, i + 4));
+              }
+              return (
+                <div className="overflow-x-auto mt-3">
+                  <table className="w-auto border-collapse text-[#64748b] text-lg">
+                    <tbody>
+                      {rows.map((row, rIdx) => (
+                        <tr key={rIdx}>
+                          {row.map((f, cIdx) => (
+                            <td
+                              key={f.label}
+                              className={`py-1 align-top whitespace-nowrap ${cIdx < row.length - 1 ? 'pr-8' : ''}`}
+                            >
+                              <strong>{f.label}:</strong> {f.value}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                      <tr>
+                        <td colSpan={4} className="py-1 align-top">
+                          <strong>Dirección:</strong> {client.direccionCliente || client.domicilioCliente || '—'}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td colSpan={4} className="py-1 align-top">
+                          <strong>Comentarios:</strong>{' '}
+                          {client.comentarios && client.comentarios.trim() !== '' ? client.comentarios : '—'}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              );
+            })()}
           </div>
 
-          <div className="flex gap-2.5 items-center flex-wrap">
-            <div className="inline-flex bg-(--bg-muted) rounded-full p-0.75 gap-0.5 border border-(--border-light)">
-              <button className={`inline-flex items-center justify-center w-8 h-7 rounded-full border-none cursor-pointer transition-all duration-150 ease-in-out ${viewMode === 'table' ? 'bg-(--bg-surface) text-(--text-primary) shadow-(--shadow-xs)' : 'bg-transparent text-(--text-muted) hover:text-(--text-secondary)'}`} onClick={() => setViewMode('table')} title="Vista tabla"><LayoutList size={16} /></button>
-              <button className={`inline-flex items-center justify-center w-8 h-7 rounded-full border-none cursor-pointer transition-all duration-150 ease-in-out ${viewMode === 'cards' ? 'bg-(--bg-surface) text-(--text-primary) shadow-(--shadow-xs)' : 'bg-transparent text-(--text-muted) hover:text-(--text-secondary)'}`} onClick={() => { setViewMode('cards'); setExpandedCardId(null); }} title="Vista tarjetas"><LayoutGrid size={16} /></button>
-            </div>
-
+          <div className="flex flex-row flex-wrap items-center justify-end gap-3 pt-4 border-t border-(--border-light) lg:pt-0 lg:border-t-0 lg:border-l lg:border-(--border-light) lg:pl-6 lg:w-68 lg:shrink-0 lg:flex-col lg:items-stretch lg:justify-center">
             {/* Botón Lista Negra */}
             <button
-              className={`inline-flex items-center justify-center gap-[0.4rem] rounded-full border-[1.5px] cursor-pointer transition-all duration-180 ease-in-out no-underline whitespace-nowrap tracking-[-0.01em] hover:-translate-y-px active:translate-y-0 font-sans font-semibold py-[0.6rem] px-4 text-sm shadow-(--shadow-xs) ${
+              className={`lg:w-full inline-flex items-center justify-center gap-2 rounded-full border-[1.5px] cursor-pointer transition-all duration-180 ease-in-out no-underline whitespace-nowrap tracking-[-0.01em] hover:-translate-y-px active:translate-y-0 font-sans font-semibold py-3 px-6 text-[0.95rem] shadow-(--shadow-xs) ${
                 client.listaNegra
                   ? 'bg-rose-50 text-rose-700 border-rose-300 hover:bg-rose-100 hover:border-rose-400'
                   : 'bg-(--bg-surface) text-(--text-secondary) border-(--border) hover:bg-(--bg-hover) hover:border-[#cbd5e1]'
@@ -1052,148 +1158,42 @@ export const ClientContractsPage = () => {
               onClick={() => setIsBlacklistModalOpen(true)}
               title="Gestionar condición de Lista Negra de este cliente"
             >
-              <ShieldAlert size={15} className={client.listaNegra ? 'text-rose-600' : 'text-slate-400'} />
+              <ShieldAlert size={17} className={client.listaNegra ? 'text-rose-600' : 'text-slate-400'} />
               {client.listaNegra ? 'En Lista Negra' : 'Lista Negra'}
             </button>
 
             <button
-              className="inline-flex items-center justify-center gap-[0.4rem] rounded-full border-[1.5px] cursor-pointer transition-all duration-180 ease-in-out no-underline whitespace-nowrap tracking-[-0.01em] hover:-translate-y-px active:translate-y-0 [font-family:var(--font-sans)] font-semibold py-[0.6rem] px-5 text-sm bg-(--bg-surface) text-(--text-secondary) border-(--border) shadow-(--shadow-xs) hover:bg-(--bg-hover) hover:border-[#cbd5e1]"
+              className="lg:w-full inline-flex items-center justify-center gap-2 rounded-full border-[1.5px] cursor-pointer transition-all duration-180 ease-in-out no-underline whitespace-nowrap tracking-[-0.01em] hover:-translate-y-px active:translate-y-0 [font-family:var(--font-sans)] font-semibold py-3 px-6 text-[0.95rem] bg-(--bg-surface) text-(--text-secondary) border-(--border) shadow-(--shadow-xs) hover:bg-(--bg-hover) hover:border-[#cbd5e1]"
               onClick={handlePrintDUI}
               title="Imprimir documento de DUI en PDF"
             >
-              <Printer size={15} /> Imprimir DUI
+              <Printer size={17} /> Imprimir DUI
             </button>
             <button
-              className="inline-flex items-center justify-center gap-[0.4rem] rounded-full border-[1.5px] cursor-pointer transition-all duration-180 ease-in-out no-underline whitespace-nowrap tracking-[-0.01em] hover:-translate-y-px active:translate-y-0 [font-family:var(--font-sans)] font-semibold py-[0.6rem] px-5 text-sm bg-(--bg-surface) text-(--text-secondary) border-(--border) shadow-(--shadow-xs) hover:bg-(--bg-hover) hover:border-[#cbd5e1] disabled:opacity-60 disabled:cursor-not-allowed"
+              className="lg:w-full inline-flex items-center justify-center gap-2 rounded-full border-[1.5px] cursor-pointer transition-all duration-180 ease-in-out no-underline whitespace-nowrap tracking-[-0.01em] hover:-translate-y-px active:translate-y-0 [font-family:var(--font-sans)] font-semibold py-3 px-6 text-[0.95rem] bg-(--bg-surface) text-(--text-secondary) border-(--border) shadow-(--shadow-xs) hover:bg-(--bg-hover) hover:border-[#cbd5e1] disabled:opacity-60 disabled:cursor-not-allowed"
               onClick={handleGenerateDuiDocx}
               disabled={isGeneratingDocx}
               title="Descargar DUI en Word (.docx)"
             >
               {isGeneratingDocx ? (
                 <>
-                  <Loader2 size={15} className="animate-spin text-blue-600" /> Generando Word…
+                  <Loader2 size={17} className="animate-spin text-blue-600" /> Generando Word…
                 </>
               ) : (
                 <>
-                  <FileDown size={15} className="text-blue-600" /> Word DUI
+                  <FileDown size={17} className="text-blue-600" /> Word DUI
                 </>
               )}
             </button>
             <button 
-              className="inline-flex items-center justify-center gap-[0.4rem] rounded-full border-[1.5px] cursor-pointer transition-all duration-180 ease-in-out no-underline whitespace-nowrap tracking-[-0.01em] hover:-translate-y-px active:translate-y-0 [font-family:var(--font-sans)] font-semibold py-[0.6rem] px-5 text-sm bg-(--bg-surface) text-(--text-secondary) border-(--border) shadow-(--shadow-xs) hover:bg-(--bg-hover) hover:border-[#cbd5e1]" 
+              className="lg:w-full inline-flex items-center justify-center gap-2 rounded-full border-[1.5px] cursor-pointer transition-all duration-180 ease-in-out no-underline whitespace-nowrap tracking-[-0.01em] hover:-translate-y-px active:translate-y-0 [font-family:var(--font-sans)] font-semibold py-3 px-6 text-[0.95rem] bg-(--bg-surface) text-(--text-secondary) border-(--border) shadow-(--shadow-xs) hover:bg-(--bg-hover) hover:border-[#cbd5e1]" 
               onClick={() => setIsEditClientModalOpen(true)}
             >
-              <Pencil size={14} /> Editar Datos
+              <Pencil size={16} /> Editar Datos
             </button>
-
-            {client.activo === false || client.estado === 'Inactivo' ? (
-              <button
-                type="button"
-                disabled
-                className="inline-flex items-center justify-center gap-[0.4rem] rounded-full border-[1.5px] border-transparent font-semibold py-[0.6rem] px-5 text-sm bg-slate-200 text-slate-400 cursor-not-allowed"
-                title="No se pueden emitir contratos a clientes inactivos"
-              >
-                Nuevo Contrato (Inactivo)
-              </button>
-            ) : (
-              <button
-                className={`inline-flex items-center justify-center gap-[0.4rem] rounded-full border-[1.5px] border-transparent cursor-pointer transition-all duration-180 ease-in-out no-underline whitespace-nowrap tracking-[-0.01em] hover:-translate-y-px active:translate-y-0 [font-family:var(--font-sans)] font-semibold py-[0.6rem] px-5 text-sm ${
-                  client.listaNegra
-                    ? 'bg-rose-600 text-white hover:bg-rose-700 shadow-[0_4px_14px_rgba(225,29,72,0.25)]'
-                    : 'bg-(--accent) text-white shadow-[0_4px_14px_var(--accent-shadow)] hover:bg-(--accent-hover) hover:shadow-[0_6px_20px_var(--accent-shadow)]'
-                }`}
-                onClick={() => {
-                  if (client.listaNegra) {
-                    setIsBlacklistConfirmOpen(true);
-                  } else {
-                    setSelectedContract(null);
-                    setIsContractModalOpen(true);
-                  }
-                }}
-              >
-                Nuevo Contrato
-              </button>
-            )}
           </div>
         </div>
 
-        {/* DUI Photos */}
-        {(client.duiFrente || client.duiVuelto) && (
-          <div className="mt-5 pt-4 border-t border-[#f1f5f9]">
-            <div className="flex items-center justify-between mb-2.5">
-              <span className="text-[0.75rem] font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
-                <CreditCard size={14} className="text-(--accent)" /> Fotografías del DUI
-              </span>
-              <span className="text-[0.7rem] text-(--text-muted) italic flex items-center gap-1">
-                <ZoomIn size={12} className="text-slate-400" /> Clic en una imagen para ampliar
-              </span>
-            </div>
-
-            <div className="flex gap-4 flex-wrap">
-              {client.duiFrente && (
-                <div
-                  onClick={() => openDuiViewer('frente')}
-                  className="group relative cursor-pointer rounded-xl border border-slate-200 overflow-hidden bg-slate-50 transition-all duration-200 hover:border-(--accent) hover:shadow-md"
-                  style={{ width: '180px', height: '112px' }}
-                  title="Clic para ampliar DUI Frente"
-                >
-                  <img
-                    src={getDuiUrl(client.duiFrente)}
-                    alt="DUI Frente"
-                    className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
-                  />
-                  <div className="absolute inset-0 bg-slate-950/45 opacity-0 group-hover:opacity-100 transition-opacity duration-150 flex flex-col items-center justify-center gap-1 text-white">
-                    <ZoomIn size={22} className="drop-shadow-sm text-white" />
-                    <span className="text-[0.7rem] font-bold tracking-wide drop-shadow-sm">Ampliar Frente</span>
-                  </div>
-                  <div className="absolute bottom-1.5 left-1.5 bg-slate-900/80 backdrop-blur-xs text-white text-[0.62rem] font-bold px-2 py-0.5 rounded-full shadow-xs">
-                    DUI Frente
-                  </div>
-                </div>
-              )}
-
-              {client.duiVuelto && (
-                <div
-                  onClick={() => openDuiViewer('vuelto')}
-                  className="group relative cursor-pointer rounded-xl border border-slate-200 overflow-hidden bg-slate-50 transition-all duration-200 hover:border-(--accent) hover:shadow-md"
-                  style={{ width: '180px', height: '112px' }}
-                  title="Clic para ampliar DUI Reverso"
-                >
-                  <img
-                    src={getDuiUrl(client.duiVuelto)}
-                    alt="DUI Reverso"
-                    className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
-                  />
-                  <div className="absolute inset-0 bg-slate-950/45 opacity-0 group-hover:opacity-100 transition-opacity duration-150 flex flex-col items-center justify-center gap-1 text-white">
-                    <ZoomIn size={22} className="drop-shadow-sm text-white" />
-                    <span className="text-[0.7rem] font-bold tracking-wide drop-shadow-sm">Ampliar Reverso</span>
-                  </div>
-                  <div className="absolute bottom-1.5 left-1.5 bg-slate-900/80 backdrop-blur-xs text-white text-[0.62rem] font-bold px-2 py-0.5 rounded-full shadow-xs">
-                    DUI Reverso
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* Comentarios del Cliente */}
-        <div className="mt-4 pt-4 border-t border-[#f1f5f9]">
-          <div className="bg-(--amber-light) border border-(--amber-border) rounded-xl p-3.5 flex flex-col gap-1 max-w-3xl">
-            <span className="text-[0.75rem] font-bold text-[#92400e] uppercase tracking-wider flex items-center gap-1.5">
-              <MessageSquare size={13} className="text-[#d97706]" /> Comentarios del Cliente
-            </span>
-            {client.comentarios ? (
-              <p className="text-sm text-(--text-secondary) m-0 whitespace-pre-wrap leading-relaxed">
-                {client.comentarios}
-              </p>
-            ) : (
-              <p className="text-xs text-(--text-muted) italic m-0">
-                Sin comentarios registrados para este cliente.
-              </p>
-            )}
-          </div>
-        </div>
       </div>
 
       {/* ── ENCABEZADO Y BUSCADOR DEL LISTADO DE CONTRATOS ── */}
@@ -1232,25 +1232,6 @@ export const ClientContractsPage = () => {
             >
               Inactivos ({inactiveContractsCount})
             </button>
-          </div>
-
-          <div className="relative">
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Buscar por prenda o ID..."
-              className="w-56 py-1.5 px-3.5 pr-8 bg-(--bg-input) border border-(--border) rounded-full text-xs text-(--text-primary) outline-none focus:border-(--accent) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)] transition-all"
-            />
-            {searchTerm && (
-              <button
-                type="button"
-                onClick={() => setSearchTerm('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 border-none bg-transparent cursor-pointer p-0"
-              >
-                <X size={13} />
-              </button>
-            )}
           </div>
         </div>
       </div>
@@ -1366,13 +1347,13 @@ export const ClientContractsPage = () => {
 
               {toRenew.length > 0 && (
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold">
-                  <RefreshCw size={12} /> {toRenew.length} por renovar ({toRenew.map(r => `#${r.idContrato}`).join(', ')})
+                  <RefreshCw size={12} /> {toRenew.length} por renovar ({toRenew.map(r => `${r.idContrato}`).join(', ')})
                 </span>
               )}
 
               {toCancel.length > 0 && (
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300 text-xs font-bold">
-                  <CheckCircle2 size={12} /> {toCancel.length} por cancelar ({toCancel.map(c => `#${c.idContrato}`).join(', ')})
+                  <CheckCircle2 size={12} /> {toCancel.length} por cancelar ({toCancel.map(c => `${c.idContrato}`).join(', ')})
                 </span>
               )}
 
@@ -1415,7 +1396,7 @@ export const ClientContractsPage = () => {
                 {selectedContractIds.length === 1 ? 'Contrato seleccionado' : 'Contratos seleccionados'}:
               </span>
               <span className="font-mono text-emerald-800 bg-white px-2 py-0.5 rounded border border-emerald-200">
-                {selectedContractIds.map(id => `#${id}`).join(', ')}
+                {selectedContractIds.map(id => `${id}`).join(', ')}
               </span>
               <span className="text-emerald-800 font-bold ml-1">
                 • Cancelar: {formatCurrency(selectedTotalCancelar)}
@@ -1445,6 +1426,57 @@ export const ClientContractsPage = () => {
         )}
       </div>
 
+      {/* Buscador y botón Nuevo Contrato (arriba de la tabla, abajo de Totales) */}
+      <div className="flex items-center justify-end gap-3 flex-wrap mb-4">
+        <div className="relative w-full sm:w-auto">
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Buscar por prenda o ID..."
+            className="w-full sm:w-80 md:w-96 py-3 px-5 pr-10 bg-(--bg-input) border border-(--border) rounded-full text-base text-(--text-primary) outline-none focus:border-(--accent) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)] transition-all"
+          />
+          {searchTerm && (
+            <button
+              type="button"
+              onClick={() => setSearchTerm('')}
+              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 border-none bg-transparent cursor-pointer p-0"
+            >
+              <X size={16} />
+            </button>
+          )}
+        </div>
+
+        {client.activo === false || client.estado === 'Inactivo' ? (
+          <button
+            type="button"
+            disabled
+            className="inline-flex items-center justify-center gap-2 rounded-full border-[1.5px] border-transparent font-semibold py-3 px-7 text-base bg-slate-200 text-slate-400 cursor-not-allowed"
+            title="No se pueden emitir contratos a clientes inactivos"
+          >
+            Nuevo Contrato (Inactivo)
+          </button>
+        ) : (
+          <button
+            className={`inline-flex items-center justify-center gap-2 rounded-full border-[1.5px] border-transparent cursor-pointer transition-all duration-180 ease-in-out no-underline whitespace-nowrap tracking-[-0.01em] hover:-translate-y-px active:translate-y-0 [font-family:var(--font-sans)] font-semibold py-3 px-7 text-base ${
+              client.listaNegra
+                ? 'bg-rose-600 text-white hover:bg-rose-700 shadow-[0_4px_14px_rgba(225,29,72,0.25)]'
+                : 'bg-(--accent) text-white shadow-[0_4px_14px_var(--accent-shadow)] hover:bg-(--accent-hover) hover:shadow-[0_6px_20px_var(--accent-shadow)]'
+            }`}
+            onClick={() => {
+              if (client.listaNegra) {
+                setIsBlacklistConfirmOpen(true);
+              } else {
+                setSelectedContract(null);
+                setIsContractModalOpen(true);
+              }
+            }}
+          >
+            Nuevo Contrato
+          </button>
+        )}
+      </div>
+
       {/* ── TABLE VIEW ── */}
       {viewMode === 'table' && (
         <div className="flex gap-6 items-start min-w-0">
@@ -1453,22 +1485,6 @@ export const ClientContractsPage = () => {
               <table className="w-full text-left text-sm border-collapse">
               <thead>
                 <tr className="bg-(--bg-muted)">
-                  <th className="w-11 py-[0.85rem] px-4 border-b border-(--border-light) text-center align-middle">
-                    <input
-                      type="checkbox"
-                      className="w-4 h-4 rounded text-(--accent) accent-(--accent) cursor-pointer transition-transform active:scale-95"
-                      title={filteredContracts.length > 0 && filteredContracts.every(c => selectedContractIds.includes(c.idContrato)) ? 'Deseleccionar todos' : 'Seleccionar todos'}
-                      checked={filteredContracts.length > 0 && filteredContracts.every(c => selectedContractIds.includes(c.idContrato))}
-                      ref={el => {
-                        if (el) {
-                          const allSelected = filteredContracts.length > 0 && filteredContracts.every(c => selectedContractIds.includes(c.idContrato));
-                          const someSelected = filteredContracts.some(c => selectedContractIds.includes(c.idContrato));
-                          el.indeterminate = !allSelected && someSelected;
-                        }
-                      }}
-                      onChange={handleSelectAll}
-                    />
-                  </th>
                   <th className="text-(--text-muted) text-[0.72rem] font-bold uppercase tracking-wider py-[0.85rem] px-5 border-b border-(--border-light) whitespace-nowrap">
                     <span className="inline-flex items-center gap-1">
                       ID
@@ -1489,7 +1505,7 @@ export const ClientContractsPage = () => {
               <tbody>
                 {filteredContracts.length === 0 ? (
                   <tr>
-                    <td colSpan="11" className="text-center py-16 px-8 text-(--text-muted)">
+                    <td colSpan="10" className="text-center py-16 px-8 text-(--text-muted)">
                       <p className="text-[0.9rem] text-(--text-muted) mt-[0.35rem]">Este cliente no posee contratos registrados.</p>
                     </td>
                   </tr>
@@ -1520,15 +1536,7 @@ export const ClientContractsPage = () => {
                         onClick={() => { setContractForDetail(c); setIsDetailModalOpen(true); }}
                         className={rowStyle}
                       >
-                        <td className="w-11 py-4 px-4 border-b border-(--border-light) text-center align-middle" onClick={e => e.stopPropagation()}>
-                          <input
-                            type="checkbox"
-                            className="w-4 h-4 rounded text-(--accent) accent-(--accent) cursor-pointer transition-transform active:scale-95"
-                            checked={isChecked}
-                            onChange={(e) => toggleSelectContract(c.idContrato, e)}
-                          />
-                        </td>
-                        <td className="py-4 px-5 border-b border-(--border-light) align-middle font-bold text-[#0f172a]">#{c.idContrato}</td>
+                        <td className="py-4 px-5 border-b border-(--border-light) align-middle font-bold text-[#0f172a]">{c.idContrato}</td>
                         <td className="py-4 px-5 border-b border-(--border-light) text-(--text-secondary) align-middle">{formatDate(c.fechaExpedicion)}</td>
                         <td className="py-4 px-5 border-b border-(--border-light) text-(--text-secondary) align-middle">{formatDate(c.fechaVencimiento)}</td>
                         <td className="py-4 px-5 border-b border-(--border-light) text-(--text-secondary) align-middle whitespace-nowrap">
@@ -1545,7 +1553,7 @@ export const ClientContractsPage = () => {
                         <td className="py-4 px-5 border-b border-(--border-light) align-middle font-bold text-[#059669]">{formatCurrency(c.cantidadPrestada)}</td>
                         <td className="py-4 px-5 border-b border-(--border-light) align-middle font-bold text-[#2563eb]">{formatCurrency(getContractRenovar(c))}</td>
                         <td className="py-4 px-5 border-b border-(--border-light) align-middle font-bold text-[#4f46e5]">{formatCurrency(getContractCancelar(c))}</td>
-                        <td className="py-4 px-5 border-b border-(--border-light) text-(--text-secondary) align-middle">{c.idOriginal ? `#${c.idOriginal}` : 'Original'}</td>
+                        <td className="py-4 px-5 border-b border-(--border-light) text-(--text-secondary) align-middle">{c.idOriginal ? `${c.idOriginal}` : 'Original'}</td>
                         <td className="py-4 px-5 border-b border-(--border-light) text-(--text-secondary) align-middle">
                           <div className="flex flex-col gap-1 items-start">
                             <Badge status={c.estado} />
@@ -1703,7 +1711,7 @@ export const ClientContractsPage = () => {
                         />
                       )}
                       <div>
-                        <div className="text-[0.7rem] font-bold text-(--text-muted) uppercase tracking-wider">Contrato #{c.idContrato}{c.idOriginal ? ` · Renueva #${c.idOriginal}` : ''}</div>
+                        <div className="text-[0.7rem] font-bold text-(--text-muted) uppercase tracking-wider">Contrato {c.idContrato}{c.idOriginal ? ` · Renueva ${c.idOriginal}` : ''}</div>
                         <div className="text-[0.95rem] font-bold text-(--text-primary) leading-[1.3] mt-[0.1rem]">{c.prenda || 'Sin descripción'}</div>
                       </div>
                     </div>
@@ -2084,11 +2092,21 @@ export const ClientContractsPage = () => {
           onClick={() => setExpandedDui(null)}
         >
           <div
-            className="bg-(--bg-surface) rounded-2xl border border-slate-200 shadow-2xl max-w-4xl w-full flex flex-col overflow-hidden max-h-[92vh] animate-[modalIn_0.2s_ease]"
+            className="relative bg-(--bg-surface) rounded-2xl border border-slate-200 shadow-2xl max-w-4xl w-full flex flex-col overflow-hidden max-h-[92vh] animate-[modalIn_0.2s_ease]"
             onClick={(e) => e.stopPropagation()}
           >
+            {/* Close button pinned top-right */}
+            <button
+              type="button"
+              onClick={() => setExpandedDui(null)}
+              className="absolute top-4 right-4 z-10 w-8 h-8 rounded-lg border border-slate-200 bg-white hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-slate-500 flex items-center justify-center transition-colors cursor-pointer"
+              title="Cerrar"
+            >
+              <X size={16} />
+            </button>
+
             {/* Header */}
-            <div className="p-4 px-6 border-b border-slate-100 flex items-center justify-between flex-wrap gap-3 bg-slate-50/70">
+            <div className="p-4 pl-6 pr-14 border-b border-slate-100 flex items-center justify-between flex-wrap gap-3 bg-slate-50/70">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-xl bg-(--accent-light) text-(--accent) flex items-center justify-center font-bold">
                   <CreditCard size={18} />
@@ -2104,7 +2122,7 @@ export const ClientContractsPage = () => {
               </div>
 
               {/* Controls & Switcher */}
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 {/* Switch between Frente and Reverso if both exist */}
                 {client.duiFrente && client.duiVuelto && (
                   <div className="flex items-center bg-slate-200/70 p-1 rounded-xl gap-1 mr-1">
@@ -2185,16 +2203,6 @@ export const ClientContractsPage = () => {
                     ? <><Loader2 size={14} className="animate-spin" /> Generando…</>
                     : <><FileDown size={14} /> Word</>
                   }
-                </button>
-
-                {/* Close */}
-                <button
-                  type="button"
-                  onClick={() => setExpandedDui(null)}
-                  className="w-8 h-8 rounded-lg border border-slate-200 bg-white hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-slate-500 flex items-center justify-center transition-colors cursor-pointer ml-1"
-                  title="Cerrar"
-                >
-                  <X size={16} />
                 </button>
               </div>
             </div>

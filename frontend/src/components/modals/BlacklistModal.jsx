@@ -51,7 +51,7 @@ export const BlacklistModal = ({ isOpen, onClose, client, onSave }) => {
       isOpen={isOpen}
       onClose={onClose}
       title="Gestión de Lista Negra"
-      subtitle={`Cliente #${client.idCliente}: ${client.nombreCliente}`}
+      subtitle={`Cliente ${client.idCliente}: ${client.nombreCliente}`}
       maxWidth="540px"
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">

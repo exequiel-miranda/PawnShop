@@ -105,7 +105,7 @@ export const RenewContractModal = ({
             </div>
             <div>
               <h3 className="text-base font-extrabold text-slate-800 leading-tight">
-                Renovar Contrato #{contract.idContrato}
+                Renovar Contrato {contract.idContrato}
               </h3>
               <p className="text-xs text-slate-500 mt-0.5 truncate max-w-[280px]">
                 {contract.prenda || 'Sin descripción'}

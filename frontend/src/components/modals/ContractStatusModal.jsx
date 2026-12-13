@@ -22,7 +22,7 @@ export const ContractStatusModal = ({ isOpen, onClose, contract, onSaveStatus })
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={`Cambiar Estado de Contrato #${contract?.idContrato || ''}`}
+      title={`Cambiar Estado de Contrato ${contract?.idContrato || ''}`}
       maxWidth="480px"
       disableBackdropClose={true}
     >

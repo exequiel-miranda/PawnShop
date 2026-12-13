@@ -18,8 +18,7 @@ import { getDuiUrl } from '../utils/duiUrl';
 import { documentApi } from '../services/apiClient';
 
 import {
-  Pencil, Trash2, LayoutList, LayoutGrid,
-  ShoppingBag, User, Calendar, DollarSign, RotateCcw,
+  Pencil, Trash2, ShoppingBag, User, Calendar, DollarSign, RotateCcw,
   FileText, Image as ImageIcon, ZoomIn, X, Phone, MapPin,
   CreditCard, Tag, Eye, Printer, Check
 } from 'lucide-react';
@@ -174,7 +173,7 @@ export const PurchasesPage = () => {
         fechaVenta: sellDate || new Date().toISOString().slice(0, 10),
         estado: 'Vendido'
       });
-      setToast({ message: `Venta registrada para la compra #${sellPurchase.idCompra} (${formatCurrency(monto)}).`, type: 'success' });
+      setToast({ message: `Venta registrada para la compra ${sellPurchase.idCompra} (${formatCurrency(monto)}).`, type: 'success' });
       setSellPurchase(null);
       loadAllData();
     } catch (err) {
@@ -280,23 +279,6 @@ export const PurchasesPage = () => {
         </div>
 
         <div className="flex items-center gap-3">
-          {/* View mode toggle */}
-          <div className="inline-flex bg-(--bg-muted) rounded-full p-0.75 gap-0.5 border border-(--border-light)">
-            <button
-              onClick={() => setViewMode('table')}
-              className={viewMode === 'table' ? 'inline-flex items-center justify-center w-8 h-7 rounded-full border-none cursor-pointer transition-all duration-150 ease-in-out bg-(--bg-surface) text-(--text-primary) shadow-(--shadow-xs)' : 'inline-flex items-center justify-center w-8 h-7 rounded-full border-none cursor-pointer bg-transparent transition-all duration-150 ease-in-out text-(--text-muted) hover:text-(--text-secondary)'}
-              title="Vista en tabla"
-            >
-              <LayoutList size={16} />
-            </button>
-            <button
-              onClick={() => setViewMode('cards')}
-              className={viewMode === 'cards' ? 'inline-flex items-center justify-center w-8 h-7 rounded-full border-none cursor-pointer transition-all duration-150 ease-in-out bg-(--bg-surface) text-(--text-primary) shadow-(--shadow-xs)' : 'inline-flex items-center justify-center w-8 h-7 rounded-full border-none cursor-pointer bg-transparent transition-all duration-150 ease-in-out text-(--text-muted) hover:text-(--text-secondary)'}
-              title="Vista en tarjetas"
-            >
-              <LayoutGrid size={16} />
-            </button>
-          </div>
 
           <button
             className="inline-flex items-center justify-center gap-[0.4rem] rounded-full border-[1.5px] border-transparent cursor-pointer transition-all duration-180 ease-in-out no-underline whitespace-nowrap tracking-[-0.01em] hover:-translate-y-px active:translate-y-0 font-sans font-semibold py-[0.6rem] px-5 text-sm bg-(--accent) text-white shadow-[0_4px_14px_var(--accent-shadow)] hover:bg-(--accent-hover) hover:shadow-[0_6px_20px_var(--accent-shadow)]"
@@ -390,7 +372,7 @@ export const PurchasesPage = () => {
                           }`}
                         >
                           <td className="py-4 px-5 border-b border-(--border-light) align-middle font-bold text-[#0f172a]">
-                            <div>#{p.idCompra}</div>
+                            <div>{p.idCompra}</div>
                             {p.numeroRecibo && (
                               <div className="inline-block mt-0.5 px-2 py-0.5 rounded-full bg-slate-100 text-[0.68rem] font-semibold text-slate-700 border border-slate-200">
                                 {p.numeroRecibo}
@@ -442,7 +424,7 @@ export const PurchasesPage = () => {
                                 {docFrente && (
                                   <button
                                     type="button"
-                                    onClick={() => setExpandedDocImage({ src: docFrente, title: `DUI Frente - Compra #${p.idCompra}` })}
+                                    onClick={() => setExpandedDocImage({ src: docFrente, title: `DUI Frente - Compra ${p.idCompra}` })}
                                     className="relative inline-block w-8 h-8 rounded-lg overflow-hidden border border-slate-200 shadow-xs hover:scale-105 transition cursor-pointer group"
                                     title="DUI Frente - Clic para ver fotografía ampliada"
                                   >
@@ -455,7 +437,7 @@ export const PurchasesPage = () => {
                                 {docVuelto && (
                                   <button
                                     type="button"
-                                    onClick={() => setExpandedDocImage({ src: docVuelto, title: `DUI Reverso - Compra #${p.idCompra}` })}
+                                    onClick={() => setExpandedDocImage({ src: docVuelto, title: `DUI Reverso - Compra ${p.idCompra}` })}
                                     className="relative inline-block w-8 h-8 rounded-lg overflow-hidden border border-slate-200 shadow-xs hover:scale-105 transition cursor-pointer group"
                                     title="DUI Reverso - Clic para ver fotografía ampliada"
                                   >
@@ -514,7 +496,7 @@ export const PurchasesPage = () => {
                     <div className="flex justify-between items-start gap-2">
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-[0.7rem] font-bold text-slate-700">Compra #{p.idCompra}</span>
+                          <span className="text-[0.7rem] font-bold text-slate-700">Compra {p.idCompra}</span>
                           {p.numeroRecibo && (
                             <span className="text-[0.65rem] font-semibold px-2 py-0.5 bg-slate-100 border border-slate-200 rounded-full text-slate-600">
                               {p.numeroRecibo}
@@ -539,7 +521,7 @@ export const PurchasesPage = () => {
                           {docFrente && (
                             <div
                               className="relative w-11 h-11 rounded-xl overflow-hidden border border-slate-200 shrink-0 group cursor-pointer"
-                              onClick={() => setExpandedDocImage({ src: docFrente, title: `DUI Frente - Compra #${p.idCompra}` })}
+                              onClick={() => setExpandedDocImage({ src: docFrente, title: `DUI Frente - Compra ${p.idCompra}` })}
                               title="Ampliar DUI Frente"
                             >
                               <img src={docFrente} alt="DUI Frente" className="w-full h-full object-cover" />
@@ -551,7 +533,7 @@ export const PurchasesPage = () => {
                           {docVuelto && (
                             <div
                               className="relative w-11 h-11 rounded-xl overflow-hidden border border-slate-200 shrink-0 group cursor-pointer"
-                              onClick={() => setExpandedDocImage({ src: docVuelto, title: `DUI Reverso - Compra #${p.idCompra}` })}
+                              onClick={() => setExpandedDocImage({ src: docVuelto, title: `DUI Reverso - Compra ${p.idCompra}` })}
                               title="Ampliar DUI Reverso"
                             >
                               <img src={docVuelto} alt="DUI Reverso" className="w-full h-full object-cover" />
@@ -653,6 +635,7 @@ export const PurchasesPage = () => {
         isOpen={isDetailModalOpen}
         onClose={() => { setIsDetailModalOpen(false); setPurchaseForDetail(null); }}
         purchase={purchaseForDetail}
+        clients={clients}
         onEdit={(p) => { setSelectedPurchase(p); setIsModalOpen(true); }}
         onDelete={(id) => setConfirmDelete({ isOpen: true, id })}
         onReactivate={handleReactivatePurchase}
@@ -689,7 +672,7 @@ export const PurchasesPage = () => {
       <Modal
         isOpen={!!sellPurchase}
         onClose={() => { if (!isSelling) setSellPurchase(null); }}
-        title={sellPurchase ? `Vender Artículo · Compra #${sellPurchase.idCompra}` : "Vender Artículo"}
+        title={sellPurchase ? `Vender Artículo · Compra ${sellPurchase.idCompra}` : "Vender Artículo"}
         subtitle={sellPurchase?.descripcion || sellPurchase?.prenda || "Registrar monto y fecha de venta"}
         maxWidth="460px"
         disableBackdropClose={isSelling}

@@ -179,7 +179,7 @@ export const ApartadoModal = ({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 15 }}
           transition={{ duration: 0.2 }}
-          className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden flex flex-col max-h-[92vh]"
+          className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-5xl overflow-hidden flex flex-col max-h-[92vh]"
         >
           {/* Header */}
           <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
@@ -206,7 +206,9 @@ export const ApartadoModal = ({
           </div>
 
           {/* Form Content */}
-          <form onSubmit={handleSubmit} className="p-6 overflow-y-auto space-y-4 flex-1">
+          <form onSubmit={handleSubmit} className="p-6 overflow-y-auto flex-1">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              <div className="lg:col-span-8 min-w-0 space-y-4">
             {/* Cliente */}
             <div className="bg-slate-50/70 p-4 rounded-xl border border-slate-200 space-y-3">
               <span className="text-xs font-bold text-[#059669] uppercase tracking-wider flex items-center gap-1.5">
@@ -401,7 +403,7 @@ export const ApartadoModal = ({
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1 border-t border-slate-200/60">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1 whitespace-nowrap">
-                    Reserva Original # <span className="font-normal text-slate-400">(Opcional)</span>
+                    Reserva Original <span className="font-normal text-slate-400">(Opcional)</span>
                   </label>
                   <input
                     type="number"
@@ -538,23 +540,30 @@ export const ApartadoModal = ({
                 className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white text-slate-900 outline-none focus:border-[#059669] focus:ring-1 focus:ring-[#059669]"
               />
             </div>
+              </div>
 
-            {/* Buttons */}
-            <div className="pt-2 flex items-center justify-end gap-3 border-t border-slate-200">
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-5 py-2 text-xs font-semibold rounded-full border border-slate-300 text-slate-700 hover:bg-slate-100 transition cursor-pointer"
-              >
-                Cancelar
-              </button>
-              <button
-                type="submit"
-                className="inline-flex items-center gap-1.5 px-6 py-2 text-xs font-bold rounded-full bg-(--accent) text-white shadow-md hover:bg-(--accent-hover) transition-all cursor-pointer"
-              >
-                <CheckCircle2 size={14} />
-                {apartado ? 'Guardar Cambios' : 'Registrar Prenda'}
-              </button>
+              {/* Columna Derecha: Acciones */}
+              <div className="lg:col-span-4 flex flex-col gap-4 lg:sticky lg:top-0">
+                <div className="bg-slate-50/80 border border-slate-200 rounded-xl p-4 flex flex-col gap-2.5 shadow-xs">
+                  <span className="text-[0.72rem] font-black uppercase tracking-wider text-slate-500">
+                    Guardar Registro
+                  </span>
+                  <button
+                    type="submit"
+                    className="w-full inline-flex items-center justify-center gap-1.5 px-5 py-2.5 text-xs font-bold rounded-full bg-(--accent) text-white shadow-md hover:bg-(--accent-hover) transition-all cursor-pointer"
+                  >
+                    <CheckCircle2 size={15} />
+                    {apartado ? 'Guardar Cambios' : 'Registrar Prenda'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="w-full px-5 py-2 text-xs font-semibold rounded-full border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              </div>
             </div>
           </form>
         </motion.div>

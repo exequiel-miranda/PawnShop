@@ -81,11 +81,11 @@ export const ApartadoDetailModal = ({
             <div>
               <div className="flex items-center gap-1.5 flex-wrap">
                 <span className="text-[0.7rem] font-bold uppercase tracking-wider text-(--text-muted)">
-                  {item.numeroRecibo ? `Recibo #${item.numeroRecibo}` : `Apartado #${item.idApartado}`}
+                  {item.numeroRecibo ? `Recibo ${item.numeroRecibo}` : `Apartado ${item.idApartado}`}
                 </span>
                 {item.idOriginal && (
                   <span className="inline-flex items-center px-1.5 py-0.2 rounded-full text-[0.65rem] font-bold bg-blue-50 text-blue-700 border border-blue-200">
-                    Original #{item.idOriginal}
+                    Original {item.idOriginal}
                   </span>
                 )}
               </div>

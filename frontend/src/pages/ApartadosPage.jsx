@@ -3,7 +3,7 @@ import { friendlyError } from '../utils/friendlyError';
 
 import { motion, AnimatePresence } from 'motion/react';
 import {
-  Tag, Plus, Search, LayoutList, LayoutGrid, Printer,
+  Tag, Plus, Search, Printer,
   DollarSign, Calendar, Clock, Phone, User, CheckCircle,
   AlertCircle, XCircle, Pencil, Trash2, FileDown, Eye,
   RefreshCw, RotateCcw
@@ -275,33 +275,6 @@ export const ApartadosPage = () => {
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="inline-flex bg-(--bg-muted) rounded-full p-0.75 gap-0.5 border border-(--border-light)">
-            <button
-              className={
-                viewMode === 'table'
-                  ? 'inline-flex items-center justify-center w-8 h-7 rounded-full border-none cursor-pointer bg-(--bg-surface) text-(--text-primary) shadow-(--shadow-xs)'
-                  : 'inline-flex items-center justify-center w-8 h-7 rounded-full border-none cursor-pointer bg-transparent text-(--text-muted) hover:text-(--text-secondary)'
-              }
-              onClick={() => setViewMode('table')}
-              title="Vista de tabla"
-            >
-              <LayoutList size={16} />
-            </button>
-            <button
-              className={
-                viewMode === 'cards'
-                  ? 'inline-flex items-center justify-center w-8 h-7 rounded-full border-none cursor-pointer bg-(--bg-surface) text-(--text-primary) shadow-(--shadow-xs)'
-                  : 'inline-flex items-center justify-center w-8 h-7 rounded-full border-none cursor-pointer bg-transparent text-(--text-muted) hover:text-(--text-secondary)'
-              }
-              onClick={() => {
-                setViewMode('cards');
-                setSelectedRowId(null);
-              }}
-              title="Vista de tarjetas"
-            >
-              <LayoutGrid size={16} />
-            </button>
-          </div>
 
           <button
             className="inline-flex items-center justify-center gap-2 rounded-full border border-transparent cursor-pointer font-semibold py-2 px-5 text-sm bg-(--accent) text-white shadow-md hover:bg-(--accent-hover) transition-all"
@@ -435,10 +408,10 @@ export const ApartadosPage = () => {
                             {/* Recibo / ID */}
                             <td className="py-3.5 px-4 align-middle whitespace-nowrap">
                               <div className="flex items-center gap-1.5 flex-wrap">
-                                <span className="font-bold text-[#0f172a] text-xs">#{item.idApartado}</span>
+                                <span className="font-bold text-[#0f172a] text-xs">{item.idApartado}</span>
                                 {item.idOriginal && (
-                                  <span className="inline-flex items-center px-1.5 py-0.2 rounded-full text-[0.65rem] font-bold bg-blue-50 text-blue-700 border border-blue-200" title={`Vinculado a Reserva Original #${item.idOriginal}`}>
-                                    Orig: #{item.idOriginal}
+                                  <span className="inline-flex items-center px-1.5 py-0.2 rounded-full text-[0.65rem] font-bold bg-blue-50 text-blue-700 border border-blue-200" title={`Vinculado a Reserva Original ${item.idOriginal}`}>
+                                    Orig: {item.idOriginal}
                                   </span>
                                 )}
                               </div>
@@ -609,11 +582,11 @@ export const ApartadosPage = () => {
                       <div className="flex items-center justify-between pb-3 border-b border-(--border-light)">
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <span className="font-bold text-[#0f172a] text-xs">
-                            Recibo #{item.numeroRecibo || item.idApartado}
+                            Recibo {item.numeroRecibo || item.idApartado}
                           </span>
                           {item.idOriginal && (
                             <span className="inline-flex items-center px-1.5 py-0.2 rounded-full text-[0.65rem] font-bold bg-blue-50 text-blue-700 border border-blue-200">
-                              Orig: #{item.idOriginal}
+                              Orig: {item.idOriginal}
                             </span>
                           )}
                         </div>

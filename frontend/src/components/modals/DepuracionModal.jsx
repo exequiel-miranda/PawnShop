@@ -84,7 +84,7 @@ export const DepuracionModal = ({ isOpen, onClose, clients = [], onSuccess }) =>
                 <div key={c.idCliente} className="p-3 px-4 flex items-center justify-between text-xs hover:bg-slate-50">
                   <div className="flex flex-col gap-0.5">
                     <span className="font-bold text-slate-900">
-                      #{c.idCliente} — {c.nombreCliente}
+                      {c.idCliente} — {c.nombreCliente}
                     </span>
                     <span className="text-slate-500 text-[0.72rem]">
                       DUI: {c.duiCliente || 'Sin DUI'} • Tel: {c.telefonoCliente || 'N/A'}

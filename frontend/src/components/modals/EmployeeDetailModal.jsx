@@ -63,7 +63,7 @@ export const EmployeeDetailModal = ({
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-[0.7rem] font-bold uppercase tracking-wider text-(--text-muted)">
-                  Empleado #{emp.idEmpleado}
+                  Empleado {emp.idEmpleado}
                 </span>
                 {isCurrentUser && (
                   <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[0.65rem] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">

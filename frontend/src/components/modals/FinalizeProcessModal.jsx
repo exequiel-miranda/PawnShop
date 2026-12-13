@@ -217,7 +217,7 @@ export const FinalizeProcessModal = ({
                       <div className="truncate">
                         <div className="flex items-center gap-2">
                           <span className="text-xs font-extrabold text-slate-900">
-                            #{c.idContrato}
+                            {c.idContrato}
                           </span>
                           <span className="text-xs text-slate-700 font-medium truncate">
                             {c.prenda}

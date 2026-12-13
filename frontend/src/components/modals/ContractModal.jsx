@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Modal } from '../ui/Modal';
 import { DatePicker } from '../ui/DatePicker';
-import { contractService, calculateContractFields } from '../../services/contractService';
+import { contractService, calculateContractFields, calculateProratedInterest, getContractStartDate } from '../../services/contractService';
 import { clientService } from '../../services/clientService';
 import { User, FileText, Printer, Copy, RotateCw, RefreshCw, Check, XCircle, UserPlus, Pencil, Loader2, ShieldAlert, ArrowDownUp, Zap } from 'lucide-react';
 import { formatCurrency } from '../../utils/formatCurrency';
@@ -25,6 +25,14 @@ const parseAmount = (val) => {
   const normalized = String(val).replace(',', '.');
   const num = parseFloat(normalized);
   return isNaN(num) ? 0 : num;
+};
+
+const getLocalTodayStr = () => {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
 };
 
 export const ContractModal = ({
@@ -54,6 +62,7 @@ export const ContractModal = ({
   const [userEditedCalcFields, setUserEditedCalcFields] = useState(new Set());
 
   const isViewing = !isDuplicateMode && !isRenewMode && !!contract?.idContrato;
+  const isCreatingNew = !isViewing && !isDuplicateMode && !isRenewMode;
   const isSimplified = Boolean(simplified && !isViewing && !isDuplicateMode && !isRenewMode);
   const prevOpenRef = useRef(false);
   const prevContractRef = useRef(null);
@@ -125,6 +134,9 @@ export const ContractModal = ({
     cantidadPagar: '0.00'
   });
 
+  // Temporary, isolated date used solely for payment simulation (never saved or synced to formData)
+  const [simulatedDate, setSimulatedDate] = useState(getLocalTodayStr);
+
   // Load contracts of the currently selected client
   useEffect(() => {
     if (formData.idCliente) {
@@ -146,6 +158,9 @@ export const ContractModal = ({
     if (!isOpen) return;
     if (!justOpened && !contractChanged) return;
 
+    // Reset simulation date to today whenever modal opens or contract changes
+    setSimulatedDate(getLocalTodayStr());
+
     if (contract) {
       const mode = contract._mode;
       const isDup = mode === 'duplicate';
@@ -159,9 +174,9 @@ export const ContractModal = ({
       const rootOriginal = contract.idOriginal || contract.idContrato || '';
       const originalId = (isDup || isRen) ? rootOriginal : (contract.idOriginal || '');
       const notasVal = isDup
-        ? (contract.notas ? `${contract.notas} (Duplicado de #${contract.idContrato})` : `Duplicado del contrato #${contract.idContrato}`)
+        ? (contract.notas ? `${contract.notas} (Duplicado de ${contract.idContrato})` : `Duplicado del contrato ${contract.idContrato}`)
         : isRen
-          ? `Renovación del contrato #${contract.idContrato}`
+          ? `Renovación del contrato ${contract.idContrato}`
           : (contract.notas || '');
 
       const defaultActiveEmp = (currentUser && currentUser.estado !== false && currentUser.activo !== false && currentUser.estado !== 'Inactivo')
@@ -281,6 +296,24 @@ export const ContractModal = ({
     }
   }, [isOpen, contract]);
 
+  // Pre-fill "Correlativo" (idOriginal) with next contract correlative number when creating a new contract
+  useEffect(() => {
+    if (!isOpen || contract) return;
+    let active = true;
+    contractService.getPaginated({ page: 1, limit: 1 })
+      .then((res) => {
+        if (!active) return;
+        const lastId = Number(res?.data?.[0]?.idContrato) || 100;
+        const nextCorrelativo = String(lastId + 1);
+        setFormData((prev) => ({
+          ...prev,
+          idOriginal: prev.idOriginal === '' ? nextCorrelativo : prev.idOriginal
+        }));
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [isOpen, contract]);
+
   // Recalculate fields dynamically
   useEffect(() => {
     const isClosed = !isDuplicateMode && !isRenewMode && (contract?.estado === 'Renovado' || contract?.estado === 'Cancelado' || formData.estado === 'Renovado' || formData.estado === 'Cancelado');
@@ -326,6 +359,42 @@ export const ContractModal = ({
     isDuplicateMode,
     isRenewMode
   ]);
+
+  // Isolated payment simulation based on Fecha Estimada (does not mutate formData or backend)
+  const todayStr = getLocalTodayStr();
+  const isClosedContractView = !isDuplicateMode && !isRenewMode && (
+    formData.estado === 'Renovado' ||
+    contract?.estado === 'Renovado' ||
+    formData.estado === 'Cancelado' ||
+    contract?.estado === 'Cancelado'
+  );
+  const isSimulating = isViewing && !isClosedContractView;
+  const isSimulationActive = isSimulating && Boolean(simulatedDate) && simulatedDate !== todayStr;
+
+  const simulationResult = useMemo(() => {
+    if (!isSimulating || !simulatedDate) return null;
+    const startDate = formData.fechaExpedicion || getContractStartDate(contract);
+    if (!startDate) return null;
+    return calculateProratedInterest(
+      formData.cantidadPrestada,
+      formData.interes,
+      startDate,
+      simulatedDate
+    );
+  }, [isSimulating, simulatedDate, formData.fechaExpedicion, formData.cantidadPrestada, formData.interes, contract]);
+
+  const displayedRenovar = isSimulationActive && simulationResult
+    ? simulationResult.cantidadRenovar
+    : (isClosedContractView ? '' : (formData.renovar || ''));
+  const displayedIva = isSimulationActive && simulationResult
+    ? simulationResult.iva
+    : (isClosedContractView ? '' : (formData.iva || ''));
+  const displayedAPagarRenovar = isSimulationActive && simulationResult
+    ? simulationResult.suma
+    : (isClosedContractView ? '' : (formData.aPagarRenovar || ''));
+  const displayedCantidadPagar = isSimulationActive && simulationResult
+    ? simulationResult.cantidadPagar
+    : (formData.cantidadPagar || '');
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -509,7 +578,7 @@ export const ContractModal = ({
       idOriginal: origId,
       fechaExpedicion: new Date().toISOString().slice(0, 10),
       fechaVencimiento: '',
-      notas: prev.notas ? `${prev.notas} (Duplicado de #${origId})` : (origId ? `Duplicado del contrato #${origId}` : '')
+      notas: prev.notas ? `${prev.notas} (Duplicado de ${origId})` : (origId ? `Duplicado del contrato ${origId}` : '')
     }));
   };
 
@@ -551,7 +620,7 @@ export const ContractModal = ({
       fechaExpedicion: new Date().toISOString().slice(0, 10),
       fechaVencimiento: '',
       estado: 'Activo',
-      notas: `Renovación del contrato #${contractToRenew}`
+      notas: `Renovación del contrato ${contractToRenew}`
     }));
   };
 
@@ -620,7 +689,7 @@ export const ContractModal = ({
       );
       setTransactionConfirmOpen(false);
       const newId = result?.newContract?.idContrato || result?.newContractId || '(nuevo)';
-      alert(`Transacción aplicada correctamente.\n\nSe creó el contrato #${newId} con el capital ajustado.\nEl contrato #${originalId} fue marcado como "Renovado".`);
+      alert(`Transacción aplicada correctamente.\n\nSe creó el contrato ${newId} con el capital ajustado.\nEl contrato ${originalId} fue marcado como "Renovado".`);
       onSave(null);
       onClose();
     } catch (err) {
@@ -650,9 +719,9 @@ export const ContractModal = ({
       onClose={onClose}
       title={
         isRenewMode
-          ? `Renovación del Contrato #${renewingContractId || formData.idOriginal || ''}`
+          ? `Renovación del Contrato ${renewingContractId || formData.idOriginal || ''}`
           : isDuplicateMode
-            ? `Duplicar Contrato #${formData.idOriginal || ''}`
+            ? `Duplicar Contrato ${formData.idOriginal || ''}`
             : isViewing
               ? `Visualizar contrato ID: ${formData.idContrato}`
               : isSimplified
@@ -661,9 +730,9 @@ export const ContractModal = ({
       }
       subtitle={
         isRenewMode
-          ? `Vinculado al contrato original #${formData.idOriginal || ''} (Puede modificar el número si es necesario)`
+          ? `Vinculado al contrato original ${formData.idOriginal || ''} (Puede modificar el número si es necesario)`
           : isDuplicateMode
-            ? `Copia vinculada al contrato original #${formData.idOriginal || ''} (Puede modificar el número si es necesario)`
+            ? `Copia vinculada al contrato original ${formData.idOriginal || ''} (Puede modificar el número si es necesario)`
             : isViewing
               ? `Estado: ${contract?.estado}`
               : isSimplified
@@ -672,6 +741,23 @@ export const ContractModal = ({
       }
       maxWidth="min(1480px, 96vw)"
       disableBackdropClose={true}
+      headerCenter={
+        isCreatingNew ? (
+          <div className="flex items-center gap-2.5">
+            <label className="text-[0.8rem] font-bold tracking-[-0.01em] text-(--text-secondary) whitespace-nowrap">
+              Número de contrato
+            </label>
+            <input
+              type="text"
+              name="idOriginal"
+              className="w-32 py-1.5 px-3.5 bg-(--bg-input) border-[1.5px] border-(--border) rounded-full text-(--text-primary) text-sm font-bold text-center outline-none transition-[border-color,box-shadow,background] duration-150 font-sans focus:border-(--accent) focus:bg-(--bg-surface) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)] placeholder:text-(--text-dim)"
+              placeholder="Número de contrato"
+              value={formData.idOriginal}
+              onChange={handleChange}
+            />
+          </div>
+        ) : null
+      }
     >
       <form onSubmit={handleSubmit}>
         {/* Banner for Duplicate Mode */}
@@ -680,7 +766,7 @@ export const ContractModal = ({
             <div className="flex items-center gap-2.5">
               <Copy size={16} className="text-blue-600 shrink-0" />
               <span>
-                <strong>Modo Duplicación Activo:</strong> Se creará un nuevo contrato duplicado. El campo <strong>Original</strong> se colocó automáticamente en <strong>#{formData.idOriginal || 'N/A'}</strong> (puede modificar el número original abajo si lo desea).
+                <strong>Modo Duplicación Activo:</strong> Se creará un nuevo contrato duplicado. El campo <strong>Original</strong> se colocó automáticamente en <strong>{formData.idOriginal || 'N/A'}</strong> (puede modificar el número original abajo si lo desea).
               </span>
             </div>
             <button
@@ -840,7 +926,8 @@ export const ContractModal = ({
                 </div>
               )}
 
-              {/* 3. Original */}
+              {/* 3. Original (oculto al crear nuevo porque se muestra arriba centrado como "Correlativo") */}
+              {!isCreatingNew && (
               <div className="flex flex-col gap-[0.4rem] mb-[0.6rem]">
                 <div className="flex justify-between items-center">
                   <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">
@@ -875,7 +962,7 @@ export const ContractModal = ({
                     <option value="">Sin referencia</option>
                     {clientContracts.map((c) => (
                       <option key={c.idContrato} value={c.idContrato}>
-                        #{c.idContrato} - {c.prenda} (${c.cantidadPrestada} - {c.estado})
+                        {c.idContrato} - {c.prenda} (${c.cantidadPrestada} - {c.estado})
                       </option>
                     ))}
                   </select>
@@ -913,7 +1000,7 @@ export const ContractModal = ({
                           <option value="">-- Sin vincular a contrato previo --</option>
                           {clientContracts.map((c) => (
                             <option key={c.idContrato} value={c.idContrato}>
-                              #{c.idContrato} - {c.prenda} (${c.cantidadPrestada} - {c.estado})
+                              {c.idContrato} - {c.prenda} (${c.cantidadPrestada} - {c.estado})
                             </option>
                           ))}
                         </select>
@@ -922,6 +1009,7 @@ export const ContractModal = ({
                   </>
                 )}
               </div>
+              )}
 
               {/* 4. Plazo (días) */}
               <div className="flex flex-col gap-[0.4rem] mb-[0.6rem]">
@@ -976,21 +1064,48 @@ export const ContractModal = ({
               </div>
 
               {/* 8. Fecha Estimada / Fecha Renovado / Fecha Cancelado */}
-              {!isSimplified && (
+              {!isSimplified && !isCreatingNew && (
                 <>
                   <div className="flex flex-col gap-[0.4rem] mb-[0.6rem]">
-                    <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">
-                      {!isDuplicateMode && !isRenewMode && (formData.estado === 'Renovado' || contract?.estado === 'Renovado')
-                        ? 'Fecha Renovado'
-                        : (!isDuplicateMode && !isRenewMode && (formData.estado === 'Cancelado' || contract?.estado === 'Cancelado')
-                            ? 'Fecha Cancelado'
-                            : 'Fecha Estimada')}
-                    </label>
-                    <DatePicker
-                      name="fechaEstimada"
-                      value={formData.fechaEstimada || formData.fechaTramite || new Date().toISOString().slice(0, 10)}
-                      onChange={handleChange}
-                    />
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">
+                        {!isDuplicateMode && !isRenewMode && (formData.estado === 'Renovado' || contract?.estado === 'Renovado')
+                          ? 'Fecha Renovado'
+                          : (!isDuplicateMode && !isRenewMode && (formData.estado === 'Cancelado' || contract?.estado === 'Cancelado')
+                              ? 'Fecha Cancelado'
+                              : 'Fecha Estimada')}
+                      </label>
+                      {isSimulationActive && (
+                        <button
+                          type="button"
+                          onClick={() => setSimulatedDate(todayStr)}
+                          className="text-[0.7rem] font-semibold text-(--accent) hover:underline bg-transparent border-none p-0 cursor-pointer"
+                        >
+                          Volver a hoy
+                        </button>
+                      )}
+                    </div>
+                    {isSimulating ? (
+                      <>
+                        <DatePicker
+                          name="fechaEstimadaSimulada"
+                          value={simulatedDate}
+                          onChange={(e) => setSimulatedDate(e?.target?.value || '')}
+                          allowClear={false}
+                        />
+                        <span className={`text-[0.7rem] leading-tight ${isSimulationActive ? 'text-amber-700 font-medium' : 'text-(--text-muted)'}`}>
+                          {isSimulationActive && simulationResult
+                            ? `Simulación temporal (${simulationResult.daysPassed} ${simulationResult.daysPassed === 1 ? 'día' : 'días'}): no modifica el contrato.`
+                            : 'Solo simulación de pago: no modifica el contrato.'}
+                        </span>
+                      </>
+                    ) : (
+                      <DatePicker
+                        name="fechaEstimada"
+                        value={formData.fechaEstimada || formData.fechaTramite || todayStr}
+                        onChange={handleChange}
+                      />
+                    )}
                   </div>
 
                   {/* 9. Fecha mora */}
@@ -1048,9 +1163,14 @@ export const ContractModal = ({
                 <input
                   type="text"
                   name="renovar"
-                  className="w-full py-[0.6rem] px-4 bg-(--bg-input) border-[1.5px] border-(--border) rounded-full text-(--text-primary) text-sm outline-none transition-[border-color,box-shadow,background] duration-150 font-sans focus:border-(--accent) focus:bg-(--bg-surface) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)] placeholder:text-(--text-dim)"
-                  value={(!isDuplicateMode && !isRenewMode && (formData.estado === 'Renovado' || contract?.estado === 'Renovado' || formData.estado === 'Cancelado' || contract?.estado === 'Cancelado')) ? '' : (formData.renovar || '')}
+                  className={`w-full py-[0.6rem] px-4 border-[1.5px] rounded-full text-sm outline-none transition-[border-color,box-shadow,background] duration-150 font-sans placeholder:text-(--text-dim) ${
+                    isSimulationActive
+                      ? 'bg-amber-50/70 border-amber-300 text-amber-950 font-semibold cursor-default'
+                      : 'bg-(--bg-input) border-(--border) text-(--text-primary) focus:border-(--accent) focus:bg-(--bg-surface) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)]'
+                  }`}
+                  value={displayedRenovar}
                   onChange={handleChange}
+                  readOnly={isSimulationActive}
                 />
               </div>
 
@@ -1060,10 +1180,15 @@ export const ContractModal = ({
                 <input
                   type="text"
                   name="iva"
-                  className="w-full py-[0.6rem] px-4 bg-(--bg-input) border-[1.5px] border-(--border) rounded-full text-(--text-primary) text-sm outline-none transition-[border-color,box-shadow,background] duration-150 font-sans focus:border-(--accent) focus:bg-(--bg-surface) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)] placeholder:text-(--text-dim)"
+                  className={`w-full py-[0.6rem] px-4 border-[1.5px] rounded-full text-sm outline-none transition-[border-color,box-shadow,background] duration-150 font-sans placeholder:text-(--text-dim) ${
+                    isSimulationActive
+                      ? 'bg-amber-50/70 border-amber-300 text-amber-950 font-semibold cursor-default'
+                      : 'bg-(--bg-input) border-(--border) text-(--text-primary) focus:border-(--accent) focus:bg-(--bg-surface) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)]'
+                  }`}
                   placeholder="0.00"
-                  value={(!isDuplicateMode && !isRenewMode && (formData.estado === 'Renovado' || contract?.estado === 'Renovado' || formData.estado === 'Cancelado' || contract?.estado === 'Cancelado')) ? '' : (formData.iva || '')}
+                  value={displayedIva}
                   onChange={handleChange}
+                  readOnly={isSimulationActive}
                 />
               </div>
 
@@ -1075,27 +1200,37 @@ export const ContractModal = ({
                 <input
                   type="text"
                   name="aPagarRenovar"
-                  className="w-full py-[0.6rem] px-4 bg-(--bg-input) border-[1.5px] border-(--border) rounded-full text-(--text-primary) text-sm outline-none transition-[border-color,box-shadow,background] duration-150 font-sans focus:border-(--accent) focus:bg-(--bg-surface) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)] placeholder:text-(--text-dim)"
+                  className={`w-full py-[0.6rem] px-4 border-[1.5px] rounded-full text-sm outline-none transition-[border-color,box-shadow,background] duration-150 font-sans placeholder:text-(--text-dim) ${
+                    isSimulationActive
+                      ? 'bg-amber-50/70 border-amber-300 text-amber-950 font-semibold cursor-default'
+                      : 'bg-(--bg-input) border-(--border) text-(--text-primary) focus:border-(--accent) focus:bg-(--bg-surface) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)]'
+                  }`}
                   placeholder="0.00"
-                  value={(!isDuplicateMode && !isRenewMode && (formData.estado === 'Renovado' || contract?.estado === 'Renovado' || formData.estado === 'Cancelado' || contract?.estado === 'Cancelado')) ? '' : (formData.aPagarRenovar || '')}
+                  value={displayedAPagarRenovar}
                   onChange={handleChange}
+                  readOnly={isSimulationActive}
                 />
               </div>
 
               {/* 16. Interés cobrado / Cantidad a pagar */}
               <div className="flex flex-col gap-[0.4rem] mb-[0.6rem]">
                 <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">
-                  {!isDuplicateMode && !isRenewMode && (formData.estado === 'Renovado' || contract?.estado === 'Renovado' || formData.estado === 'Cancelado' || contract?.estado === 'Cancelado')
+                  {isClosedContractView
                     ? 'Interés cobrado'
                     : 'Cantidad a pagar'}
                 </label>
                 <input
                   type="text"
                   name="cantidadPagar"
-                  className="w-full py-[0.6rem] px-4 bg-(--bg-input) border-[1.5px] border-(--border) rounded-full text-(--text-primary) text-sm outline-none transition-[border-color,box-shadow,background] duration-150 font-sans focus:border-(--accent) focus:bg-(--bg-surface) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)] placeholder:text-(--text-dim)"
+                  className={`w-full py-[0.6rem] px-4 border-[1.5px] rounded-full text-sm outline-none transition-[border-color,box-shadow,background] duration-150 font-sans placeholder:text-(--text-dim) ${
+                    isSimulationActive
+                      ? 'bg-amber-50/70 border-amber-300 text-amber-950 font-semibold cursor-default'
+                      : 'bg-(--bg-input) border-(--border) text-(--text-primary) focus:border-(--accent) focus:bg-(--bg-surface) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)]'
+                  }`}
                   placeholder="0.00"
-                  value={formData.cantidadPagar || ''}
+                  value={displayedCantidadPagar}
                   onChange={handleChange}
+                  readOnly={isSimulationActive}
                 />
               </div>
 
@@ -1139,33 +1274,22 @@ export const ContractModal = ({
                   onChange={handleChange}
                 />
               </div>
-
-              {/* 20. Comentarios (ancho completo) */}
-              {!isSimplified && (
-                <div className="flex flex-col gap-[0.4rem] mb-[0.6rem] md:col-span-2">
-                  <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">Comentarios</label>
-                  <input
-                    type="text"
-                    name="comentarios"
-                    className="w-full py-[0.6rem] px-4 bg-(--bg-input) border-[1.5px] border-(--border) rounded-full text-(--text-primary) text-sm outline-none transition-[border-color,box-shadow,background] duration-150 font-sans focus:border-(--accent) focus:bg-(--bg-surface) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)] placeholder:text-(--text-dim) disabled:bg-(--bg-muted) disabled:text-(--text-muted) disabled:cursor-not-allowed read-only:bg-(--bg-muted) read-only:text-(--text-muted) read-only:cursor-not-allowed"
-                    placeholder="Comentarios adicionales (ej. Gastos personales, etc.)"
-                    value={formData.comentarios}
-                    onChange={handleChange}
-                  />
-                </div>
-              )}
             </div>
           </div>
 
           {/* Columna Derecha: Panel Lateral Sticky con Totales Financieros y Acciones Rápidas (4-5 cols) */}
           <div className="lg:col-span-5 xl:col-span-4 flex flex-col gap-4 lg:sticky lg:top-0">
             {/* Panel de Resumen Financiero Destacado (Compacto) */}
-            <div className="bg-[rgba(15,23,42,0.92)] border border-[rgba(16,185,129,0.35)] rounded-xl p-3 flex flex-col gap-1.5 shadow-md">
+            <div className={`bg-[rgba(15,23,42,0.92)] border rounded-xl p-3 flex flex-col gap-1.5 shadow-md ${isSimulationActive ? 'border-amber-400/60' : 'border-[rgba(16,185,129,0.35)]'}`}>
               <div className="flex items-center justify-between pb-1 border-b border-slate-700/60">
-                <span className="text-[0.7rem] font-black uppercase tracking-wider text-emerald-400">
-                  Resumen Financiero
+                <span className={`text-[0.7rem] font-black uppercase tracking-wider ${isSimulationActive ? 'text-amber-300' : 'text-emerald-400'}`}>
+                  {isSimulationActive ? 'Resumen Simulado' : 'Resumen Financiero'}
                 </span>
-                <span className="text-[0.65rem] text-slate-400">En tiempo real</span>
+                <span className={`text-[0.65rem] ${isSimulationActive ? 'text-amber-300 font-semibold' : 'text-slate-400'}`}>
+                  {isSimulationActive && simulationResult
+                    ? `${simulationResult.daysPassed} ${simulationResult.daysPassed === 1 ? 'día' : 'días'} · Temporal`
+                    : 'En tiempo real'}
+                </span>
               </div>
 
               <div className="grid grid-cols-2 gap-2 text-xs pt-0.5">
@@ -1178,29 +1302,29 @@ export const ContractModal = ({
                 <div className="flex flex-col items-end text-right">
                   <span className="text-[0.68rem] text-slate-400">Renovar (sin IVA):</span>
                   <span className="text-sm font-bold text-white leading-tight">
-                    {formatCurrency(calculated.cantidadRenovar || formData.renovar)}
+                    {formatCurrency(isSimulationActive && simulationResult ? simulationResult.cantidadRenovar : (calculated.cantidadRenovar || formData.renovar))}
                   </span>
                 </div>
                 <div className="flex flex-col">
                   <span className="text-[0.68rem] text-slate-400">IVA:</span>
                   <span className="text-sm font-bold text-white leading-tight">
-                    {formatCurrency(calculated.iva || formData.iva)}
+                    {formatCurrency(isSimulationActive && simulationResult ? simulationResult.iva : (calculated.iva || formData.iva))}
                   </span>
                 </div>
                 <div className="flex flex-col items-end text-right">
                   <span className="text-[0.68rem] text-slate-400">A pagar renovar:</span>
                   <span className="text-sm font-extrabold text-blue-400 leading-tight">
-                    {formatCurrency(calculated.suma || formData.aPagarRenovar)}
+                    {formatCurrency(isSimulationActive && simulationResult ? simulationResult.suma : (calculated.suma || formData.aPagarRenovar))}
                   </span>
                 </div>
               </div>
 
               <div className="flex justify-between items-center pt-1.5 border-t border-slate-700/80 mt-0.5">
-                <span className="text-[0.7rem] font-extrabold uppercase tracking-wider text-emerald-400">
+                <span className={`text-[0.7rem] font-extrabold uppercase tracking-wider ${isSimulationActive ? 'text-amber-300' : 'text-emerald-400'}`}>
                   Cantidad a pagar:
                 </span>
-                <span className="text-base font-black text-emerald-400 leading-tight">
-                  {formatCurrency(calculated.cantidadPagar || formData.cantidadPagar)}
+                <span className={`text-base font-black leading-tight ${isSimulationActive ? 'text-amber-300' : 'text-emerald-400'}`}>
+                  {formatCurrency(isSimulationActive && simulationResult ? simulationResult.cantidadPagar : (calculated.cantidadPagar || formData.cantidadPagar))}
                 </span>
               </div>
             </div>
@@ -1499,7 +1623,7 @@ export const ContractModal = ({
               <h3 className="text-lg font-bold text-slate-800 mb-1">Cancelar Contrato</h3>
               <p className="text-sm text-slate-500 leading-relaxed">
                 ¿Estás seguro de que deseas cancelar y saldar el contrato{' '}
-                <span className="font-bold text-slate-800">#{formData.idContrato}</span>?
+                <span className="font-bold text-slate-800">{formData.idContrato}</span>?
               </p>
               <p className="text-xs text-red-400 mt-2 font-medium">
                 Esta acción cambiará el estado a <strong>Cancelado</strong> y no se puede deshacer.

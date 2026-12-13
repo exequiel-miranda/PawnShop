@@ -10,7 +10,7 @@ export const REPORT_CONFIGS = {
     title: 'REPORTE GENERAL DE CONTRATOS',
     category: 'empenos',
     colsLandscape: [
-      { key: 'id', label: '#ID', width: '5%', align: 'center', bold: true },
+      { key: 'id', label: 'ID', width: '5%', align: 'center', bold: true },
       { key: 'fecha', label: 'Expedición', width: '9%', align: 'center', date: true },
       { key: 'vencimiento', label: 'Vencimiento', width: '9%', align: 'center', date: true },
       { key: 'cliente', label: 'Cliente', width: '18%' },
@@ -21,7 +21,7 @@ export const REPORT_CONFIGS = {
       { key: 'estado', label: 'Estado', width: '9%', align: 'center', badge: true },
     ],
     colsPortrait: [
-      { key: 'id', label: '#ID', width: '7%', align: 'center', bold: true },
+      { key: 'id', label: 'ID', width: '7%', align: 'center', bold: true },
       { key: 'fecha', label: 'Expedición', width: '11%', align: 'center', date: true },
       { key: 'vencimiento', label: 'Vence', width: '11%', align: 'center', date: true },
       { key: 'cliente', label: 'Cliente', width: '22%' },
@@ -35,7 +35,7 @@ export const REPORT_CONFIGS = {
     title: 'REPORTE DE CARTERA EN MORA Y RIESGO',
     category: 'empenos',
     colsLandscape: [
-      { key: 'id', label: '#ID', width: '5%', align: 'center', bold: true },
+      { key: 'id', label: 'ID', width: '5%', align: 'center', bold: true },
       { key: 'cliente', label: 'Cliente Moroso', width: '18%' },
       { key: 'telefono', label: 'Teléfono', width: '11%', align: 'center' },
       { key: 'prenda', label: 'Prenda en Garantía', width: '21%' },
@@ -46,7 +46,7 @@ export const REPORT_CONFIGS = {
       { key: 'estado', label: 'Estado', width: '8%', align: 'center', badge: true },
     ],
     colsPortrait: [
-      { key: 'id', label: '#ID', width: '7%', align: 'center', bold: true },
+      { key: 'id', label: 'ID', width: '7%', align: 'center', bold: true },
       { key: 'cliente', label: 'Cliente', width: '22%' },
       { key: 'telefono', label: 'Teléfono', width: '14%', align: 'center' },
       { key: 'prenda', label: 'Prenda', width: '23%' },
@@ -60,7 +60,7 @@ export const REPORT_CONFIGS = {
     title: 'REPORTE DE PRÓXIMOS VENCIMIENTOS Y COBROS',
     category: 'empenos',
     colsLandscape: [
-      { key: 'id', label: '#ID', width: '6%', align: 'center', bold: true },
+      { key: 'id', label: 'ID', width: '6%', align: 'center', bold: true },
       { key: 'cliente', label: 'Cliente', width: '20%' },
       { key: 'telefono', label: 'Teléfono Contacto', width: '12%', align: 'center' },
       { key: 'prenda', label: 'Prenda / Artículo', width: '22%' },
@@ -70,7 +70,7 @@ export const REPORT_CONFIGS = {
       { key: 'pagar', label: 'Monto a Cobrar', width: '11%', align: 'right', currency: true, color: '#1d4ed8' },
     ],
     colsPortrait: [
-      { key: 'id', label: '#ID', width: '8%', align: 'center', bold: true },
+      { key: 'id', label: 'ID', width: '8%', align: 'center', bold: true },
       { key: 'cliente', label: 'Cliente', width: '24%' },
       { key: 'telefono', label: 'Teléfono', width: '15%', align: 'center' },
       { key: 'prenda', label: 'Prenda', width: '23%' },
@@ -83,7 +83,7 @@ export const REPORT_CONFIGS = {
     title: 'REPORTE GENERAL DE COMPRAS',
     category: 'compras',
     colsLandscape: [
-      { key: 'id', label: '#ID', width: '7%', align: 'center', bold: true },
+      { key: 'id', label: 'ID', width: '7%', align: 'center', bold: true },
       { key: 'fecha', label: 'Fecha Compra', width: '12%', align: 'center', date: true },
       { key: 'cliente', label: 'Cliente Vendedor', width: '24%' },
       { key: 'empleado', label: 'Empleado Receptor', width: '18%' },
@@ -91,7 +91,7 @@ export const REPORT_CONFIGS = {
       { key: 'precio', label: 'Precio Compra', width: '14%', align: 'right', currency: true, color: '#4338ca' },
     ],
     colsPortrait: [
-      { key: 'id', label: '#ID', width: '8%', align: 'center', bold: true },
+      { key: 'id', label: 'ID', width: '8%', align: 'center', bold: true },
       { key: 'fecha', label: 'Fecha Compra', width: '14%', align: 'center', date: true },
       { key: 'cliente', label: 'Cliente', width: '26%' },
       { key: 'prenda', label: 'Prenda / Artículo', width: '34%' },
@@ -103,7 +103,7 @@ export const REPORT_CONFIGS = {
     title: 'INVENTARIO DE PRENDAS EN CUSTODIA',
     category: 'compras',
     colsLandscape: [
-      { key: 'ref', label: '#Ref', width: '7%', align: 'center', bold: true },
+      { key: 'ref', label: 'Ref', width: '7%', align: 'center', bold: true },
       { key: 'tipo', label: 'Tipo', width: '10%', align: 'center', badge: true },
       { key: 'prenda', label: 'Descripción de la Prenda', width: '28%' },
       { key: 'cliente', label: 'Cliente Titular', width: '21%' },
@@ -112,7 +112,7 @@ export const REPORT_CONFIGS = {
       { key: 'estado', label: 'Estado', width: '11%', align: 'center', badge: true },
     ],
     colsPortrait: [
-      { key: 'ref', label: '#Ref', width: '9%', align: 'center', bold: true },
+      { key: 'ref', label: 'Ref', width: '9%', align: 'center', bold: true },
       { key: 'tipo', label: 'Tipo', width: '12%', align: 'center', badge: true },
       { key: 'prenda', label: 'Prenda / Artículo', width: '32%' },
       { key: 'cliente', label: 'Cliente', width: '25%' },
@@ -149,7 +149,7 @@ export const REPORT_CONFIGS = {
     title: 'REPORTE DE CLIENTES CON DESGLOSE DE CONTRATOS',
     category: 'clientes',
     colsLandscape: [
-      { key: 'id', label: '#ID', width: '5%', align: 'center', bold: true },
+      { key: 'id', label: 'ID', width: '5%', align: 'center', bold: true },
       { key: 'nombre', label: 'Nombre del Cliente', width: '22%', bold: true },
       { key: 'dui', label: 'DUI', width: '11%', align: 'center' },
       { key: 'telefono', label: 'Teléfono', width: '11%', align: 'center' },
@@ -160,7 +160,7 @@ export const REPORT_CONFIGS = {
       { key: 'estado', label: 'Estado', width: '10%', align: 'center', badge: true },
     ],
     colsPortrait: [
-      { key: 'id', label: '#ID', width: '6%', align: 'center', bold: true },
+      { key: 'id', label: 'ID', width: '6%', align: 'center', bold: true },
       { key: 'nombre', label: 'Cliente', width: '25%', bold: true },
       { key: 'dui', label: 'DUI', width: '13%', align: 'center' },
       { key: 'telefono', label: 'Teléfono', width: '13%', align: 'center' },
@@ -175,7 +175,7 @@ export const REPORT_CONFIGS = {
     title: 'RENDIMIENTO Y OPERACIONES POR EMPLEADO',
     category: 'clientes',
     colsLandscape: [
-      { key: 'id', label: '#ID', width: '6%', align: 'center', bold: true },
+      { key: 'id', label: 'ID', width: '6%', align: 'center', bold: true },
       { key: 'nombre', label: 'Nombre del Empleado', width: '22%' },
       { key: 'rol', label: 'Rol / Cargo', width: '12%', align: 'center' },
       { key: 'contratosHechos', label: 'Contratos Tramitados', width: '11%', align: 'center', bold: true },
@@ -185,7 +185,7 @@ export const REPORT_CONFIGS = {
       { key: 'totalOperado', label: 'Total Gestionado', width: '13%', align: 'right', currency: true, bold: true, color: '#1e293b' },
     ],
     colsPortrait: [
-      { key: 'id', label: '#ID', width: '8%', align: 'center', bold: true },
+      { key: 'id', label: 'ID', width: '8%', align: 'center', bold: true },
       { key: 'nombre', label: 'Empleado', width: '26%' },
       { key: 'rol', label: 'Rol', width: '14%', align: 'center' },
       { key: 'contratosHechos', label: 'Contratos', width: '12%', align: 'center', bold: true },
@@ -301,10 +301,10 @@ export function generateReportHtml({
       items.push(`<div><strong>Ganancia Intereses:</strong> <span style="color:#047857; font-weight:700;">${formatCurrency(stats.sumIntereses)}</span></div>`);
     }
     if (stats.topClienteNombre != null) {
-      items.push(`<div><strong>#1 en Ganancias:</strong> <span style="color:#047857; font-weight:700;">${stats.topClienteNombre} (${formatCurrency(stats.topClienteGanancia)})</span></div>`);
+      items.push(`<div><strong>1 en Ganancias:</strong> <span style="color:#047857; font-weight:700;">${stats.topClienteNombre} (${formatCurrency(stats.topClienteGanancia)})</span></div>`);
     }
     if (stats.topClienteContratosNombre != null) {
-      items.push(`<div><strong>#1 en Contratos:</strong> <span style="color:#1d4ed8; font-weight:700;">${stats.topClienteContratosNombre} (${stats.topClienteContratosNum} contratos)</span></div>`);
+      items.push(`<div><strong>1 en Contratos:</strong> <span style="color:#1d4ed8; font-weight:700;">${stats.topClienteContratosNombre} (${stats.topClienteContratosNum} contratos)</span></div>`);
     }
     if (stats.vipCalificados != null) {
       items.push(`<div><strong>Candidatos para Regalo:</strong> <span style="color:#b45309; font-weight:700;">${stats.vipCalificados} clientes</span></div>`);
@@ -646,7 +646,7 @@ export function generateReportHtml({
                   <table class="client-subtable">
                     <thead>
                       <tr>
-                        <th style="width: 8%; text-align: center;"># Contrato</th>
+                        <th style="width: 8%; text-align: center;">Contrato</th>
                         <th style="width: 10%; text-align: center;">Expedición</th>
                         <th style="width: 10%; text-align: center;">Vencimiento</th>
                         <th style="width: 32%;">Prenda / Garantía</th>
@@ -659,7 +659,7 @@ export function generateReportHtml({
                     <tbody>
                       ${cli.contratos.map((c, ci) => `
                         <tr style="${ci % 2 === 1 ? 'background: #fbfcfe;' : ''}">
-                          <td style="text-align: center; font-weight: 700;">#${c.idContrato}</td>
+                          <td style="text-align: center; font-weight: 700;">${c.idContrato}</td>
                           <td style="text-align: center;">${formatDate(c.fechaExpedicion)}</td>
                           <td style="text-align: center;">${formatDate(c.fechaVencimiento)}</td>
                           <td class="truncate">${escapeHtml(c.descripcionPrenda)}</td>

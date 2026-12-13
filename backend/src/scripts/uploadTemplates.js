@@ -53,6 +53,18 @@ const templates = [
     clave: 'recibo_compra',
     nombre: 'Recibo de Compra',
     descripcion: 'Recibo para compra directa de artículos'
+  },
+  {
+    file: 'conoce_tu_cliente.docx',
+    clave: 'conoce_tu_cliente',
+    nombre: 'Conoce a tu cliente',
+    descripcion: 'Formulario de perfil general y declaración del cliente (KYC)'
+  },
+  {
+    file: 'autorizacion_datos.docx',
+    clave: 'autorizacion_datos',
+    nombre: 'Autorización de Datos Personales',
+    descripcion: 'Consentimiento informado para el manejo de datos personales del cliente'
   }
 ];
 

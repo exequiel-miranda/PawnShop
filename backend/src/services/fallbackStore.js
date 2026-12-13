@@ -152,8 +152,21 @@ export const fallbackStore = {
       list = list.filter((c) => c.estado !== 'Inactivo' && c.activo !== false);
     }
 
-    // Calculate summary statistics
-    const totalInvestment = list.reduce((sum, c) => sum + (parseFloat(c.cantidadPrestada) || 0), 0);
+    // Calculate summary statistics (only open/active contracts, excluding closed/inactive)
+    const CLOSED = new Set(['Renovado', 'Cancelado', 'Liquidado', 'Vendido', 'Anulado', 'Inactivo']);
+    const totalInvestment = list.reduce((sum, c) => {
+      if (CLOSED.has(c.estado) || c.activo === false) return sum;
+      return sum + (parseFloat(c.cantidadPrestada) || 0);
+    }, 0);
+    const totalRenovar = list.reduce((sum, c) => {
+      if (CLOSED.has(c.estado) || c.activo === false) return sum;
+      return sum + (parseFloat(c.aPagarRenovar) || 0);
+    }, 0);
+    const moraContracts = list.filter((c) => c.estado === 'Mora' && c.activo !== false);
+    const totalMora = moraContracts.length;
+    const montoMora = moraContracts.reduce((sum, c) => sum + (parseFloat(c.cantidadPrestada) || 0), 0);
+    const totalActivos = list.filter((c) => c.estado === 'Activo' && c.activo !== false).length;
+    const totalRetraso = list.filter((c) => c.estado === 'Activo con Retraso' && c.activo !== false).length;
 
     const total = list.length;
     const numPage = Math.max(1, parseInt(page, 10) || 1);
@@ -181,7 +194,13 @@ export const fallbackStore = {
       },
       counts,
       summary: {
-        totalInvestment: parseFloat(totalInvestment.toFixed(2))
+        totalInvestment: parseFloat(totalInvestment.toFixed(2)),
+        totalRenovar: parseFloat(totalRenovar.toFixed(2)),
+        totalRecover: parseFloat((totalInvestment + totalRenovar).toFixed(2)),
+        totalMora,
+        montoMora: parseFloat(montoMora.toFixed(2)),
+        totalActivos,
+        totalRetraso
       }
     };
   },

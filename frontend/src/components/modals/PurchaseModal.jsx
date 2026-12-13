@@ -464,12 +464,14 @@ export const PurchaseModal = ({ isOpen, onClose, purchase = null, clients = [], 
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={isEditing ? `Editar Compra #${formData.idCompra}` : 'Registrar Nueva Compra Directa'}
+      title={isEditing ? `Editar Compra ${formData.idCompra}` : 'Registrar Nueva Compra Directa'}
       subtitle="Complete los datos del recibo, cliente vendedor, documento y producto"
-      maxWidth="820px"
+      maxWidth="min(1180px, 95vw)"
       disableBackdropClose={true}
     >
-      <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+      <form onSubmit={handleSubmit}>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="lg:col-span-8 min-w-0 flex flex-col gap-5">
         {/* SECCIÓN 1: Datos del Recibo y Empleado */}
         <div className="bg-(--bg-muted)/40 border border-(--border-light) rounded-2xl p-4.5">
           <div className="flex items-center gap-2 mb-3 pb-2 border-b border-(--border-light)">
@@ -919,22 +921,29 @@ export const PurchaseModal = ({ isOpen, onClose, purchase = null, clients = [], 
             </div>
           </div>
         </div>
+          </div>
 
-        {/* Botones de acción */}
-        <div className="flex justify-end gap-3 mt-2">
-          <button
-            type="button"
-            className="inline-flex items-center justify-center gap-1.5 rounded-full border border-(--border) cursor-pointer transition-all font-semibold py-2 px-5 text-sm bg-(--bg-surface) text-(--text-secondary) hover:bg-(--bg-hover)"
-            onClick={onClose}
-          >
-            Cancelar
-          </button>
-          <button
-            type="submit"
-            className="inline-flex items-center justify-center gap-2 rounded-full border border-transparent cursor-pointer transition-all font-semibold py-2 px-6 text-sm bg-(--accent) text-white shadow-md hover:bg-(--accent-hover)"
-          >
-            <Check size={18} /> {isEditing ? 'Guardar Cambios' : 'Registrar Compra'}
-          </button>
+          {/* Columna Derecha: Acciones */}
+          <div className="lg:col-span-4 flex flex-col gap-4 lg:sticky lg:top-0">
+            <div className="bg-(--bg-surface) border border-(--border-light) rounded-xl p-4 flex flex-col gap-2.5 shadow-xs">
+              <span className="text-[0.72rem] font-black uppercase tracking-wider text-(--text-muted)">
+                Guardar Registro
+              </span>
+              <button
+                type="submit"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-full border border-transparent cursor-pointer transition-all font-semibold py-2.5 px-6 text-sm bg-(--accent) text-white shadow-md hover:bg-(--accent-hover)"
+              >
+                <Check size={18} /> {isEditing ? 'Guardar Cambios' : 'Registrar Compra'}
+              </button>
+              <button
+                type="button"
+                className="w-full inline-flex items-center justify-center gap-1.5 rounded-full border border-(--border) cursor-pointer transition-all font-semibold py-2 px-5 text-sm bg-(--bg-surface) text-(--text-secondary) hover:bg-(--bg-hover)"
+                onClick={onClose}
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
         </div>
       </form>
 

@@ -120,12 +120,14 @@ export const EmployeeModal = ({ isOpen, onClose, employee = null, currentUser = 
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={isEditing ? `Editar Empleado #${formData.idEmpleado}` : 'Añadir Nuevo Empleado'}
+      title={isEditing ? `Editar Empleado ${formData.idEmpleado}` : 'Añadir Nuevo Empleado'}
       subtitle="Ingrese los datos del usuario del sistema"
-      maxWidth="750px"
+      maxWidth="min(1100px, 95vw)"
       disableBackdropClose={true}
     >
       <form onSubmit={handleSubmit}>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="lg:col-span-8 min-w-0">
         <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(320px,1fr))]">
           <div className="flex flex-col gap-[0.4rem] mb-[1.1rem]">
             <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">Alias / Nombre de Usuario</label>
@@ -371,14 +373,22 @@ export const EmployeeModal = ({ isOpen, onClose, employee = null, currentUser = 
             </div>
           )}
         </div>
+          </div>
 
-        <div className="flex justify-end gap-3 mt-6">
-          <button type="button" className="inline-flex items-center justify-center gap-[0.4rem] rounded-full border-[1.5px] cursor-pointer transition-all duration-180 ease-in-out no-underline whitespace-nowrap tracking-[-0.01em] hover:-translate-y-px active:translate-y-0 font-sans font-semibold py-[0.6rem] px-5 text-sm bg-(--bg-surface) text-(--text-secondary) border-(--border) shadow-(--shadow-xs) hover:bg-(--bg-hover) hover:border-[#cbd5e1]" onClick={onClose}>
-            Cancelar
-          </button>
-          <button type="submit" className="inline-flex items-center justify-center gap-[0.4rem] rounded-full border-[1.5px] border-transparent cursor-pointer transition-all duration-180 ease-in-out no-underline whitespace-nowrap tracking-[-0.01em] hover:-translate-y-px active:translate-y-0 font-sans font-semibold py-[0.6rem] px-5 text-sm bg-(--accent) text-white shadow-[0_4px_14px_var(--accent-shadow)] hover:bg-(--accent-hover) hover:shadow-[0_6px_20px_var(--accent-shadow)]">
-            <Check size={18} /> {isEditing ? 'Guardar Cambios' : 'Registrar Empleado'}
-          </button>
+          {/* Columna Derecha: Acciones */}
+          <div className="lg:col-span-4 flex flex-col gap-4 lg:sticky lg:top-0">
+            <div className="bg-(--bg-surface) border border-(--border-light) rounded-xl p-4 flex flex-col gap-2.5 shadow-xs">
+              <span className="text-[0.72rem] font-black uppercase tracking-wider text-(--text-muted)">
+                Guardar Registro
+              </span>
+              <button type="submit" className="w-full inline-flex items-center justify-center gap-[0.4rem] rounded-full border-[1.5px] border-transparent cursor-pointer transition-all duration-180 ease-in-out no-underline whitespace-nowrap tracking-[-0.01em] hover:-translate-y-px active:translate-y-0 font-sans font-semibold py-2.5 px-5 text-sm bg-(--accent) text-white shadow-[0_4px_14px_var(--accent-shadow)] hover:bg-(--accent-hover) hover:shadow-[0_6px_20px_var(--accent-shadow)]">
+                <Check size={18} /> {isEditing ? 'Guardar Cambios' : 'Registrar Empleado'}
+              </button>
+              <button type="button" className="w-full inline-flex items-center justify-center gap-[0.4rem] rounded-full border-[1.5px] cursor-pointer transition-all duration-180 ease-in-out no-underline whitespace-nowrap tracking-[-0.01em] hover:-translate-y-px active:translate-y-0 font-sans font-semibold py-2 px-5 text-sm bg-(--bg-surface) text-(--text-secondary) border-(--border) shadow-(--shadow-xs) hover:bg-(--bg-hover) hover:border-[#cbd5e1]" onClick={onClose}>
+                Cancelar
+              </button>
+            </div>
+          </div>
         </div>
       </form>
     </Modal>

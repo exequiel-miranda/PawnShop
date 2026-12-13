@@ -2,9 +2,14 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Modal } from '../ui/Modal';
 import { DatePicker } from '../ui/DatePicker';
 import { calculateAge } from '../../services/clientService';
-import { Check, Upload, Trash2, AlertCircle, Image as ImageIcon, Camera, ZoomIn, X, RotateCw, ShieldAlert } from 'lucide-react';
+import { Check, Upload, Trash2, AlertCircle, Image as ImageIcon, Camera, ZoomIn, X, RotateCw, ShieldAlert, FileText, Loader2, Printer } from 'lucide-react';
 import { CameraCaptureModal } from './CameraCaptureModal';
 import { getDuiUrl } from '../../utils/duiUrl';
+import { documentApi } from '../../services/apiClient';
+import { authService } from '../../services/authService';
+import { printDocxBlob } from '../../utils/printDocx';
+
+const PRESET_FRECUENCIAS = ['Semanal', 'Quincenal', 'Mensual', 'Bimestral', 'Trimestral', 'Al vencimiento'];
 
 export const ClientModal = ({ isOpen, onClose, client = null, onSave, disableBackdropClose = true }) => {
   const isEditing = !!client;
@@ -27,7 +32,11 @@ export const ClientModal = ({ isOpen, onClose, client = null, onSave, disableBac
     emailCliente: '',
     ciudadaniaCliente: 'Salvadoreña',
     ocupacionActualCliente: '',
+    lugarTrabajo: '',
     origenIngresosCliente: '',
+    fechaEsperadaPago: '',
+    frecuenciaPago: '',
+    frecuenciaPagoOtra: '',
     duiFrente: '',
     duiVuelto: '',
     comentarios: '',
@@ -35,6 +44,8 @@ export const ClientModal = ({ isOpen, onClose, client = null, onSave, disableBac
     motivoListaNegra: ''
   });
 
+  const [activeDocAction, setActiveDocAction] = useState(null);
+  const [kycAlert, setKycAlert] = useState({ isOpen: false, title: '', message: '', variant: 'warning' });
   const [duiFrenteFile, setDuiFrenteFile] = useState(null);
   const [duiVueltoFile, setDuiVueltoFile] = useState(null);
   const [duiFrentePreview, setDuiFrentePreview] = useState('');
@@ -74,7 +85,15 @@ export const ClientModal = ({ isOpen, onClose, client = null, onSave, disableBac
         emailCliente: client.emailCliente || '',
         ciudadaniaCliente: client.ciudadaniaCliente || '',
         ocupacionActualCliente: client.ocupacionActualCliente || '',
+        lugarTrabajo: client.lugarTrabajo || '',
         origenIngresosCliente: client.origenIngresosCliente || '',
+        fechaEsperadaPago: client.fechaEsperadaPago ? String(client.fechaEsperadaPago).split(' ')[0] : '',
+        frecuenciaPago: !client.frecuenciaPago
+          ? ''
+          : (PRESET_FRECUENCIAS.includes(client.frecuenciaPago) ? client.frecuenciaPago : 'Otra'),
+        frecuenciaPagoOtra: client.frecuenciaPago && !PRESET_FRECUENCIAS.includes(client.frecuenciaPago) && client.frecuenciaPago !== 'Otra'
+          ? client.frecuenciaPago
+          : '',
         duiFrente: client.duiFrente || '',
         duiVuelto: client.duiVuelto || '',
         comentarios: client.comentarios || '',
@@ -103,7 +122,11 @@ export const ClientModal = ({ isOpen, onClose, client = null, onSave, disableBac
         emailCliente: '',
         ciudadaniaCliente: 'Salvadoreña',
         ocupacionActualCliente: '',
+        lugarTrabajo: '',
         origenIngresosCliente: '',
+    fechaEsperadaPago: '',
+    frecuenciaPago: '',
+    frecuenciaPagoOtra: '',
         duiFrente: '',
         duiVuelto: '',
         comentarios: '',
@@ -213,7 +236,13 @@ export const ClientModal = ({ isOpen, onClose, client = null, onSave, disableBac
     submission.append('emailCliente', formData.emailCliente.trim());
     submission.append('ciudadaniaCliente', formData.ciudadaniaCliente.trim());
     submission.append('ocupacionActualCliente', formData.ocupacionActualCliente.trim());
+    submission.append('lugarTrabajo', formData.lugarTrabajo.trim());
     submission.append('origenIngresosCliente', formData.origenIngresosCliente.trim());
+    submission.append('fechaEsperadaPago', (formData.fechaEsperadaPago || '').trim());
+    const effectiveFrecuencia = formData.frecuenciaPago === 'Otra'
+      ? (formData.frecuenciaPagoOtra.trim() || 'Otra')
+      : (formData.frecuenciaPago || '').trim();
+    submission.append('frecuenciaPago', effectiveFrecuencia);
     submission.append('comentarios', formData.comentarios.trim());
     submission.append('listaNegra', String(!!formData.listaNegra));
     submission.append('motivoListaNegra', (formData.motivoListaNegra || '').trim());
@@ -237,16 +266,90 @@ export const ClientModal = ({ isOpen, onClose, client = null, onSave, disableBac
     onSave(submission);
   };
 
+  const handleDocAction = async (docType, mode) => {
+    if (!formData.nombreCliente.trim()) {
+      setKycAlert({
+        isOpen: true,
+        title: 'Datos requeridos',
+        message: 'Ingrese al menos el nombre completo del cliente para generar o imprimir la plantilla.',
+        variant: 'warning'
+      });
+      return;
+    }
+
+    setActiveDocAction({ docType, mode });
+    try {
+      const currentUser = authService.getCurrentUser();
+      const res = await documentApi.generate({
+        docType,
+        cliente: {
+          ...formData,
+          nombreCliente: formData.nombreCliente.trim(),
+          duiCliente: formData.duiCliente.trim(),
+          nitCliente: formData.nitCliente.trim(),
+          telefonoCliente: formData.telefonoCliente.trim(),
+          emailCliente: formData.emailCliente.trim(),
+          ciudadaniaCliente: formData.ciudadaniaCliente.trim(),
+          domicilioCliente: formData.domicilioCliente.trim(),
+          direccionCliente: formData.direccionCliente.trim(),
+          oficioCliente: formData.oficioCliente.trim(),
+          ocupacionActualCliente: formData.ocupacionActualCliente.trim(),
+          origenIngresosCliente: formData.origenIngresosCliente.trim(),
+          lugarTrabajo: formData.lugarTrabajo.trim(),
+          frecuenciaPago: formData.frecuenciaPago === 'Otra'
+            ? (formData.frecuenciaPagoOtra.trim() || 'Otra')
+            : formData.frecuenciaPago
+        },
+        empleado: currentUser || { nombreEmpleado: 'Administrador' }
+      });
+
+      if (!res.ok) {
+        let msg = `Error ${res.status}`;
+        try { const d = await res.json(); if (d.message) msg = d.message; } catch (_) {}
+        throw new Error(msg);
+      }
+
+      const blob = await res.blob();
+      if (mode === 'print') {
+        await printDocxBlob(blob);
+      } else {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const safeName = formData.nombreCliente.trim().replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 40);
+        a.href = url;
+        a.download = `${docType}_${safeName || 'cliente'}.docx`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+    } catch (err) {
+      setKycAlert({
+        isOpen: true,
+        title: mode === 'print' ? 'Error al imprimir plantilla' : 'Error al generar plantilla',
+        message: 'No se pudo procesar la plantilla: ' + err.message,
+        variant: 'danger'
+      });
+    } finally {
+      setActiveDocAction(null);
+    }
+  };
+
+  const isBusyDoc = (docType, mode) =>
+    activeDocAction?.docType === docType && activeDocAction?.mode === mode;
+
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={isEditing ? `Editar Cliente #${formData.idCliente}` : 'Añadir Nuevo Cliente'}
+      title={isEditing ? `Editar Cliente ${formData.idCliente}` : 'Añadir Nuevo Cliente'}
       subtitle="Complete los datos personales e identificación del cliente"
-      maxWidth="850px"
+      maxWidth="min(1260px, 95vw)"
       disableBackdropClose={disableBackdropClose}
     >
       <form onSubmit={handleSubmit}>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="lg:col-span-8 min-w-0">
         <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(320px,1fr))]">
           <div className="flex flex-col gap-[0.4rem] mb-[1.1rem]">
             <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">Nombre Completo</label>
@@ -412,6 +515,20 @@ export const ClientModal = ({ isOpen, onClose, client = null, onSave, disableBac
 
           <div className="flex flex-col gap-[0.4rem] mb-[1.1rem]">
             <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">
+              Lugar de trabajo <span className="text-[0.7rem] text-(--text-muted) font-normal">(Opcional)</span>
+            </label>
+            <input
+              type="text"
+              name="lugarTrabajo"
+              className="w-full py-[0.6rem] px-4 bg-(--bg-input) border-[1.5px] border-(--border) rounded-full text-(--text-primary) text-sm outline-none transition-[border-color,box-shadow,background] duration-150 font-sans focus:border-(--accent) focus:bg-(--bg-surface) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)] placeholder:text-(--text-dim) disabled:bg-(--bg-muted) disabled:text-(--text-muted) disabled:cursor-not-allowed read-only:bg-(--bg-muted) read-only:text-(--text-muted) read-only:cursor-not-allowed"
+              placeholder="Ej. Nombre de la empresa o negocio"
+              value={formData.lugarTrabajo}
+              onChange={handleChange}
+            />
+          </div>
+
+          <div className="flex flex-col gap-[0.4rem] mb-[1.1rem]">
+            <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">
               De dónde provienen sus ingresos <span className="text-[0.7rem] text-(--text-muted) font-normal">(Opcional)</span>
             </label>
             <input
@@ -421,6 +538,49 @@ export const ClientModal = ({ isOpen, onClose, client = null, onSave, disableBac
               placeholder="Ej. Salario, Ventas de comercio, Remesas familiares"
               value={formData.origenIngresosCliente}
               onChange={handleChange}
+            />
+          </div>
+
+          <div className="flex flex-col gap-[0.4rem] mb-[1.1rem]">
+            <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">
+              Frecuencia con la que espera pagar <span className="text-[0.7rem] text-(--text-muted) font-normal">(Opcional)</span>
+            </label>
+            <select
+              name="frecuenciaPago"
+              className="w-full py-[0.6rem] px-4 bg-(--bg-input) border-[1.5px] border-(--border) rounded-full text-(--text-primary) text-sm outline-none transition-[border-color,box-shadow,background] duration-150 font-sans focus:border-(--accent) focus:bg-(--bg-surface) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)]"
+              value={formData.frecuenciaPago}
+              onChange={handleChange}
+            >
+              <option value="">-- Seleccionar --</option>
+              <option value="Semanal">Semanal</option>
+              <option value="Quincenal">Quincenal</option>
+              <option value="Mensual">Mensual</option>
+              <option value="Bimestral">Bimestral</option>
+              <option value="Trimestral">Trimestral</option>
+              <option value="Al vencimiento">Al vencimiento</option>
+              <option value="Otra">Otra</option>
+            </select>
+            {formData.frecuenciaPago === 'Otra' && (
+              <input
+                type="text"
+                name="frecuenciaPagoOtra"
+                className="w-full mt-1.5 py-[0.6rem] px-4 bg-(--bg-input) border-[1.5px] border-(--border) rounded-full text-(--text-primary) text-sm outline-none transition-[border-color,box-shadow,background] duration-150 font-sans focus:border-(--accent) focus:bg-(--bg-surface) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)] placeholder:text-(--text-dim)"
+                placeholder="Especifique (ej. Todos los lunes)"
+                value={formData.frecuenciaPagoOtra}
+                onChange={handleChange}
+              />
+            )}
+          </div>
+
+          <div className="flex flex-col gap-[0.4rem] mb-[1.1rem]">
+            <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">
+              ¿Cuándo espera pagar el monto? <span className="text-[0.7rem] text-(--text-muted) font-normal">(Opcional)</span>
+            </label>
+            <DatePicker
+              name="fechaEsperadaPago"
+              value={formData.fechaEsperadaPago}
+              onChange={handleChange}
+              placeholder="DD/MM/AAAA"
             />
           </div>
 
@@ -689,15 +849,127 @@ export const ClientModal = ({ isOpen, onClose, client = null, onSave, disableBac
           )}
         </div>
 
-        <div className="flex justify-end gap-3 mt-6">
- <button type="button" className="inline-flex items-center justify-center gap-[0.4rem] rounded-full border-[1.5px] cursor-pointer transition-all duration-180 ease-in-out no-underline whitespace-nowrap tracking-[-0.01em] hover:-translate-y-px active:translate-y-0 font-sans font-semibold py-[0.6rem] px-5 text-sm bg-(--bg-surface) text-(--text-secondary) border-(--border) shadow-(--shadow-xs) hover:bg-(--bg-hover) hover:border-[#cbd5e1]" onClick={onClose}>
-            Cancelar
-          </button>
-          <button type="submit" className="inline-flex items-center justify-center gap-[0.4rem] rounded-full border-[1.5px] border-transparent cursor-pointer transition-all duration-180 ease-in-out no-underline whitespace-nowrap tracking-[-0.01em] hover:-translate-y-px active:translate-y-0 font-sans font-semibold py-[0.6rem] px-5 text-sm bg-(--accent) text-white shadow-[0_4px_14px_var(--accent-shadow)] hover:bg-(--accent-hover) hover:shadow-[0_6px_20px_var(--accent-shadow)]">
-            <Check size={18} /> {isEditing ? 'Guardar Cambios' : 'Registrar Cliente'}
-          </button>
+          </div>
+
+          {/* Columna Derecha: Acciones y Plantillas (estilo ContractModal) */}
+          <div className="lg:col-span-4 flex flex-col gap-4 lg:sticky lg:top-0">
+            {/* Tarjeta: Acciones del Cliente */}
+            <div className="bg-(--bg-surface) border border-(--border-light) rounded-xl p-4 flex flex-col gap-2.5 shadow-xs">
+              <span className="text-[0.72rem] font-black uppercase tracking-wider text-(--text-muted)">
+                Guardar Registro
+              </span>
+              <button
+                type="submit"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-full border-[1.5px] border-transparent cursor-pointer transition-all duration-180 ease-in-out font-sans font-semibold py-2.5 px-5 text-sm bg-(--accent) text-white shadow-[0_4px_14px_var(--accent-shadow)] hover:bg-(--accent-hover) hover:shadow-[0_6px_20px_var(--accent-shadow)]"
+              >
+                <Check size={18} /> {isEditing ? 'Guardar Cambios' : 'Registrar Cliente'}
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-full border-[1.5px] cursor-pointer transition-all duration-180 ease-in-out font-sans font-semibold py-2 px-5 text-sm bg-(--bg-surface) text-(--text-secondary) border-(--border) shadow-(--shadow-xs) hover:bg-(--bg-hover) hover:border-[#cbd5e1]"
+              >
+                Cancelar
+              </button>
+            </div>
+
+            {/* Tarjeta: Plantillas Word e Impresión */}
+            <div className="bg-(--bg-surface) border border-(--border-light) rounded-xl p-4 flex flex-col gap-3.5 shadow-xs">
+              <div className="flex items-center gap-1.5 pb-2 border-b border-(--border-light)">
+                <FileText size={15} className="text-emerald-700" />
+                <span className="text-[0.72rem] font-black uppercase tracking-wider text-emerald-800">
+                  Plantillas del Cliente
+                </span>
+              </div>
+
+              {/* Conoce a tu cliente */}
+              <div className="flex flex-col gap-1.5">
+                <span className="text-xs font-bold text-(--text-primary)">Conoce a tu cliente</span>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleDocAction('conoce_tu_cliente', 'download')}
+                    disabled={!!activeDocAction}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 hover:border-emerald-300 cursor-pointer transition-all font-semibold py-2 px-3 text-xs disabled:opacity-60 disabled:cursor-not-allowed"
+                    title="Descargar Word Conoce a tu cliente (.docx)"
+                  >
+                    {isBusyDoc('conoce_tu_cliente', 'download') ? <Loader2 size={14} className="animate-spin" /> : <FileText size={14} />}
+                    {isBusyDoc('conoce_tu_cliente', 'download') ? 'Generando...' : 'Word'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDocAction('conoce_tu_cliente', 'print')}
+                    disabled={!!activeDocAction}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 cursor-pointer transition-all font-semibold py-2 px-3 text-xs disabled:opacity-60 disabled:cursor-not-allowed"
+                    title="Imprimir directamente Conoce a tu cliente"
+                  >
+                    {isBusyDoc('conoce_tu_cliente', 'print') ? <Loader2 size={14} className="animate-spin" /> : <Printer size={14} />}
+                    {isBusyDoc('conoce_tu_cliente', 'print') ? 'Preparando...' : 'Imprimir'}
+                  </button>
+                </div>
+              </div>
+
+              {/* Autorización de manejo de datos */}
+              <div className="flex flex-col gap-1.5 pt-2.5 border-t border-(--border-light)">
+                <span className="text-xs font-bold text-(--text-primary)">Autorización de manejo de datos</span>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleDocAction('autorizacion_datos', 'download')}
+                    disabled={!!activeDocAction}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 hover:border-emerald-300 cursor-pointer transition-all font-semibold py-2 px-3 text-xs disabled:opacity-60 disabled:cursor-not-allowed"
+                    title="Descargar Word Autorización de datos personales (.docx)"
+                  >
+                    {isBusyDoc('autorizacion_datos', 'download') ? <Loader2 size={14} className="animate-spin" /> : <FileText size={14} />}
+                    {isBusyDoc('autorizacion_datos', 'download') ? 'Generando...' : 'Word'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDocAction('autorizacion_datos', 'print')}
+                    disabled={!!activeDocAction}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 cursor-pointer transition-all font-semibold py-2 px-3 text-xs disabled:opacity-60 disabled:cursor-not-allowed"
+                    title="Imprimir directamente Autorización de datos personales"
+                  >
+                    {isBusyDoc('autorizacion_datos', 'print') ? <Loader2 size={14} className="animate-spin" /> : <Printer size={14} />}
+                    {isBusyDoc('autorizacion_datos', 'print') ? 'Preparando...' : 'Imprimir'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </form>
+
+      <Modal
+        isOpen={kycAlert.isOpen}
+        onClose={() => setKycAlert((prev) => ({ ...prev, isOpen: false }))}
+        title={kycAlert.title}
+        maxWidth="440px"
+      >
+        <div className="flex flex-col gap-4">
+          <div className="flex items-start gap-3">
+            <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+              kycAlert.variant === 'danger'
+                ? 'bg-rose-50 text-rose-600 border border-rose-200'
+                : 'bg-amber-50 text-amber-600 border border-amber-200'
+            }`}>
+              <AlertCircle size={20} />
+            </div>
+            <p className="text-sm text-(--text-secondary) leading-relaxed m-0 pt-1">
+              {kycAlert.message}
+            </p>
+          </div>
+          <div className="flex justify-end pt-2 border-t border-(--border-light)">
+            <button
+              type="button"
+              onClick={() => setKycAlert((prev) => ({ ...prev, isOpen: false }))}
+              className="inline-flex items-center justify-center rounded-full border-[1.5px] border-transparent cursor-pointer transition-all font-semibold py-2 px-5 text-sm bg-(--accent) text-white hover:bg-(--accent-hover)"
+            >
+              Entendido
+            </button>
+          </div>
+        </div>
+      </Modal>
 
       <CameraCaptureModal
         isOpen={isCameraOpen}

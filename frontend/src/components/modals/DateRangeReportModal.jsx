@@ -127,7 +127,7 @@ export const DateRangeReportModal = ({ isOpen, onClose, reportType = 'contratos'
                 <tbody>
                   {reportResult.map((row) => (
                     <tr key={row.idContrato} className="transition-[background] duration-100 ease-in-out hover:bg-(--bg-muted) last:[&>td]:border-b-0">
-                      <td className="py-4 px-5 border-b border-(--border-light) text-(--text-secondary) align-middle">#{row.idContrato}</td>
+                      <td className="py-4 px-5 border-b border-(--border-light) text-(--text-secondary) align-middle">{row.idContrato}</td>
                       <td className="py-4 px-5 border-b border-(--border-light) text-(--text-secondary) align-middle">{formatDate(row.fechaExpedicion)}</td>
                       <td className="py-4 px-5 border-b border-(--border-light) text-(--text-secondary) align-middle">{row.nombreCliente}</td>
                       <td className="py-4 px-5 border-b border-(--border-light) text-(--text-secondary) align-middle">{row.prenda}</td>

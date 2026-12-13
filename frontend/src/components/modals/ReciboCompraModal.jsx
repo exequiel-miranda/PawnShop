@@ -302,7 +302,7 @@ export const ReciboCompraModal = ({ isOpen, onClose, purchase }) => {
               </div>
               <div>
                 <h3 className="text-base font-extrabold text-[#0f172a]">
-                  Recibo de Compra #{numeroRecibo}
+                  Recibo de Compra {numeroRecibo}
                 </h3>
                 <p className="text-xs text-[#64748b]">
                   Formato idéntico a la plantilla oficial de Word

@@ -512,8 +512,8 @@ export const contractService = {
       prenda: newContractData.prenda || original?.prenda,
       motivo: newContractData.motivo || original?.motivo || 'Renovación de contrato',
       notas: newContractData.notas || (monto > 0
-        ? `Renovación del contrato #${originalContractId}. ${transactionType}: $${monto.toFixed(2)}`
-        : `Renovación del contrato #${originalContractId}`),
+        ? `Renovación del contrato ${originalContractId}. ${transactionType}: $${monto.toFixed(2)}`
+        : `Renovación del contrato ${originalContractId}`),
       abono: transactionType === 'Abono' ? monto : 0,
       sobreprestamo: transactionType === 'Sobreprestamo' ? monto : 0
     });

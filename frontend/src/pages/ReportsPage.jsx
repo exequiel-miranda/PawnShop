@@ -384,7 +384,7 @@ export const ReportsPage = () => {
         const prendaRows = [
           ...activeContracts.map(c => ({
             id: c.idContrato,
-            ref: `#C-${c.idContrato}`,
+            ref: `C-${c.idContrato}`,
             tipo: 'Empeño',
             prenda: c.prenda || 'Artículo',
             cliente: clientMap.get(c.idCliente)?.nombreCliente || c.nombreCliente || '-',
@@ -394,7 +394,7 @@ export const ReportsPage = () => {
           })),
           ...purchases.map(p => ({
             id: p.idCompra,
-            ref: `#P-${p.idCompra}`,
+            ref: `P-${p.idCompra}`,
             tipo: 'Compra',
             prenda: p.prenda || 'Artículo Adquirido',
             cliente: clientMap.get(p.idCliente)?.nombreCliente || p.nombreCliente || '-',
@@ -478,22 +478,22 @@ export const ReportsPage = () => {
           const ranked = sorted.map((c, idx) => {
             const rank = idx + 1;
             let premioSugerido = 'Cliente Estándar';
-            let rankingLabel = `#${rank}`;
+            let rankingLabel = `${rank}`;
 
             if (rank === 1) {
-              rankingLabel = '#1';
+              rankingLabel = '1';
               premioSugerido = 'Regalo Especial (Top 1)';
             } else if (rank === 2) {
-              rankingLabel = '#2';
+              rankingLabel = '2';
               premioSugerido = 'Regalo Especial (Top 2)';
             } else if (rank === 3) {
-              rankingLabel = '#3';
+              rankingLabel = '3';
               premioSugerido = 'Regalo Especial (Top 3)';
             } else if (rank <= 10) {
-              rankingLabel = `#${rank}`;
+              rankingLabel = `${rank}`;
               premioSugerido = 'Regalo Premium (Top 10)';
             } else if (rank <= 20) {
-              rankingLabel = `#${rank}`;
+              rankingLabel = `${rank}`;
               premioSugerido = 'Detalle VIP (Top 20)';
             } else if (c.totalContratos >= 3 || c.interesGenerado >= 30) {
               premioSugerido = 'Cliente Frecuente';
@@ -955,7 +955,7 @@ export const ReportsPage = () => {
 
       if (activeTab === 'clientes') {
         const wsData = [
-          ['# ID Cliente', 'Nombre Cliente', 'DUI', 'Teléfono', 'Dirección', '# Contrato', 'Expedición', 'Vencimiento', 'Prenda / Garantía', 'Monto Prestado', 'Monto a Cobrar', 'Interés Pactado', 'Estado Contrato', 'Empleado']
+          ['ID Cliente', 'Nombre Cliente', 'DUI', 'Teléfono', 'Dirección', 'Contrato', 'Expedición', 'Vencimiento', 'Prenda / Garantía', 'Monto Prestado', 'Monto a Cobrar', 'Interés Pactado', 'Estado Contrato', 'Empleado']
         ];
         displayRows.forEach(cli => {
           if (cli.contratos && cli.contratos.length > 0) {
@@ -1056,7 +1056,7 @@ export const ReportsPage = () => {
       doc.text(`Generado: ${formatDate(today())}   |   Registros: ${rows.length}`, 14, 21);
 
       if (activeTab === 'clientes') {
-        const head = [['# Contrato', 'Expedición', 'Vencimiento', 'Prenda / Garantía', 'Prestado', 'A Cobrar', 'Interés', 'Estado', 'Empleado']];
+        const head = [['Contrato', 'Expedición', 'Vencimiento', 'Prenda / Garantía', 'Prestado', 'A Cobrar', 'Interés', 'Estado', 'Empleado']];
         const body = [];
         displayRows.forEach(cli => {
           body.push([
@@ -1069,7 +1069,7 @@ export const ReportsPage = () => {
           if (cli.contratos && cli.contratos.length > 0) {
             cli.contratos.forEach(c => {
               body.push([
-                `#${c.idContrato}`,
+                `${c.idContrato}`,
                 formatDate(c.fechaExpedicion),
                 formatDate(c.fechaVencimiento),
                 c.descripcionPrenda,
@@ -1488,7 +1488,7 @@ export const ReportsPage = () => {
                       <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                       <input
                         type="text"
-                        placeholder="Buscar por cliente, DUI, teléfono, prenda o # contrato..."
+                        placeholder="Buscar por cliente, DUI, teléfono, prenda o contrato..."
                         value={clientSearchTerm}
                         onChange={e => setClientSearchTerm(e.target.value)}
                         className="w-full pl-9 pr-8 py-1.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-blue-600 shadow-2xs"
@@ -1789,13 +1789,13 @@ export const ReportsPage = () => {
                     />
                     <StatCard
                       icon={Crown}
-                      label="Top #1 en Ganancias"
+                      label="Top 1 en Ganancias"
                       value={stats.topClienteNombre}
                       colorClass="bg-amber-50 text-amber-800 border-amber-300"
                     />
                     <StatCard
                       icon={Trophy}
-                      label="Top #1 en Contratos"
+                      label="Top 1 en Contratos"
                       value={stats.topClienteContratosNombre}
                       colorClass="bg-blue-50 text-blue-700 border-blue-200"
                     />
@@ -2089,7 +2089,7 @@ export const ReportsPage = () => {
                                                 className={`transition-transform duration-200 ${isExpanded ? 'rotate-180 text-blue-600' : '-rotate-90'}`}
                                               />
                                             </button>
-                                            <span className="font-bold">#{val}</span>
+                                            <span className="font-bold">{val}</span>
                                           </div>
                                         );
                                       } else if (activeTab === 'clientes' && col.key === 'nombre') {
@@ -2121,9 +2121,9 @@ export const ReportsPage = () => {
                                           </button>
                                         );
                                       } else if (col.key === 'ranking') {
-                                        const isTop1 = r.rankNum === 1 || String(val).includes('#1');
-                                        const isTop2 = r.rankNum === 2 || String(val).includes('#2');
-                                        const isTop3 = r.rankNum === 3 || String(val).includes('#3');
+                                        const isTop1 = r.rankNum === 1 || String(val).trim() === '1';
+                                        const isTop2 = r.rankNum === 2 || String(val).trim() === '2';
+                                        const isTop3 = r.rankNum === 3 || String(val).trim() === '3';
                                         formatted = (
                                           <span className={`inline-flex items-center justify-center px-2 py-0.5 rounded-full font-black text-xs ${isTop1 ? 'bg-amber-100 text-amber-900 border border-amber-300 shadow-2xs' :
                                               isTop2 ? 'bg-slate-200 text-slate-800 border border-slate-300' :
@@ -2175,7 +2175,7 @@ export const ReportsPage = () => {
                                             <div className="flex items-center gap-2">
                                               <span className="w-2 h-2 rounded-full bg-blue-600"></span>
                                               <span className="text-xs font-bold text-slate-900">
-                                                Desglose de Contratos &mdash; {r.nombre} (ID #{r.id})
+                                                Desglose de Contratos &mdash; {r.nombre} (ID {r.id})
                                               </span>
                                               <span className="text-[0.7rem] px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-semibold border border-blue-200">
                                                 {r.totalContratos} registrado{r.totalContratos === 1 ? '' : 's'}
@@ -2199,7 +2199,7 @@ export const ReportsPage = () => {
                                               <table className="w-full text-left text-xs border-collapse">
                                                 <thead className="sticky top-0 bg-slate-50 text-slate-600 font-semibold border-b border-slate-200 text-[0.68rem] uppercase tracking-wider">
                                                   <tr>
-                                                    <th className="py-2 px-3 text-center"># Contrato</th>
+                                                    <th className="py-2 px-3 text-center">Contrato</th>
                                                     <th className="py-2 px-3 text-center">Expedición</th>
                                                     <th className="py-2 px-3 text-center">Vencimiento</th>
                                                     <th className="py-2 px-3">Prenda / Garantía</th>
@@ -2214,9 +2214,9 @@ export const ReportsPage = () => {
                                                   {r.contratos.map(c => (
                                                     <tr key={c.idContrato} className="hover:bg-blue-50/30 transition-colors">
                                                       <td className="py-2 px-3 text-center font-bold text-slate-900">
-                                                        #{c.idContrato}
+                                                        {c.idContrato}
                                                         {c.numeroOriginal && c.numeroOriginal !== c.idContrato && (
-                                                          <span className="block text-[0.65rem] text-slate-400 font-normal">Orig: #{c.numeroOriginal}</span>
+                                                          <span className="block text-[0.65rem] text-slate-400 font-normal">Orig: {c.numeroOriginal}</span>
                                                         )}
                                                       </td>
                                                       <td className="py-2 px-3 text-center text-slate-600">{formatDate(c.fechaExpedicion)}</td>

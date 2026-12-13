@@ -171,9 +171,31 @@ export const getContracts = async (req, res) => {
             inactivos: fallbackStore.getAllContracts().filter((c) => String(c.idCliente) === String(idCliente) && (c.estado === 'Inactivo' || c.activo === false)).length,
             todos: list.length
           },
-          summary: {
-            totalInvestment: list.reduce((sum, c) => sum + (parseFloat(c.cantidadPrestada) || 0), 0)
-          }
+          summary: (() => {
+            const CLOSED = new Set(['Renovado', 'Cancelado', 'Liquidado', 'Vendido', 'Anulado', 'Inactivo']);
+            const totalInvestment = list.reduce((sum, c) => {
+              if (CLOSED.has(c.estado) || c.activo === false) return sum;
+              return sum + (parseFloat(c.cantidadPrestada) || 0);
+            }, 0);
+            const totalRenovar = list.reduce((sum, c) => {
+              if (CLOSED.has(c.estado) || c.activo === false) return sum;
+              return sum + (parseFloat(c.aPagarRenovar) || 0);
+            }, 0);
+            const moraContracts = list.filter((c) => c.estado === 'Mora' && c.activo !== false);
+            const totalMora = moraContracts.length;
+            const montoMora = moraContracts.reduce((sum, c) => sum + (parseFloat(c.cantidadPrestada) || 0), 0);
+            const totalActivos = list.filter((c) => c.estado === 'Activo' && c.activo !== false).length;
+            const totalRetraso = list.filter((c) => c.estado === 'Activo con Retraso' && c.activo !== false).length;
+            return {
+              totalInvestment: parseFloat(totalInvestment.toFixed(2)),
+              totalRenovar: parseFloat(totalRenovar.toFixed(2)),
+              totalRecover: parseFloat((totalInvestment + totalRenovar).toFixed(2)),
+              totalMora,
+              montoMora: parseFloat(montoMora.toFixed(2)),
+              totalActivos,
+              totalRetraso
+            };
+          })()
         });
       }
 
@@ -318,7 +340,65 @@ export const getContracts = async (req, res) => {
         Contract.aggregate(pipeline),
         Contract.aggregate([
           { $match: query },
-          { $group: { _id: null, totalInvestment: { $sum: '$cantidadPrestada' } } }
+          {
+            $group: {
+              _id: null,
+              totalInvestment: {
+                $sum: {
+                  $cond: [
+                    { $and: [ { $not: { $in: ['$estado', ['Renovado', 'Cancelado', 'Liquidado', 'Vendido', 'Anulado', 'Inactivo']] } }, { $ne: ['$activo', false] } ] },
+                    { $ifNull: ['$cantidadPrestada', 0] },
+                    0
+                  ]
+                }
+              },
+              totalRenovar: {
+                $sum: {
+                  $cond: [
+                    { $and: [ { $not: { $in: ['$estado', ['Renovado', 'Cancelado', 'Liquidado', 'Vendido', 'Anulado', 'Inactivo']] } }, { $ne: ['$activo', false] } ] },
+                    { $ifNull: ['$aPagarRenovar', 0] },
+                    0
+                  ]
+                }
+              },
+              totalMora: {
+                $sum: {
+                  $cond: [
+                    { $and: [ { $eq: ['$estado', 'Mora'] }, { $ne: ['$activo', false] } ] },
+                    1,
+                    0
+                  ]
+                }
+              },
+              montoMora: {
+                $sum: {
+                  $cond: [
+                    { $and: [ { $eq: ['$estado', 'Mora'] }, { $ne: ['$activo', false] } ] },
+                    { $ifNull: ['$cantidadPrestada', 0] },
+                    0
+                  ]
+                }
+              },
+              totalActivos: {
+                $sum: {
+                  $cond: [
+                    { $and: [ { $eq: ['$estado', 'Activo'] }, { $ne: ['$activo', false] } ] },
+                    1,
+                    0
+                  ]
+                }
+              },
+              totalRetraso: {
+                $sum: {
+                  $cond: [
+                    { $and: [ { $eq: ['$estado', 'Activo con Retraso'] }, { $ne: ['$activo', false] } ] },
+                    1,
+                    0
+                  ]
+                }
+              }
+            }
+          }
         ])
       ]);
     } else {
@@ -331,7 +411,65 @@ export const getContracts = async (req, res) => {
           .lean(),
         Contract.aggregate([
           { $match: query },
-          { $group: { _id: null, totalInvestment: { $sum: '$cantidadPrestada' } } }
+          {
+            $group: {
+              _id: null,
+              totalInvestment: {
+                $sum: {
+                  $cond: [
+                    { $and: [ { $not: { $in: ['$estado', ['Renovado', 'Cancelado', 'Liquidado', 'Vendido', 'Anulado', 'Inactivo']] } }, { $ne: ['$activo', false] } ] },
+                    { $ifNull: ['$cantidadPrestada', 0] },
+                    0
+                  ]
+                }
+              },
+              totalRenovar: {
+                $sum: {
+                  $cond: [
+                    { $and: [ { $not: { $in: ['$estado', ['Renovado', 'Cancelado', 'Liquidado', 'Vendido', 'Anulado', 'Inactivo']] } }, { $ne: ['$activo', false] } ] },
+                    { $ifNull: ['$aPagarRenovar', 0] },
+                    0
+                  ]
+                }
+              },
+              totalMora: {
+                $sum: {
+                  $cond: [
+                    { $and: [ { $eq: ['$estado', 'Mora'] }, { $ne: ['$activo', false] } ] },
+                    1,
+                    0
+                  ]
+                }
+              },
+              montoMora: {
+                $sum: {
+                  $cond: [
+                    { $and: [ { $eq: ['$estado', 'Mora'] }, { $ne: ['$activo', false] } ] },
+                    { $ifNull: ['$cantidadPrestada', 0] },
+                    0
+                  ]
+                }
+              },
+              totalActivos: {
+                $sum: {
+                  $cond: [
+                    { $and: [ { $eq: ['$estado', 'Activo'] }, { $ne: ['$activo', false] } ] },
+                    1,
+                    0
+                  ]
+                }
+              },
+              totalRetraso: {
+                $sum: {
+                  $cond: [
+                    { $and: [ { $eq: ['$estado', 'Activo con Retraso'] }, { $ne: ['$activo', false] } ] },
+                    1,
+                    0
+                  ]
+                }
+              }
+            }
+          }
         ])
       ]);
     }
@@ -340,6 +478,11 @@ export const getContracts = async (req, res) => {
     const startRange = total === 0 ? 0 : skip + 1;
     const endRange = Math.min(skip + numLimit, total);
     const totalInvestment = summaryAgg[0]?.totalInvestment || 0;
+    const totalRenovar = summaryAgg[0]?.totalRenovar || 0;
+    const totalMora = summaryAgg[0]?.totalMora || 0;
+    const montoMora = summaryAgg[0]?.montoMora || 0;
+    const totalActivos = summaryAgg[0]?.totalActivos || 0;
+    const totalRetraso = summaryAgg[0]?.totalRetraso || 0;
 
     const sortedContracts = (search && search.trim())
       ? sortContractsWithSearchPriority(contracts, search)
@@ -370,7 +513,13 @@ export const getContracts = async (req, res) => {
         todos: countTodos
       },
       summary: {
-        totalInvestment: parseFloat(totalInvestment.toFixed(2))
+        totalInvestment: parseFloat(totalInvestment.toFixed(2)),
+        totalRenovar: parseFloat(totalRenovar.toFixed(2)),
+        totalRecover: parseFloat((totalInvestment + totalRenovar).toFixed(2)),
+        totalMora,
+        montoMora: parseFloat(montoMora.toFixed(2)),
+        totalActivos,
+        totalRetraso
       }
     });
   } catch (error) {

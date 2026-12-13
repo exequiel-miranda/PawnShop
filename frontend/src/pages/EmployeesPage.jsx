@@ -9,7 +9,7 @@ import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { ActionBtn } from '../components/ui/ActionBtn';
 
 import {
-  Pencil, Trash2, LayoutList, LayoutGrid,
+  Pencil, Trash2,
   UserCheck, CreditCard, FileText, Eye, RotateCcw
 } from 'lucide-react';
 
@@ -214,22 +214,6 @@ export const EmployeesPage = () => {
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <div className="inline-flex bg-(--bg-muted) rounded-full p-0.75 gap-0.5 border border-(--border-light)">
-            <button
-              className={viewMode === 'table' ? 'inline-flex items-center justify-center w-8 h-7 rounded-full border-none cursor-pointer transition-all duration-150 ease-in-out bg-(--bg-surface) text-(--text-primary) shadow-(--shadow-xs)' : 'inline-flex items-center justify-center w-8 h-7 rounded-full border-none cursor-pointer bg-transparent transition-all duration-150 ease-in-out text-(--text-muted) hover:text-(--text-secondary)'}
-              onClick={() => setViewMode('table')}
-              title="Vista de tabla"
-            >
-              <LayoutList size={16} />
-            </button>
-            <button
-              className={viewMode === 'cards' ? 'inline-flex items-center justify-center w-8 h-7 rounded-full border-none cursor-pointer transition-all duration-150 ease-in-out bg-(--bg-surface) text-(--text-primary) shadow-(--shadow-xs)' : 'inline-flex items-center justify-center w-8 h-7 rounded-full border-none cursor-pointer bg-transparent transition-all duration-150 ease-in-out text-(--text-muted) hover:text-(--text-secondary)'}
-              onClick={() => setViewMode('cards')}
-              title="Vista de tarjetas"
-            >
-              <LayoutGrid size={16} />
-            </button>
-          </div>
           <button
             className="inline-flex items-center justify-center gap-[0.4rem] rounded-full border-[1.5px] border-transparent cursor-pointer transition-all duration-180 ease-in-out no-underline whitespace-nowrap tracking-[-0.01em] hover:-translate-y-px active:translate-y-0 font-sans font-semibold py-[0.6rem] px-5 text-sm bg-(--accent) text-white shadow-[0_4px_14px_var(--accent-shadow)] hover:bg-(--accent-hover) hover:shadow-[0_6px_20px_var(--accent-shadow)]"
             onClick={() => { setSelectedEmployee(null); setIsModalOpen(true); }}
@@ -300,7 +284,7 @@ export const EmployeesPage = () => {
                         }`}
                       >
                         <td className="py-4 px-5 border-b border-(--border-light) align-middle font-bold text-[#0f172a]">
-                          #{emp.idEmpleado}
+                          {emp.idEmpleado}
                         </td>
                         <td className="py-4 px-5 border-b border-(--border-light) text-(--text-secondary) align-middle">
                           <div className="flex items-center gap-[0.6rem]">
@@ -387,7 +371,7 @@ export const EmployeesPage = () => {
                     <div>
                       <div className="flex items-center gap-1.5">
                         <span className="text-[0.7rem] font-bold text-(--text-muted) uppercase tracking-wider">
-                          Empleado #{emp.idEmpleado}
+                          Empleado {emp.idEmpleado}
                         </span>
                         {isSelfEmployee(emp) && (
                           <span className="inline-flex items-center py-0.2 px-1.5 text-[0.62rem] font-bold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">

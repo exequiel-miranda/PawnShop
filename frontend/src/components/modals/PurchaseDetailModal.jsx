@@ -11,6 +11,7 @@ export const PurchaseDetailModal = ({
   isOpen,
   onClose,
   purchase: p,
+  clients = [],
   onEdit,
   onDelete,
   onReactivate,
@@ -46,6 +47,16 @@ export const PurchaseDetailModal = ({
 
   const docFrente = getDuiUrl(p.duiFrente || p.fotoDocumento);
   const docVuelto = getDuiUrl(p.duiVuelto);
+  const matchedClient = Array.isArray(clients)
+    ? clients.find(
+        (c) =>
+          (p.idCliente != null && p.idCliente !== '' && String(c.idCliente) === String(p.idCliente)) ||
+          (p.duiCliente && c.duiCliente && String(c.duiCliente).trim() === String(p.duiCliente).trim())
+      )
+    : null;
+  const nitDisplay = (p.nitCliente && String(p.nitCliente).trim()) ||
+    (matchedClient?.nitCliente && String(matchedClient.nitCliente).trim()) ||
+    'N/A';
 
   return (
     <div
@@ -64,7 +75,7 @@ export const PurchaseDetailModal = ({
             </div>
             <div>
               <div className="text-[0.7rem] font-bold uppercase tracking-wider text-(--text-muted)">
-                {p.numeroRecibo ? `Recibo #${p.numeroRecibo}` : `Compra #${p.idCompra}`}
+                {p.numeroRecibo ? `Recibo ${p.numeroRecibo}` : `Compra ${p.idCompra}`}
               </div>
               <div className="text-lg font-extrabold text-[#0f172a] leading-tight">
                 {p.descripcionProducto || p.descripcion || p.prenda}
@@ -146,8 +157,11 @@ export const PurchaseDetailModal = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 bg-(--bg-surface) p-3 rounded-xl border border-(--border-light)">
               <Field label="Nombre del Cliente" value={p.nombreCliente || 'Cliente'} />
               <Field label="DUI" value={p.duiCliente || '—'} />
+              <Field label="NIT" value={nitDisplay} />
               <Field label="Teléfono" value={p.telefonoCliente || '—'} />
-              <Field label="Dirección" value={p.direccionCliente || '—'} />
+              <div className="sm:col-span-2">
+                <Field label="Dirección" value={p.direccionCliente || '—'} />
+              </div>
             </div>
           </div>
 
@@ -171,7 +185,7 @@ export const PurchaseDetailModal = ({
                     <div className="flex items-center gap-3">
                       <div
                         className="relative w-28 h-20 rounded-lg overflow-hidden border border-(--border) shadow-xs cursor-pointer group shrink-0"
-                        onClick={() => onOpenDocImage && onOpenDocImage({ src: docFrente, title: `DUI Frente - Compra #${p.idCompra}` })}
+                        onClick={() => onOpenDocImage && onOpenDocImage({ src: docFrente, title: `DUI Frente - Compra ${p.idCompra}` })}
                       >
                         <img src={docFrente} alt="DUI Frente" className="w-full h-full object-cover" />
                         <div className="absolute inset-0 bg-slate-950/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition">
@@ -189,7 +203,7 @@ export const PurchaseDetailModal = ({
                     <div className="flex items-center gap-3">
                       <div
                         className="relative w-28 h-20 rounded-lg overflow-hidden border border-(--border) shadow-xs cursor-pointer group shrink-0"
-                        onClick={() => onOpenDocImage && onOpenDocImage({ src: docVuelto, title: `DUI Reverso - Compra #${p.idCompra}` })}
+                        onClick={() => onOpenDocImage && onOpenDocImage({ src: docVuelto, title: `DUI Reverso - Compra ${p.idCompra}` })}
                       >
                         <img src={docVuelto} alt="DUI Reverso" className="w-full h-full object-cover" />
                         <div className="absolute inset-0 bg-slate-950/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition">

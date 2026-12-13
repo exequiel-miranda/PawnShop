@@ -10,8 +10,10 @@ import { DepuracionModal } from '../components/modals/DepuracionModal';
 import { WordTemplatesManager } from '../components/settings/WordTemplatesManager';
 import { ImportSQLModal } from '../components/modals/ImportSQLModal';
 import { DeveloperOptionsModal } from '../components/modals/DeveloperOptionsModal';
+import { KycModal } from '../components/modals/KycModal';
+import { AuthDatosModal } from '../components/modals/AuthDatosModal';
 import { Toast } from '../components/ui/Toast';
-import { RefreshCw, Download, Upload, UserX, ShieldAlert, FileCode2, ZoomIn, ZoomOut, Monitor } from 'lucide-react';
+import { RefreshCw, Download, Upload, UserX, ShieldAlert, FileCode2, ZoomIn, ZoomOut, Monitor, UserCheck, ShieldCheck } from 'lucide-react';
 
 export const SettingsPage = () => {
   const { zoom, zoomIn, zoomOut, zoomReset, setZoom, minZoom, maxZoom } = useZoom();
@@ -26,6 +28,8 @@ export const SettingsPage = () => {
   const [isImportSQLOpen, setIsImportSQLOpen] = useState(false);
   const [isDepuracionModalOpen, setIsDepuracionModalOpen] = useState(false);
   const [isDevModalOpen, setIsDevModalOpen] = useState(false);
+  const [isKycModalOpen, setIsKycModalOpen] = useState(false);
+  const [isAuthDatosModalOpen, setIsAuthDatosModalOpen] = useState(false);
   const [allClients, setAllClients] = useState([]);
   const fileInputRef = useRef(null);
 
@@ -256,6 +260,52 @@ export const SettingsPage = () => {
       {/* Gestión de Plantillas de Word (Cloudinary) */}
       <WordTemplatesManager onNotify={(n) => setToast(n)} />
 
+      {/* Conoce a tu cliente */}
+      <div className="bg-(--bg-surface) border border-(--border-light) rounded-(--r-2xl) p-6 shadow-(--shadow-xs) mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <span className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center shrink-0">
+            <UserCheck size={19} />
+          </span>
+          <div>
+            <h3 className="text-base font-bold text-[#0f172a] leading-tight">Conoce a tu cliente</h3>
+            <p className="text-[0.825rem] text-[#64748b] mt-0.5">
+              Complete el perfil del cliente (datos generales, ingresos, ocupación, lugar de trabajo, monto y frecuencia de pago) y genere el formulario en Word listo para firmar.
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => setIsKycModalOpen(true)}
+          className="inline-flex items-center justify-center gap-2 rounded-full border-[1.5px] border-transparent cursor-pointer transition-all duration-180 ease-in-out whitespace-nowrap tracking-[-0.01em] hover:-translate-y-px active:translate-y-0 font-sans font-semibold py-[0.65rem] px-6 text-sm bg-(--accent) text-white shadow-[0_4px_14px_var(--accent-shadow)] hover:bg-(--accent-hover) shrink-0"
+        >
+          <UserCheck size={16} />
+          Conoce a tu cliente
+        </button>
+      </div>
+
+      {/* Autorización de manejo de datos personales */}
+      <div className="bg-(--bg-surface) border border-(--border-light) rounded-(--r-2xl) p-6 shadow-(--shadow-xs) mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <span className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center shrink-0">
+            <ShieldCheck size={19} />
+          </span>
+          <div>
+            <h3 className="text-base font-bold text-[#0f172a] leading-tight">Autorización de manejo de datos personales</h3>
+            <p className="text-[0.825rem] text-[#64748b] mt-0.5">
+              Seleccione un cliente para descargar en Word o imprimir el documento de consentimiento y autorización del tratamiento de sus datos personales.
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => setIsAuthDatosModalOpen(true)}
+          className="inline-flex items-center justify-center gap-2 rounded-full border-[1.5px] border-transparent cursor-pointer transition-all duration-180 ease-in-out whitespace-nowrap tracking-[-0.01em] hover:-translate-y-px active:translate-y-0 font-sans font-semibold py-[0.65rem] px-6 text-sm bg-(--accent) text-white shadow-[0_4px_14px_var(--accent-shadow)] hover:bg-(--accent-hover) shrink-0"
+        >
+          <ShieldCheck size={16} />
+          Autorización de datos personales
+        </button>
+      </div>
+
 
       {/* Copia de Seguridad DB */}
       <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(320px,1fr))]">
@@ -443,6 +493,18 @@ export const SettingsPage = () => {
       <DeveloperOptionsModal
         isOpen={isDevModalOpen}
         onClose={() => setIsDevModalOpen(false)}
+        onNotify={(n) => setToast(n)}
+      />
+
+      <KycModal
+        isOpen={isKycModalOpen}
+        onClose={() => setIsKycModalOpen(false)}
+        onNotify={(n) => setToast(n)}
+      />
+
+      <AuthDatosModal
+        isOpen={isAuthDatosModalOpen}
+        onClose={() => setIsAuthDatosModalOpen(false)}
         onNotify={(n) => setToast(n)}
       />
 

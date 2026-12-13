@@ -88,11 +88,11 @@ export const ContractDetailModal = ({
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-[0.7rem] font-bold uppercase tracking-wider text-(--text-muted)">
-                  Contrato #{c.idContrato}
+                  Contrato {c.idContrato}
                 </span>
                 {c.idOriginal && (
                   <span className="text-[0.65rem] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 border border-blue-200">
-                    Renovación de #{c.idOriginal}
+                    Renovación de {c.idOriginal}
                   </span>
                 )}
               </div>
@@ -121,7 +121,7 @@ export const ContractDetailModal = ({
               <SectionTitle icon={User}>Información del Cliente</SectionTitle>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 bg-(--bg-surface) p-3.5 rounded-xl border border-(--border-light)">
                 <Field label="Nombre Completo" value={clientName} />
-                <Field label="ID Cliente" value={c.idCliente ? `#${c.idCliente}` : null} />
+                <Field label="ID Cliente" value={c.idCliente ? `${c.idCliente}` : null} />
                 <Field label="DUI" value={clientDui} />
                 <Field label="Teléfono" value={clientPhone} />
                 <div className="sm:col-span-2">
@@ -237,8 +237,8 @@ export const ContractDetailModal = ({
             <div>
               <SectionTitle icon={Clock}>Datos Administrativos y de Registro</SectionTitle>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5 bg-(--bg-surface) p-3.5 rounded-xl border border-(--border-light)">
-                <Field label="Empleado Elaboró" value={c.nombreEmpleado ? `${c.nombreEmpleado} (ID: ${c.idEmpleado || 1})` : `Empleado #${c.idEmpleado || 1}`} />
-                <Field label="Contrato Original" value={c.idOriginal ? `#${c.idOriginal}` : 'Ninguno (Base)'} highlight={c.idOriginal ? "#2563eb" : undefined} />
+                <Field label="Empleado Elaboró" value={c.nombreEmpleado ? `${c.nombreEmpleado} (ID: ${c.idEmpleado || 1})` : `Empleado ${c.idEmpleado || 1}`} />
+                <Field label="Contrato Original" value={c.idOriginal ? `${c.idOriginal}` : 'Ninguno (Base)'} highlight={c.idOriginal ? "#2563eb" : undefined} />
                 <Field label="No. Factura" value={c.factura} />
                 <Field
                   label="Tipo de Transacción"
@@ -279,23 +279,17 @@ export const ContractDetailModal = ({
                   </div>
                 </div>
 
-                {/* Comentarios de la BD */}
+                {/* Notas */}
                 <div>
                   <div className="text-[0.68rem] font-bold uppercase tracking-wider text-(--text-muted) mb-1">
-                    Comentarios Registrados en Base de Datos
-                  </div>
-                  <div className="text-xs text-slate-800 bg-blue-50/60 rounded-lg p-2.5 border border-blue-200/80 font-medium">
-                    {c.comentarios && c.comentarios.trim() !== '' ? c.comentarios : <span className="text-slate-400 italic">Sin comentarios registrados</span>}
-                  </div>
-                </div>
-
-                {/* Notas Adicionales */}
-                <div>
-                  <div className="text-[0.68rem] font-bold uppercase tracking-wider text-(--text-muted) mb-1">
-                    Notas Adicionales
+                    Notas
                   </div>
                   <div className="text-xs text-slate-600 bg-(--bg-surface) rounded-lg p-2.5 border border-(--border-light)">
-                    {c.notas && c.notas.trim() !== '' ? c.notas : <span className="text-slate-400 italic">Sin notas adicionales</span>}
+                    {(c.notas && c.notas.trim() !== '')
+                      ? c.notas
+                      : (c.comentarios && c.comentarios.trim() !== ''
+                          ? c.comentarios
+                          : <span className="text-slate-400 italic">Sin notas adicionales</span>)}
                   </div>
                 </div>
 
@@ -333,7 +327,7 @@ export const ContractDetailModal = ({
                 <span className="text-xs font-black uppercase tracking-wider text-[#0f172a]">
                   Acciones Rápidas
                 </span>
-                <span className="text-[0.7rem] text-(--text-muted)">Contrato #{c.idContrato}</span>
+                <span className="text-[0.7rem] text-(--text-muted)">Contrato {c.idContrato}</span>
               </div>
 
               {/* Botón Renovar Destacado en Grande arriba a la derecha (solo si no está finalizado) */}
