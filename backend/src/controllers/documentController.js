@@ -92,7 +92,18 @@ function intToLetras(n) {
 
 function parseDate(dateStr) {
   if (!dateStr) return new Date();
-  return new Date(dateStr.replace(' ', 'T'));
+  if (dateStr instanceof Date) {
+    return isNaN(dateStr.getTime()) ? new Date() : dateStr;
+  }
+  const s = String(dateStr).trim();
+  // Match YYYY-MM-DD (optionally with time) explicitly to avoid UTC timezone shift (+1 / -1 day)
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?/);
+  if (m) {
+    const [, y, mo, d, hh = '12', mm = '00', ss = '00'] = m;
+    return new Date(Number(y), Number(mo) - 1, Number(d), Number(hh), Number(mm), Number(ss));
+  }
+  const parsed = new Date(s.replace(' ', 'T'));
+  return isNaN(parsed.getTime()) ? new Date() : parsed;
 }
 
 function calculateAge(birthDateStr) {
@@ -215,9 +226,29 @@ function buildVariables(docType, contrato, cliente, empleado) {
   const fechaExp  = parseDate(c.fechaExpedicion);
   const fechaVenc = parseDate(c.fechaVencimiento);
 
-  const cantidadPrestada = parseFloat(c.cantidadPrestada || 0);
-  const cantidadRenovar  = parseFloat(c.cantidadRenovar  || (parseFloat(c.cantidadPagar || 0) - cantidadPrestada) || 0);
-  const cantidadCancelar = parseFloat(c.cantidadPagar    || cantidadPrestada + cantidadRenovar);
+  const cantidadPrestada = parseFloat(c.cantidadPrestada ?? c.acuerdo ?? 0) || 0;
+  const tasaInteres      = parseFloat(c.interes ?? c.porcentajeInteres ?? 9.4) || 9.4;
+  const isClosed = ['Renovado', 'Cancelado', 'Liquidado', 'Vendido', 'Anulado'].includes(String(c.estado || '').trim());
+
+  let cantidadRenovar = 0;
+  let cantidadCancelar = cantidadPrestada;
+  if (isClosed) {
+    cantidadRenovar  = parseFloat(c.aPagarRenovar ?? c.suma ?? c.cantidadRenovar ?? (parseFloat(c.cantidadPagar || 0) - cantidadPrestada)) || 0;
+    cantidadCancelar = parseFloat(c.cantidadPagar ?? (cantidadPrestada + cantidadRenovar)) || (cantidadPrestada + cantidadRenovar);
+  } else if (cantidadPrestada > 0 && tasaInteres > 0) {
+    const startParsed = parseDate(c.fechaExpedicion || c.createdAt);
+    const startMid = new Date(startParsed.getFullYear(), startParsed.getMonth(), startParsed.getDate());
+    const now = new Date();
+    const todayMid = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const daysPassed = Math.max(0, Math.round((todayMid - startMid) / 86400000));
+    const y = now.getFullYear();
+    const daysInYear = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0 ? 366 : 365;
+    const baseSuma = (cantidadPrestada * tasaInteres) / 100;
+    const renuevo = baseSuma * 12 * (daysPassed / daysInYear);
+    const ivaCalc = renuevo * 0.13;
+    cantidadRenovar = Number((renuevo + ivaCalc).toFixed(2));
+    cantidadCancelar = Number((cantidadPrestada + cantidadRenovar).toFixed(2));
+  }
   const interes          = parseFloat(c.interes          || c.porcentajeInteres || 0);
   const plazo            = parseInt(c.plazo              || 30);
 
@@ -259,7 +290,7 @@ function buildVariables(docType, contrato, cliente, empleado) {
     oficioCliente:             cl.oficioCliente             || 'comerciante',
     domicilioCliente:          cl.domicilioCliente          || cl.departamentoCliente || 'San Salvador',
     direccionCliente:          cl.direccionCliente          || cl.domicilioCliente || 'San Salvador',
-    tipoDocumentoNombre:       cl.tipoDocumento             || 'Documento Único de Identidad',
+    tipoDocumentoNombre:       ({ '1': 'DUI', '2': 'Pasaporte', '3': 'Carnet de Residencia' })[String(cl.tipoDocumento ?? '').trim()] || cl.tipoDocumento || 'DUI',
     duiCliente:                cl.duiCliente                || '',
     duiClienteLetras:          duiToLetras(cl.duiCliente),
     fechaExpedicionDocCliente: cl.fechaExpedicionDocCliente || '',

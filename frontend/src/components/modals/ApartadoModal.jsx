@@ -752,23 +752,25 @@ export const ApartadoModal = ({
                 </div>
               </div>
 
-              {/* Fila 2: Reserva Original, Cobro Desistir y Empleado */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1 border-t border-slate-200/60">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1 whitespace-nowrap">
-                    Reserva Original <span className="font-normal text-slate-400">(Opcional)</span>
-                  </label>
-                  <input
-                    type="number"
-                    value={formData.idOriginal}
-                    onChange={(e) => setFormData({ ...formData, idOriginal: e.target.value })}
-                    placeholder="Ej: 101"
-                    className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white text-slate-900 outline-none focus:border-[#059669] focus:ring-1 focus:ring-[#059669] [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                  />
-                  <p className="text-[11px] text-slate-400 mt-1">
-                    Dejar vacío si es una reserva inicial
-                  </p>
-                </div>
+              {/* Fila 2: Reserva Original (solo al editar), Cobro Desistir y Empleado */}
+              <div className={`grid grid-cols-1 ${apartado ? 'md:grid-cols-3' : 'md:grid-cols-2'} gap-3 pt-1 border-t border-slate-200/60`}>
+                {apartado && (
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1 whitespace-nowrap">
+                      Reserva Original <span className="font-normal text-slate-400">(Opcional)</span>
+                    </label>
+                    <input
+                      type="number"
+                      value={formData.idOriginal}
+                      onChange={(e) => setFormData({ ...formData, idOriginal: e.target.value })}
+                      placeholder="Ej: 101"
+                      className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white text-slate-900 outline-none focus:border-[#059669] focus:ring-1 focus:ring-[#059669] [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    />
+                    <p className="text-[11px] text-slate-400 mt-1">
+                      Dejar vacío si es una reserva inicial
+                    </p>
+                  </div>
+                )}
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1 whitespace-nowrap">

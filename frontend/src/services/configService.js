@@ -125,12 +125,41 @@ export const configService = {
     const contratos = Array.isArray(parsed.contratos) ? parsed.contratos : [];
     const compras = Array.isArray(parsed.compras) ? parsed.compras : [];
     const empleados = Array.isArray(parsed.empleados) ? parsed.empleados : [];
+    const apartados = Array.isArray(parsed.apartados) ? parsed.apartados : [];
+    const inventario = Array.isArray(parsed.inventario) ? parsed.inventario : [];
+    const auditoria = Array.isArray(parsed.auditoria) ? parsed.auditoria : [];
     const plantillas = Array.isArray(parsed.plantillas) ? parsed.plantillas : [];
     const config = parsed.config || { interesPredeterminado: 9.4 };
 
-    if (clientes.length === 0 && contratos.length === 0 && compras.length === 0 && plantillas.length === 0) {
-      throw new Error('El archivo no contiene registros reconocibles de clientes, contratos, compras o plantillas para restaurar.');
+    const hasApartados = Object.prototype.hasOwnProperty.call(parsed, 'apartados');
+    const hasInventario = Object.prototype.hasOwnProperty.call(parsed, 'inventario');
+    const hasAuditoria = Object.prototype.hasOwnProperty.call(parsed, 'auditoria');
+
+    if (
+      clientes.length === 0 &&
+      contratos.length === 0 &&
+      compras.length === 0 &&
+      apartados.length === 0 &&
+      inventario.length === 0 &&
+      plantillas.length === 0
+    ) {
+      throw new Error('El archivo no contiene registros reconocibles de clientes, contratos, compras, reservas, inventario o plantillas para restaurar.');
     }
+
+    const dataPayload = {
+      backupVersion: version,
+      createdAt: parsed.createdAt || new Date().toISOString(),
+      exportedBy: parsed.exportedBy || null,
+      config,
+      clientes,
+      contratos,
+      compras,
+      empleados,
+      plantillas
+    };
+    if (hasApartados) dataPayload.apartados = apartados;
+    if (hasInventario) dataPayload.inventario = inventario;
+    if (hasAuditoria) dataPayload.auditoria = auditoria;
 
     return {
       isValid: true,
@@ -141,20 +170,13 @@ export const configService = {
         clientes: clientes.length,
         contratos: contratos.length,
         compras: compras.length,
+        apartados: apartados.length,
+        inventario: inventario.length,
+        auditoria: auditoria.length,
         empleados: empleados.length,
         plantillas: plantillas.length
       },
-      data: {
-        backupVersion: version,
-        createdAt: parsed.createdAt || new Date().toISOString(),
-        exportedBy: parsed.exportedBy || null,
-        config,
-        clientes,
-        contratos,
-        compras,
-        empleados,
-        plantillas
-      }
+      data: dataPayload
     };
   },
 

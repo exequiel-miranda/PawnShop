@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { RefreshCw, X, Check, Loader2 } from 'lucide-react';
-import { calculateContractFields } from '../../services/contractService';
+import { getLiveContractFinancials } from '../../services/contractService';
 import { formatCurrency } from '../../utils/formatCurrency';
 
 export const RenewContractModal = ({
@@ -37,16 +37,11 @@ export const RenewContractModal = ({
   };
 
   const prestado = parseFloat(contract.cantidadPrestada || 0);
-  const interesRate = parseFloat(contract.interes ?? contract.porcentajeInteres ?? defaultInterest ?? 9.4) || 9.4;
+  const liveFinancials = getLiveContractFinancials(contract);
 
   let intsRenovar = initialIntsRenovar != null ? parseFloat(initialIntsRenovar) : null;
   if (intsRenovar == null || isNaN(intsRenovar)) {
-    const storedRenovar = parseFloat(contract.aPagarRenovar);
-    if (!isNaN(storedRenovar) && storedRenovar > 0) {
-      intsRenovar = storedRenovar;
-    } else {
-      intsRenovar = parseFloat(calculateContractFields(prestado, interesRate).suma) || 0;
-    }
+    intsRenovar = liveFinancials.aPagarRenovarNum;
   }
 
   const montoNum = parseNum(montoTransaccion);

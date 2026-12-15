@@ -752,6 +752,7 @@ export const ApartadosPage = () => {
           setApartadoForRecibo(null);
         }}
         apartado={apartadoForRecibo}
+        allApartados={apartados}
       />
 
       {/* Modal: Detalle de Prenda / Apartado */}

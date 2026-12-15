@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AlertTriangle, X, Database, Users, FileText, ShoppingBag, ShieldCheck, RefreshCw, ArrowRight, ArrowLeft } from 'lucide-react';
+import { AlertTriangle, X, Database, Users, FileText, ShoppingBag, ShieldCheck, RefreshCw, ArrowRight, ArrowLeft, Package, Tag } from 'lucide-react';
 
 export const RestoreBackupModal = ({
   isOpen,
@@ -115,7 +115,7 @@ export const RestoreBackupModal = ({
                   <span className="text-xs font-semibold text-[#475569] block mb-2">
                     Contenido exacto que será restaurado:
                   </span>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                     <div className="bg-white border border-[#cbd5e1] rounded-xl p-2.5 text-center shadow-xs">
                       <Users size={16} className="text-[#2563eb] mx-auto mb-1" />
                       <span className="text-base font-bold text-[#0f172a] block">
@@ -130,6 +130,22 @@ export const RestoreBackupModal = ({
                         {backupInfo.summary.contratos}
                       </span>
                       <span className="text-[0.72rem] text-[#64748b]">Contratos</span>
+                    </div>
+
+                    <div className="bg-white border border-[#cbd5e1] rounded-xl p-2.5 text-center shadow-xs">
+                      <Package size={16} className="text-[#0d9488] mx-auto mb-1" />
+                      <span className="text-base font-bold text-[#0f172a] block">
+                        {backupInfo.summary.inventario ?? 0}
+                      </span>
+                      <span className="text-[0.72rem] text-[#64748b]">Inventario</span>
+                    </div>
+
+                    <div className="bg-white border border-[#cbd5e1] rounded-xl p-2.5 text-center shadow-xs">
+                      <Tag size={16} className="text-[#d97706] mx-auto mb-1" />
+                      <span className="text-base font-bold text-[#0f172a] block">
+                        {backupInfo.summary.apartados ?? 0}
+                      </span>
+                      <span className="text-[0.72rem] text-[#64748b]">Reservas</span>
                     </div>
 
                     <div className="bg-white border border-[#cbd5e1] rounded-xl p-2.5 text-center shadow-xs">

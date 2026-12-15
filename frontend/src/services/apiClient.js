@@ -217,10 +217,10 @@ export const documentApi = {
   }),
 
   /**
-   * Genera y descarga automáticamente el recibo de compra (.docx).
+   * Genera el recibo de compra (.docx) y devuelve su Blob para imprimir o previsualizar.
    * @param {object} compra - Datos de la compra guardada
    */
-  downloadReciboCompra: async (compra) => {
+  getReciboCompraBlob: async (compra) => {
     const res = await fetch(`${BASE_URL}/documentos/generar`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -233,7 +233,15 @@ export const documentApi = {
       throw new Error(msg);
     }
 
-    const blob = await res.blob();
+    return await res.blob();
+  },
+
+  /**
+   * Genera y descarga automáticamente el recibo de compra (.docx).
+   * @param {object} compra - Datos de la compra guardada
+   */
+  downloadReciboCompra: async (compra) => {
+    const blob = await documentApi.getReciboCompraBlob(compra);
     const url  = URL.createObjectURL(blob);
     const a    = document.createElement('a');
     a.href     = url;

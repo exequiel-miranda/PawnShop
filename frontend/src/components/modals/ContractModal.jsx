@@ -12,10 +12,17 @@ import { authService } from '../../services/authService';
 const calcVencimiento = (fechaExp, plazo = 30) => {
   if (!fechaExp) return '';
   try {
-    const d = new Date(fechaExp.replace(' ', 'T'));
+    const s = String(fechaExp).trim();
+    const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    const d = m
+      ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12, 0, 0)
+      : new Date(s.replace(' ', 'T'));
     if (isNaN(d.getTime())) return '';
     d.setDate(d.getDate() + (parseInt(plazo, 10) || 30));
-    return d.toISOString().slice(0, 10);
+    const y = d.getFullYear();
+    const mo = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${mo}-${day}`;
   } catch (_) {
     return '';
   }
@@ -143,10 +150,10 @@ export const ContractModal = ({
     idOriginal: '',
     plazo: 30,
     interes: defaultInterest,
-    fechaExpedicion: new Date().toISOString().slice(0, 10),
+    fechaExpedicion: getLocalTodayStr(),
     fechaVencimiento: '',
-    fechaTramite: new Date().toISOString().slice(0, 10),
-    fechaEstimada: new Date().toISOString().slice(0, 10),
+    fechaTramite: getLocalTodayStr(),
+    fechaEstimada: getLocalTodayStr(),
     fechaMora: '',
     fechaVenta: '',
     factura: '',
@@ -240,14 +247,14 @@ export const ContractModal = ({
       const transEmpName = contract.nombreEmpleadoTransaccion || contract.nombreEmpleadoSobreprestamo || contract.nombreEmpleadoAbono || defaultActiveEmp?.nombreEmpleado || '';
 
       const expDate = (isDup || isRen)
-        ? new Date().toISOString().slice(0, 10)
-        : (contract.fechaExpedicion ? String(contract.fechaExpedicion).split(' ')[0] : new Date().toISOString().slice(0, 10));
+        ? getLocalTodayStr()
+        : (contract.fechaExpedicion ? String(contract.fechaExpedicion).split(' ')[0] : getLocalTodayStr());
 
       const vencDate = (isDup || isRen)
         ? calcVencimiento(expDate, contract.plazo || 30)
         : (contract.fechaVencimiento ? String(contract.fechaVencimiento).split(' ')[0] : calcVencimiento(expDate, contract.plazo || 30));
 
-      const hoy = new Date().toISOString().slice(0, 10);
+      const hoy = getLocalTodayStr();
       const isClosed = !isDup && !isRen && (contract.estado === 'Renovado' || contract.estado === 'Cancelado');
       const tramiteDate = contract.fechaEstimada
         ? String(contract.fechaEstimada).split(' ')[0]
@@ -314,7 +321,7 @@ export const ContractModal = ({
         : (activeEmployees[0] || null));
       const defaultEmp = defaultActiveEmp?.idEmpleado || '';
       const defaultEmpName = defaultActiveEmp?.nombreEmpleado || '';
-      const hoy = new Date().toISOString().slice(0, 10);
+      const hoy = getLocalTodayStr();
       setFormData({
         idContrato: '',
         estado: 'Activo',
@@ -706,7 +713,7 @@ export const ContractModal = ({
       ...prev,
       idContrato: '',
       idOriginal: origId,
-      fechaExpedicion: new Date().toISOString().slice(0, 10),
+      fechaExpedicion: getLocalTodayStr(),
       fechaVencimiento: '',
       notas: prev.notas ? `${prev.notas} (Duplicado de ${origId})` : (origId ? `Duplicado del contrato ${origId}` : '')
     }));
@@ -747,7 +754,7 @@ export const ContractModal = ({
       nombreEmpleado: defaultEmpName,
       idEmpleadoTransaccion: defaultEmp,
       nombreEmpleadoTransaccion: defaultEmpName,
-      fechaExpedicion: new Date().toISOString().slice(0, 10),
+      fechaExpedicion: getLocalTodayStr(),
       fechaVencimiento: '',
       estado: 'Activo',
       notas: `Renovación del contrato ${contractToRenew}`

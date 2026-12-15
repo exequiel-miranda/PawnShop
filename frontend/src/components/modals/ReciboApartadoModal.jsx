@@ -6,7 +6,7 @@ import { formatDecimal } from '../../utils/formatCurrency';
 import { apartadoService } from '../../services/apartadoService';
 import { AlertModal } from '../ui/AlertModal';
 
-export const ReciboApartadoModal = ({ isOpen, onClose, apartado }) => {
+export const ReciboApartadoModal = ({ isOpen, onClose, apartado, allApartados = [] }) => {
   const [downloading, setDownloading] = useState(false);
   const [alertModal, setAlertModal] = useState({ isOpen: false, title: '', message: '', variant: 'danger' });
   const receiptRef = useRef(null);
@@ -47,6 +47,39 @@ export const ReciboApartadoModal = ({ isOpen, onClose, apartado }) => {
 
   const fechaAbonoShort = formatShortDate(fechaApartado);
   const fechaVencimientoShort = formatShortDate(apartado.fechaVencimientoReserva);
+
+  // Build chronological list of all abonos linked to this reservation up to the current receipt
+  const rootId = Number(apartado.idOriginal || apartado.idApartado);
+  const currentId = Number(apartado.idApartado);
+  const linkedAbonos = Array.isArray(allApartados)
+    ? allApartados
+        .filter((a) => {
+          if (!a || a.activo === false || a.estado === 'Cancelado') return false;
+          const aRoot = Number(a.idOriginal || a.idApartado);
+          const aId = Number(a.idApartado);
+          return aRoot === rootId && aId <= currentId && Number(a.abono || 0) > 0;
+        })
+        .sort((a, b) => (Number(a.idApartado) || 0) - (Number(b.idApartado) || 0))
+    : [];
+
+  const abonoRows = linkedAbonos.length > 0
+    ? linkedAbonos.map((a) => ({
+        id: a.idApartado,
+        monto: Number(a.abono || 0),
+        fecha: formatShortDate(a.fechaApartado || fechaApartado)
+      }))
+    : [{ id: apartado.idApartado, monto: abono, fecha: fechaAbonoShort }];
+
+  const abonoRowsHtml = abonoRows
+    .map(
+      (row) => `
+              <tr>
+                <td class="fin-label">Abono</td>
+                <td class="fin-sym">$</td>
+                <td class="fin-val">${formatDecimal(row.monto)} ${row.fecha}</td>
+              </tr>`
+    )
+    .join('');
 
   const handlePrint = () => {
     const printContent = `
@@ -168,12 +201,7 @@ export const ReciboApartadoModal = ({ isOpen, onClose, apartado }) => {
                 <td class="fin-label">Precio de venta</td>
                 <td class="fin-sym">$</td>
                 <td class="fin-val">${formatDecimal(precioVenta)}</td>
-              </tr>
-              <tr>
-                <td class="fin-label">Abono</td>
-                <td class="fin-sym">$</td>
-                <td class="fin-val">${formatDecimal(abono)} ${fechaAbonoShort}</td>
-              </tr>
+              </tr>${abonoRowsHtml}
               <tr class="fin-last">
                 <td class="fin-label">Saldo</td>
                 <td class="fin-sym">$</td>
@@ -242,8 +270,9 @@ export const ReciboApartadoModal = ({ isOpen, onClose, apartado }) => {
   };
 
   return (
-    <AnimatePresence>
-      <div className="fixed inset-0 z-[999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+    <>
+      <AnimatePresence>
+        <div key="recibo-apartado-backdrop" className="fixed inset-0 z-[999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
         <motion.div
           initial={{ opacity: 0, scale: 0.95, y: 15 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -304,11 +333,13 @@ export const ReciboApartadoModal = ({ isOpen, onClose, apartado }) => {
                     <td className="font-bold py-0.5" style={{ width: '4mm' }}>$</td>
                     <td className="py-0.5">{formatDecimal(precioVenta)}</td>
                   </tr>
-                  <tr>
-                    <td className="font-bold py-0.5 whitespace-nowrap">Abono</td>
-                    <td className="font-bold py-0.5">$</td>
-                    <td className="py-0.5">{formatDecimal(abono)} {fechaAbonoShort}</td>
-                  </tr>
+                  {abonoRows.map((row) => (
+                    <tr key={row.id}>
+                      <td className="font-bold py-0.5 whitespace-nowrap">Abono</td>
+                      <td className="font-bold py-0.5">$</td>
+                      <td className="py-0.5">{formatDecimal(row.monto)} {row.fecha}</td>
+                    </tr>
+                  ))}
                   <tr>
                     <td className="font-bold py-0.5 pb-3 whitespace-nowrap">Saldo</td>
                     <td className="font-bold py-0.5 pb-3">$</td>
@@ -371,7 +402,8 @@ export const ReciboApartadoModal = ({ isOpen, onClose, apartado }) => {
             </div>
           </div>
         </motion.div>
-      </div>
+        </div>
+      </AnimatePresence>
       <AlertModal
         isOpen={alertModal.isOpen}
         onClose={() => setAlertModal((prev) => ({ ...prev, isOpen: false }))}
@@ -379,6 +411,6 @@ export const ReciboApartadoModal = ({ isOpen, onClose, apartado }) => {
         message={alertModal.message}
         variant={alertModal.variant}
       />
-    </AnimatePresence>
+    </>
   );
 };

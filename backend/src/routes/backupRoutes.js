@@ -4,6 +4,9 @@ import { Client } from '../models/Client.js';
 import { Contract } from '../models/Contract.js';
 import { Employee } from '../models/Employee.js';
 import { Purchase } from '../models/Purchase.js';
+import { Apartado } from '../models/Apartado.js';
+import { InventoryItem } from '../models/InventoryItem.js';
+import { AuditLog } from '../models/AuditLog.js';
 import { Config } from '../models/Config.js';
 import { PlantillaTemplate } from '../models/PlantillaTemplate.js';
 import { getIsMongoConnected } from '../config/db.js';
@@ -87,15 +90,21 @@ router.get('/', requireAuth, async (req, res) => {
     let contracts = [];
     let employees = [];
     let purchases = [];
+    let apartados = [];
+    let inventario = [];
+    let auditoria = [];
     let plantillas = [];
     let configData = { interesPredeterminado: 9.4, nombreEmpresa: 'PawnShop', moneda: '$' };
 
     if (getIsMongoConnected()) {
-      [clients, contracts, employees, purchases, plantillas, configData] = await Promise.all([
+      [clients, contracts, employees, purchases, apartados, inventario, auditoria, plantillas, configData] = await Promise.all([
         Client.find().sort({ idCliente: 1 }).lean(),
         Contract.find().sort({ idContrato: 1 }).lean(),
         Employee.find().sort({ idEmpleado: 1 }).lean(),
         Purchase.find().sort({ idCompra: 1 }).lean(),
+        Apartado.find().sort({ idApartado: 1 }).lean(),
+        InventoryItem.find().sort({ idInventario: 1 }).lean(),
+        AuditLog.find().sort({ createdAt: 1 }).lean(),
         PlantillaTemplate.find().sort({ nombre: 1 }).lean(),
         Config.findOne().lean()
       ]);
@@ -109,6 +118,9 @@ router.get('/', requireAuth, async (req, res) => {
       contracts = all.contratos || [];
       employees = all.empleados || [];
       purchases = all.compras || [];
+      apartados = all.apartados || [];
+      inventario = all.inventario || [];
+      auditoria = all.auditoria || [];
       plantillas = fallbackStore.getPlantillas() || [];
       configData = all.config || configData;
     }
@@ -124,6 +136,9 @@ router.get('/', requireAuth, async (req, res) => {
     const cleanContracts = contracts.map(cleanDoc);
     const cleanEmployees = employees.map(cleanDoc);
     const cleanPurchases = purchases.map(cleanDoc);
+    const cleanApartados = apartados.map(cleanDoc);
+    const cleanInventario = inventario.map(cleanDoc);
+    const cleanAuditoria = auditoria.map(cleanDoc);
     const cleanConfig = cleanDoc(configData);
 
     // Descargar archivos .docx de Cloudinary para que el respaldo JSON sea autocontenido
@@ -160,6 +175,9 @@ router.get('/', requireAuth, async (req, res) => {
         totalContratos: cleanContracts.length,
         totalCompras: cleanPurchases.length,
         totalEmpleados: cleanEmployees.length,
+        totalApartados: cleanApartados.length,
+        totalInventario: cleanInventario.length,
+        totalAuditoria: cleanAuditoria.length,
         totalPlantillas: cleanPlantillas.length
       },
       config: cleanConfig,
@@ -167,6 +185,9 @@ router.get('/', requireAuth, async (req, res) => {
       contratos: cleanContracts,
       empleados: cleanEmployees,
       compras: cleanPurchases,
+      apartados: cleanApartados,
+      inventario: cleanInventario,
+      auditoria: cleanAuditoria,
       plantillas: cleanPlantillas
     };
 
@@ -205,16 +226,30 @@ router.post('/restore', requireAuth, async (req, res) => {
     const contratos = Array.isArray(body.contratos) ? body.contratos : [];
     const compras = Array.isArray(body.compras) ? body.compras : [];
     const empleados = Array.isArray(body.empleados) ? body.empleados : [];
+    const apartados = Array.isArray(body.apartados) ? body.apartados : [];
+    const inventario = Array.isArray(body.inventario) ? body.inventario : [];
+    const auditoria = Array.isArray(body.auditoria) ? body.auditoria : [];
     const plantillas = Array.isArray(body.plantillas) ? body.plantillas : [];
     const config = body.config || { interesPredeterminado: 9.4 };
 
-    if (clientes.length === 0 && contratos.length === 0 && compras.length === 0 && plantillas.length === 0) {
+    const hasApartados = Object.prototype.hasOwnProperty.call(body, 'apartados');
+    const hasInventario = Object.prototype.hasOwnProperty.call(body, 'inventario');
+    const hasAuditoria = Object.prototype.hasOwnProperty.call(body, 'auditoria');
+
+    if (
+      clientes.length === 0 &&
+      contratos.length === 0 &&
+      compras.length === 0 &&
+      apartados.length === 0 &&
+      inventario.length === 0 &&
+      plantillas.length === 0
+    ) {
       return res.status(400).json({
-        message: 'El archivo de respaldo no contiene colecciones válidas de clientes, contratos, compras o plantillas para restaurar.'
+        message: 'El archivo de respaldo no contiene colecciones válidas de clientes, contratos, compras, reservas, inventario o plantillas para restaurar.'
       });
     }
 
-    console.log(`[RESTORE] Iniciando restauración: ${clientes.length} clientes, ${contratos.length} contratos, ${compras.length} compras, ${empleados.length} empleados, ${plantillas.length} plantillas`);
+    console.log(`[RESTORE] Iniciando restauración: ${clientes.length} clientes, ${contratos.length} contratos, ${compras.length} compras, ${apartados.length} reservas, ${inventario.length} inventario, ${auditoria.length} auditoría, ${empleados.length} empleados, ${plantillas.length} plantillas`);
 
     // Función para sanear documentos preservando IDs y eliminando campos internos de Mongoose
     const sanitizeDocs = (arr) =>
@@ -227,6 +262,9 @@ router.post('/restore', requireAuth, async (req, res) => {
     const cleanContracts = sanitizeDocs(contratos);
     const cleanPurchases = sanitizeDocs(compras);
     const cleanEmployees = sanitizeDocs(empleados);
+    const cleanApartados = sanitizeDocs(apartados);
+    const cleanInventario = sanitizeDocs(inventario);
+    const cleanAuditoria = sanitizeDocs(auditoria);
     const { _id: _cid, __v: _cv, ...cleanConfig } = config;
 
     // Restaurar archivos .docx de plantillas en Cloudinary si el respaldo incluye archivoBase64
@@ -298,6 +336,33 @@ router.post('/restore', requireAuth, async (req, res) => {
             await Purchase.insertMany(cleanPurchases, { session, ordered: false });
           }
 
+          if (hasApartados) {
+            console.log('[RESTORE][TX] Eliminando reservas/apartados...');
+            await Apartado.deleteMany({}, { session });
+            if (cleanApartados.length > 0) {
+              console.log(`[RESTORE][TX] Insertando ${cleanApartados.length} reservas/apartados...`);
+              await Apartado.insertMany(cleanApartados, { session, ordered: false });
+            }
+          }
+
+          if (hasInventario) {
+            console.log('[RESTORE][TX] Eliminando inventario...');
+            await InventoryItem.deleteMany({}, { session });
+            if (cleanInventario.length > 0) {
+              console.log(`[RESTORE][TX] Insertando ${cleanInventario.length} prendas de inventario...`);
+              await InventoryItem.insertMany(cleanInventario, { session, ordered: false });
+            }
+          }
+
+          if (hasAuditoria) {
+            console.log('[RESTORE][TX] Eliminando auditoría...');
+            await AuditLog.deleteMany({}, { session });
+            if (cleanAuditoria.length > 0) {
+              console.log(`[RESTORE][TX] Insertando ${cleanAuditoria.length} registros de auditoría...`);
+              await AuditLog.insertMany(cleanAuditoria, { session, ordered: false });
+            }
+          }
+
           if (cleanEmployees.length > 0) {
             console.log(`[RESTORE][TX] Reemplazando ${cleanEmployees.length} empleados...`);
             await Employee.deleteMany({}, { session });
@@ -333,6 +398,9 @@ router.post('/restore', requireAuth, async (req, res) => {
             clients: await Client.find().lean(),
             contracts: await Contract.find().lean(),
             purchases: await Purchase.find().lean(),
+            apartados: await Apartado.find().lean(),
+            inventario: await InventoryItem.find().lean(),
+            auditoria: await AuditLog.find().lean(),
             employees: await Employee.find().lean(),
             plantillas: await PlantillaTemplate.find().lean(),
             config: await Config.findOne().lean()
@@ -364,6 +432,33 @@ router.post('/restore', requireAuth, async (req, res) => {
             await Purchase.insertMany(cleanPurchases, { ordered: false });
           }
 
+          if (hasApartados) {
+            console.log('[RESTORE][STANDALONE] Eliminando reservas/apartados...');
+            await Apartado.deleteMany({});
+            if (cleanApartados.length > 0) {
+              console.log(`[RESTORE][STANDALONE] Insertando ${cleanApartados.length} reservas/apartados...`);
+              await Apartado.insertMany(cleanApartados, { ordered: false });
+            }
+          }
+
+          if (hasInventario) {
+            console.log('[RESTORE][STANDALONE] Eliminando inventario...');
+            await InventoryItem.deleteMany({});
+            if (cleanInventario.length > 0) {
+              console.log(`[RESTORE][STANDALONE] Insertando ${cleanInventario.length} prendas de inventario...`);
+              await InventoryItem.insertMany(cleanInventario, { ordered: false });
+            }
+          }
+
+          if (hasAuditoria) {
+            console.log('[RESTORE][STANDALONE] Eliminando auditoría...');
+            await AuditLog.deleteMany({});
+            if (cleanAuditoria.length > 0) {
+              console.log(`[RESTORE][STANDALONE] Insertando ${cleanAuditoria.length} registros de auditoría...`);
+              await AuditLog.insertMany(cleanAuditoria, { ordered: false });
+            }
+          }
+
           if (cleanEmployees.length > 0) {
             console.log(`[RESTORE][STANDALONE] Reemplazando ${cleanEmployees.length} empleados...`);
             await Employee.deleteMany({});
@@ -391,6 +486,12 @@ router.post('/restore', requireAuth, async (req, res) => {
               if (snapshot.contracts?.length > 0) await Contract.insertMany(snapshot.contracts, { ordered: false });
               await Purchase.deleteMany({});
               if (snapshot.purchases?.length > 0) await Purchase.insertMany(snapshot.purchases, { ordered: false });
+              await Apartado.deleteMany({});
+              if (snapshot.apartados?.length > 0) await Apartado.insertMany(snapshot.apartados, { ordered: false });
+              await InventoryItem.deleteMany({});
+              if (snapshot.inventario?.length > 0) await InventoryItem.insertMany(snapshot.inventario, { ordered: false });
+              await AuditLog.deleteMany({});
+              if (snapshot.auditoria?.length > 0) await AuditLog.insertMany(snapshot.auditoria, { ordered: false });
               await Employee.deleteMany({});
               if (snapshot.employees?.length > 0) await Employee.insertMany(snapshot.employees, { ordered: false });
               await PlantillaTemplate.deleteMany({});
@@ -414,6 +515,9 @@ router.post('/restore', requireAuth, async (req, res) => {
       clientes: cleanClients,
       contratos: cleanContracts,
       compras: cleanPurchases,
+      apartados: hasApartados ? cleanApartados : undefined,
+      inventario: hasInventario ? cleanInventario : undefined,
+      auditoria: hasAuditoria ? cleanAuditoria : undefined,
       empleados: cleanEmployees.length > 0 ? cleanEmployees : undefined,
       plantillas: cleanPlantillas.length > 0 ? cleanPlantillas : undefined,
       config: cleanConfig
@@ -431,6 +535,9 @@ router.post('/restore', requireAuth, async (req, res) => {
         clientes: cleanClients.length,
         contratos: cleanContracts.length,
         compras: cleanPurchases.length,
+        apartados: cleanApartados.length,
+        inventario: cleanInventario.length,
+        auditoria: cleanAuditoria.length,
         empleados: cleanEmployees.length,
         plantillas: cleanPlantillas.length
       }
