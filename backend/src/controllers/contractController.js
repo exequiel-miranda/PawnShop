@@ -3,6 +3,7 @@ import { friendlyError } from '../utils/errorHandler.js';
 import { Employee } from '../models/Employee.js';
 import { getIsMongoConnected } from '../config/db.js';
 import { fallbackStore } from '../services/fallbackStore.js';
+import { analyzeLegacyPrendaText, normalizePrendasPayload } from '../utils/prendaParser.js';
 import {
   applyContractFinancials,
   computeContractFinancials,
@@ -609,6 +610,11 @@ export const getContractById = async (req, res) => {
 export const createContract = async (req, res) => {
   try {
     const contractData = req.body;
+    if (Array.isArray(contractData.prendas) || contractData.prenda) {
+      const norm = normalizePrendasPayload(contractData.prendas, contractData.prenda);
+      contractData.prendas = norm.prendas;
+      if (norm.prendaText) contractData.prenda = norm.prendaText;
+    }
     await syncEmployeeNames(contractData);
     if ('idOriginal' in contractData) {
       contractData.idOriginal = contractData.idOriginal !== '' && contractData.idOriginal != null ? Number(contractData.idOriginal) : null;
@@ -677,6 +683,20 @@ export const updateContract = async (req, res) => {
   try {
     const { id } = req.params;
     const updates = req.body;
+    if (Array.isArray(updates.prendas) && updates.prendas.length > 0) {
+      const existingDoc = getIsMongoConnected()
+        ? await Contract.findOne({ idContrato: Number(id) }).lean()
+        : fallbackStore.getContractById(id);
+      const existingById = new Map((existingDoc?.prendas || []).map((p) => [String(p.idPrenda), p]));
+      const mergedInput = updates.prendas.map((item, idx) => {
+        const pid = String(item?.idPrenda || `P${idx + 1}`);
+        const prev = existingById.get(pid);
+        return prev ? { ...prev, ...item, idPrenda: pid, trasladadaAInventario: prev.trasladadaAInventario, idInventario: prev.idInventario, codigoArticulo: prev.codigoArticulo, fechaTraslado: prev.fechaTraslado } : item;
+      });
+      const norm = normalizePrendasPayload(mergedInput, updates.prenda);
+      updates.prendas = norm.prendas;
+      if (norm.prendaText) updates.prenda = norm.prendaText;
+    }
     await syncEmployeeNames(updates);
     if ('idOriginal' in updates) {
       updates.idOriginal = updates.idOriginal !== '' && updates.idOriginal != null ? Number(updates.idOriginal) : null;
@@ -925,3 +945,55 @@ export const deleteContract = async (req, res) => {
   }
 };
 
+
+export const analyzeContractPrendas = async (req, res) => {
+  try {
+    const idNum = Number(req.params.id);
+    const contract = getIsMongoConnected()
+      ? await Contract.findOne({ idContrato: idNum }).lean()
+      : fallbackStore.getContractById(idNum);
+    if (!contract) {
+      return res.status(404).json({ message: 'Contrato no encontrado.' });
+    }
+    const alreadyStructured = Array.isArray(contract.prendas) && contract.prendas.length > 0;
+    const analysis = analyzeLegacyPrendaText(contract.prendaOriginalRespaldo || contract.prenda);
+    return res.json({
+      idContrato: contract.idContrato,
+      original: contract.prendaOriginalRespaldo || contract.prenda || '',
+      alreadyStructured,
+      prendasConvertidas: Boolean(contract.prendasConvertidas),
+      prendas: contract.prendas || [],
+      analysis
+    });
+  } catch (error) {
+    return res.status(500).json({ message: friendlyError(error) });
+  }
+};
+
+export const convertContractPrendas = async (req, res) => {
+  try {
+    const idNum = Number(req.params.id);
+    const { prendas = [] } = req.body || {};
+    if (!Array.isArray(prendas) || prendas.length === 0) {
+      return res.status(400).json({ message: 'Debe proporcionar al menos una prenda para convertir.' });
+    }
+    const contract = await Contract.findOne({ idContrato: idNum });
+    if (!contract) {
+      return res.status(404).json({ message: 'Contrato no encontrado.' });
+    }
+    if ((contract.prendas || []).some((p) => p.trasladadaAInventario)) {
+      return res.status(400).json({ message: 'Este contrato ya tiene prendas trasladadas al inventario y no puede reestructurarse automáticamente.' });
+    }
+    if (!contract.prendaOriginalRespaldo) {
+      contract.prendaOriginalRespaldo = contract.prenda || '';
+    }
+    const norm = normalizePrendasPayload(prendas, contract.prenda);
+    contract.prendas = norm.prendas;
+    contract.prendasConvertidas = true;
+    if (norm.prendaText) contract.prenda = norm.prendaText;
+    await contract.save();
+    return res.json(presentContractFinancials(contract.toObject()));
+  } catch (error) {
+    return res.status(500).json({ message: friendlyError(error) });
+  }
+};

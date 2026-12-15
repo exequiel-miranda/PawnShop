@@ -463,6 +463,14 @@ export const contractService = {
     return await contractApi.create(payload);
   },
 
+  analyzePrendas: async (idContrato) => {
+    return await contractApi.analyzePrendas(idContrato);
+  },
+
+  convertPrendas: async (idContrato, prendas) => {
+    return await contractApi.convertPrendas(idContrato, prendas);
+  },
+
   update: async (idContrato, updatedFields) => {
     const fields = { ...updatedFields };
     if ('idOriginal' in fields) {

@@ -269,9 +269,9 @@ export const ClientsPage = () => {
       </div>
 
       {/* Filter Tabs & Search */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+      <div className="flex flex-col gap-3.5 mb-6">
         {/* Status Tabs */}
-        <div className="inline-flex bg-(--bg-muted) p-1 rounded-full border border-(--border-light) shrink-0 flex-wrap gap-1">
+        <div className="inline-flex self-start bg-(--bg-muted) p-1 rounded-full border border-(--border-light) shrink-0 flex-wrap gap-1">
           <button
             type="button"
             className={`px-4 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition-all ${statusFilter === 'activos' ? 'bg-(--bg-surface) text-(--accent) shadow-(--shadow-xs)' : 'text-(--text-muted) hover:text-(--text-secondary)'}`}
@@ -304,15 +304,15 @@ export const ClientsPage = () => {
         </div>
 
         {/* Search */}
-        <div className="flex-1 max-w-md flex items-center justify-end gap-3">
+        <div className="w-full max-w-2xl flex items-center justify-start gap-3">
           <input
             type="text"
-            className="w-full py-[0.55rem] px-4 bg-(--bg-input) border-[1.5px] border-(--border) rounded-full text-(--text-primary) text-sm outline-none transition-[border-color,box-shadow,background] duration-150 [font-family:var(--font-sans)] focus:border-(--accent) focus:bg-(--bg-surface) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)] placeholder:text-(--text-dim)"
+            className="w-full py-2.5 px-5 bg-(--bg-input) border-[1.5px] border-(--border) rounded-full text-(--text-primary) text-sm outline-none transition-[border-color,box-shadow,background] duration-150 [font-family:var(--font-sans)] focus:border-(--accent) focus:bg-(--bg-surface) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)] placeholder:text-(--text-dim)"
             placeholder="Buscar por Nombre, DUI, NIT o Teléfono..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
-          <span className="text-[0.75rem] text-[#94a3b8] whitespace-nowrap">
+          <span className="text-[0.78rem] text-[#94a3b8] whitespace-nowrap font-medium">
             {paginationInfo.total} resultado(s)
           </span>
         </div>

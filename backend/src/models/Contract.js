@@ -1,5 +1,18 @@
 import mongoose from "mongoose";
 
+const PrendaItemSchema = new mongoose.Schema(
+  {
+    idPrenda: { type: String, required: true },
+    descripcion: { type: String, required: true },
+    orden: { type: Number, default: 1 },
+    trasladadaAInventario: { type: Boolean, default: false },
+    idInventario: { type: Number, default: null },
+    codigoArticulo: { type: String, default: "" },
+    fechaTraslado: { type: String, default: null }
+  },
+  { _id: false }
+);
+
 const ContractSchema = new mongoose.Schema(
   {
     idContrato: { type: Number, required: true, unique: true, index: true },
@@ -9,6 +22,9 @@ const ContractSchema = new mongoose.Schema(
     nombreEmpleado: { type: String, default: "Administrador" },
     idOriginal: { type: Number, default: null, index: true },
     prenda: { type: String, required: true },
+    prendas: { type: [PrendaItemSchema], default: [] },
+    prendaOriginalRespaldo: { type: String, default: "" },
+    prendasConvertidas: { type: Boolean, default: false },
     cantidadPrestada: { type: Number, required: true },
     interes: { type: Number, default: 10 },
     aPagarRenovar: { type: Number, default: 0 },

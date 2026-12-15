@@ -3,7 +3,7 @@ import {
   X, FileText, Pencil, XCircle, RefreshCw,
   Copy, Loader2, Calendar, DollarSign, User, Clock,
   FileCheck, Phone, CreditCard, MapPin, Tag, ShieldCheck,
-  Image as ImageIcon, ZoomIn, Hash
+  Image as ImageIcon, ZoomIn, Hash, PackagePlus
 } from 'lucide-react';
 import { Badge } from '../ui/Badge';
 import { formatDate } from '../../utils/formatDate';
@@ -20,7 +20,8 @@ export const ContractDetailModal = ({
   onRenew,
   onDuplicate,
   onDownloadDoc,
-  downloadingDoc
+  downloadingDoc,
+  onTransferToInventory = null
 }) => {
   const [selectedImage, setSelectedImage] = useState(null);
 
@@ -72,11 +73,11 @@ export const ContractDetailModal = ({
 
   return (
     <div
-      className="fixed inset-0 bg-[rgba(15,23,42,0.5)] backdrop-blur-xs z-500 flex items-center justify-center p-4 animate-[fadeIn_0.15s_ease]"
+      className="fixed inset-0 bg-[rgba(15,23,42,0.5)] backdrop-blur-xs z-500 flex items-center justify-center p-0 sm:p-3 md:p-4 animate-[fadeIn_0.15s_ease]"
       onClick={onClose}
     >
       <div
-        className="bg-(--bg-surface) rounded-2xl border border-(--border-light) shadow-[0_24px_64px_rgba(0,0,0,0.2)] w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden animate-[modalIn_0.2s_ease]"
+        className="bg-(--bg-surface) rounded-none sm:rounded-(--r-2xl) md:rounded-(--r-3xl) border-0 sm:border border-(--border-light) shadow-[0_24px_64px_rgba(0,0,0,0.2)] w-full max-w-[96vw] h-dvh sm:h-auto max-h-dvh sm:max-h-[94vh] flex flex-col overflow-hidden animate-[modalIn_0.2s_ease]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -113,27 +114,29 @@ export const ContractDetailModal = ({
         </div>
 
         {/* 2-Column Responsive Body */}
-        <div className="flex-1 overflow-y-auto p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Columna Izquierda: Información del Contrato (7-8 cols) */}
-          <div className="lg:col-span-7 xl:col-span-8 flex flex-col gap-5">
-            {/* SECCIÓN 1: Datos del Cliente */}
-            <div>
-              <SectionTitle icon={User}>Información del Cliente</SectionTitle>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 bg-(--bg-surface) p-3.5 rounded-xl border border-(--border-light)">
-                <Field label="Nombre Completo" value={clientName} />
-                <Field label="ID Cliente" value={c.idCliente ? `${c.idCliente}` : null} />
-                <Field label="DUI" value={clientDui} />
-                <Field label="Teléfono" value={clientPhone} />
-                <div className="sm:col-span-2">
-                  <Field label="Dirección" value={clientAddress} />
+        <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
+          {/* Columna Izquierda: Información del Contrato (8-9 cols) */}
+          <div className="lg:col-span-8 xl:col-span-9 flex flex-col gap-5">
+            {/* Fila 1: Cliente + Información Financiera */}
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-stretch">
+              {/* SECCIÓN 1: Datos del Cliente */}
+              <div className="flex flex-col">
+                <SectionTitle icon={User}>Información del Cliente</SectionTitle>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 bg-(--bg-surface) p-4 rounded-xl border border-(--border-light) flex-1">
+                  <Field label="Nombre Completo" value={clientName} />
+                  <Field label="ID Cliente" value={c.idCliente ? `${c.idCliente}` : null} />
+                  <Field label="DUI" value={clientDui} />
+                  <Field label="Teléfono" value={clientPhone} />
+                  <div className="sm:col-span-2">
+                    <Field label="Dirección" value={clientAddress} />
+                  </div>
                 </div>
               </div>
-            </div>
 
-            {/* SECCIÓN 2: Información Financiera */}
-            <div>
-              <SectionTitle icon={DollarSign}>Información Financiera</SectionTitle>
-              <div className="bg-(--bg-muted) rounded-xl p-4 flex flex-col gap-2.5 border border-(--border-light)">
+              {/* SECCIÓN 2: Información Financiera */}
+              <div className="flex flex-col">
+                <SectionTitle icon={DollarSign}>Información Financiera</SectionTitle>
+                <div className="bg-(--bg-muted) rounded-xl p-4 flex flex-col justify-between gap-2.5 border border-(--border-light) flex-1">
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pb-2.5 border-b border-(--border-light)">
                   <div className="flex flex-col">
                     <span className="text-[0.68rem] text-(--text-muted) font-bold uppercase tracking-wider">Capital Prestado</span>
@@ -215,76 +218,80 @@ export const ContractDetailModal = ({
                 </div>
               </div>
             </div>
-
-            {/* SECCIÓN 3: Fechas y Plazos (Muestra todas las fechas existentes en la BD) */}
-            <div>
-              <SectionTitle icon={Calendar}>Fechas y Plazos del Contrato</SectionTitle>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-(--bg-surface) p-3.5 rounded-xl border border-(--border-light)">
-                <Field label="Fecha de Contrato" value={formatDate(c.fechaExpedicion)} />
-                <Field label="Fecha de Vencimiento" value={formatDate(c.fechaVencimiento)} highlight="#e11d48" />
-                <Field label="Fecha Estimada" value={formatDate(c.fechaEstimada)} highlight="#2563eb" />
-                <Field label="Fecha de Trámite" value={formatDate(c.fechaTramite)} />
-                <Field label="Fecha Renovado" value={formatDate(c.fechaRenovado)} highlight={c.fechaRenovado ? "#059669" : undefined} />
-                <Field label="Fecha Liquidación" value={formatDate(c.fechaLiquidacion)} highlight={c.fechaLiquidacion ? "#059669" : undefined} />
-                <Field label="Fecha Mora" value={formatDate(c.fechaMora)} highlight={c.fechaMora ? "#e11d48" : undefined} />
-                <Field label="Fecha Venta" value={formatDate(c.fechaVenta)} />
-                <Field label="Plazo Pactado" value={c.plazo ? `${c.plazo} días` : '30 días'} />
-                <Field label="Días Transcurridos" value={`${daysPassed} días`} highlight="#2563eb" />
-              </div>
             </div>
 
-            {/* SECCIÓN 4: Datos Administrativos y Auditoría */}
-            <div>
-              <SectionTitle icon={Clock}>Datos Administrativos y de Registro</SectionTitle>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5 bg-(--bg-surface) p-3.5 rounded-xl border border-(--border-light)">
-                <Field label="Empleado Elaboró" value={c.nombreEmpleado ? `${c.nombreEmpleado} (ID: ${c.idEmpleado || 1})` : `Empleado ${c.idEmpleado || 1}`} />
-                <Field label="Contrato Original" value={c.idOriginal ? `${c.idOriginal}` : 'Ninguno (Base)'} highlight={c.idOriginal ? "#2563eb" : undefined} />
-                <Field label="No. Factura" value={c.factura} />
-                <Field
-                  label="Tipo de Transacción"
-                  value={c.abono > 0 ? 'Abono al Capital' : c.sobreprestamo > 0 ? 'Sobrepréstamo' : (c.tipoTransaccion || 'Original / Estándar')}
-                />
-                <Field
-                  label="Empleado Transacción"
-                  value={c.nombreEmpleadoTransaccion || c.nombreEmpleadoSobreprestamo || c.nombreEmpleadoAbono || null}
-                />
-                <Field label="Estado en BD" value={c.estado} highlight={c.estado === 'Activo' ? '#059669' : c.estado === 'Renovado' ? '#2563eb' : '#dc2626'} />
-                <Field label="Activo en Sistema" value={c.activo !== false ? 'Sí' : 'No'} />
-                <Field label="Fecha Registro Sistema" value={c.createdAt ? formatDate(c.createdAt) : null} />
-                <Field label="Última Actualización" value={c.updatedAt ? formatDate(c.updatedAt) : null} />
+            {/* Fila 2: Fechas + Datos Administrativos */}
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-stretch">
+              {/* SECCIÓN 3: Fechas y Plazos (Muestra todas las fechas existentes en la BD) */}
+              <div className="flex flex-col">
+                <SectionTitle icon={Calendar}>Fechas y Plazos del Contrato</SectionTitle>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-(--bg-surface) p-4 rounded-xl border border-(--border-light) flex-1">
+                  <Field label="Fecha de Contrato" value={formatDate(c.fechaExpedicion)} />
+                  <Field label="Fecha de Vencimiento" value={formatDate(c.fechaVencimiento)} highlight="#e11d48" />
+                  <Field label="Fecha Estimada" value={formatDate(c.fechaEstimada)} highlight="#2563eb" />
+                  <Field label="Fecha de Trámite" value={formatDate(c.fechaTramite)} />
+                  <Field label="Fecha Renovado" value={formatDate(c.fechaRenovado)} highlight={c.fechaRenovado ? "#059669" : undefined} />
+                  <Field label="Fecha Liquidación" value={formatDate(c.fechaLiquidacion)} highlight={c.fechaLiquidacion ? "#059669" : undefined} />
+                  <Field label="Fecha Mora" value={formatDate(c.fechaMora)} highlight={c.fechaMora ? "#e11d48" : undefined} />
+                  <Field label="Fecha Venta" value={formatDate(c.fechaVenta)} />
+                  <Field label="Plazo Pactado" value={c.plazo ? `${c.plazo} días` : '30 días'} />
+                  <Field label="Días Transcurridos" value={`${daysPassed} días`} highlight="#2563eb" />
+                </div>
+              </div>
+
+              {/* SECCIÓN 4: Datos Administrativos y Auditoría */}
+              <div className="flex flex-col">
+                <SectionTitle icon={Clock}>Datos Administrativos y de Registro</SectionTitle>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5 bg-(--bg-surface) p-4 rounded-xl border border-(--border-light) flex-1">
+                  <Field label="Empleado Elaboró" value={c.nombreEmpleado ? `${c.nombreEmpleado} (ID: ${c.idEmpleado || 1})` : `Empleado ${c.idEmpleado || 1}`} />
+                  <Field label="Contrato Original" value={c.idOriginal ? `${c.idOriginal}` : 'Ninguno (Base)'} highlight={c.idOriginal ? "#2563eb" : undefined} />
+                  <Field label="No. Factura" value={c.factura} />
+                  <Field
+                    label="Tipo de Transacción"
+                    value={c.abono > 0 ? 'Abono al Capital' : c.sobreprestamo > 0 ? 'Sobrepréstamo' : (c.tipoTransaccion || 'Original / Estándar')}
+                  />
+                  <Field
+                    label="Empleado Transacción"
+                    value={c.nombreEmpleadoTransaccion || c.nombreEmpleadoSobreprestamo || c.nombreEmpleadoAbono || null}
+                  />
+                  <Field label="Estado en BD" value={c.estado} highlight={c.estado === 'Activo' ? '#059669' : c.estado === 'Renovado' ? '#2563eb' : '#dc2626'} />
+                  <Field label="Activo en Sistema" value={c.activo !== false ? 'Sí' : 'No'} />
+                  <Field label="Fecha Registro Sistema" value={c.createdAt ? formatDate(c.createdAt) : null} />
+                  <Field label="Última Actualización" value={c.updatedAt ? formatDate(c.updatedAt) : null} />
+                </div>
               </div>
             </div>
 
             {/* SECCIÓN 5: Prenda, Motivo, Comentarios y Notas */}
             <div>
               <SectionTitle icon={FileCheck}>Descripción de Prenda y Observaciones</SectionTitle>
-              <div className="space-y-3">
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-stretch">
                 {/* Prenda */}
-                <div>
+                <div className="md:col-span-6 flex flex-col">
                   <div className="text-[0.68rem] font-bold uppercase tracking-wider text-(--text-muted) mb-1">
                     Descripción de la Prenda
                   </div>
-                  <div className="text-sm text-slate-800 bg-(--bg-muted) rounded-xl p-3.5 border border-(--border-light) font-medium leading-relaxed">
+                  <div className="text-sm text-slate-800 bg-(--bg-muted) rounded-xl p-3.5 border border-(--border-light) font-medium leading-relaxed flex-1">
                     {c.prenda || 'Sin descripción'}
                   </div>
                 </div>
 
                 {/* Motivo */}
-                <div>
+                <div className="md:col-span-3 flex flex-col">
                   <div className="text-[0.68rem] font-bold uppercase tracking-wider text-(--text-muted) mb-1">
                     Motivo del Préstamo
                   </div>
-                  <div className="text-xs text-slate-700 bg-(--bg-surface) rounded-lg p-2.5 border border-(--border-light)">
+                  <div className="text-xs text-slate-700 bg-(--bg-surface) rounded-xl p-3.5 border border-(--border-light) flex-1">
                     {c.motivo || 'No especificado'}
                   </div>
                 </div>
 
                 {/* Notas */}
-                <div>
+                <div className="md:col-span-3 flex flex-col">
                   <div className="text-[0.68rem] font-bold uppercase tracking-wider text-(--text-muted) mb-1">
                     Notas
                   </div>
-                  <div className="text-xs text-slate-600 bg-(--bg-surface) rounded-lg p-2.5 border border-(--border-light)">
+                  <div className="text-xs text-slate-600 bg-(--bg-surface) rounded-xl p-3.5 border border-(--border-light) flex-1">
                     {(c.notas && c.notas.trim() !== '')
                       ? c.notas
                       : (c.comentarios && c.comentarios.trim() !== ''
@@ -292,6 +299,9 @@ export const ContractDetailModal = ({
                           : <span className="text-slate-400 italic">Sin notas adicionales</span>)}
                   </div>
                 </div>
+              </div>
+
+              <div className="space-y-3 mt-3">
 
                 {/* Galería de imágenes si existen */}
                 {Array.isArray(c.imagenes) && c.imagenes.length > 0 && (
@@ -319,8 +329,8 @@ export const ContractDetailModal = ({
             </div>
           </div>
 
-          {/* Columna Derecha: Panel Lateral de Acciones Inmediatas (4-5 cols) */}
-          <div className="lg:col-span-5 xl:col-span-4 flex flex-col gap-4 lg:sticky lg:top-0">
+          {/* Columna Derecha: Panel Lateral de Acciones Inmediatas (3-4 cols) */}
+          <div className="lg:col-span-4 xl:col-span-3 flex flex-col gap-4 lg:sticky lg:top-0">
             {/* Tarjeta de Acciones Principales */}
             <div className="bg-(--bg-muted) border border-(--border-light) rounded-2xl p-5 flex flex-col gap-3.5 shadow-sm">
               <div className="flex items-center justify-between pb-2 border-b border-(--border-light)">
@@ -349,6 +359,17 @@ export const ContractDetailModal = ({
                   onClick={() => { onClose(); onEdit(c); }}
                 >
                   <Pencil size={14} /> Editar Contrato
+                </button>
+              )}
+
+              {/* Botón Trasladar prendas a Inventario */}
+              {!isClosed && onTransferToInventory && ['Mora', 'Activo con Retraso'].includes(c.estado) && (
+                <button
+                  type="button"
+                  className="w-full py-2.5 px-4 rounded-xl text-xs font-bold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-300 active:scale-[0.99] cursor-pointer transition-all flex items-center justify-center gap-2"
+                  onClick={() => { onClose(); onTransferToInventory(c); }}
+                >
+                  <PackagePlus size={14} /> Trasladar prendas a Inventario
                 </button>
               )}
 

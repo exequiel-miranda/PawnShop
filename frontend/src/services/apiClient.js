@@ -127,6 +127,26 @@ export const contractApi = {
   update: (id, data) => request(`/contratos/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   delete: (id) => request(`/contratos/${id}`, { method: 'DELETE' }),
   createTransaction: (id, data) => request(`/contratos/${id}/transaction`, { method: 'POST', body: JSON.stringify(data) }),
+  analyzePrendas: (id) => request(`/contratos/${id}/analizar-prendas`, { method: 'POST' }),
+  convertPrendas: (id, prendas) => request(`/contratos/${id}/convertir-prendas`, { method: 'POST', body: JSON.stringify({ prendas }) }),
+};
+
+// ─── Inventario ──────────────────────────────────────────────────────────────
+
+export const inventoryApi = {
+  getAll: (params = {}) => {
+    const qs = new URLSearchParams(
+      Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== ''))
+    ).toString();
+    return request(`/inventario${qs ? `?${qs}` : ''}`);
+  },
+  createManual: (data) => request('/inventario', { method: 'POST', body: JSON.stringify(data) }),
+  transferFromContract: (data) => request('/inventario/trasladar', { method: 'POST', body: JSON.stringify(data) }),
+  update: (id, data) => request(`/inventario/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  markSold: (id, data) => request(`/inventario/${id}/vender`, { method: 'PATCH', body: JSON.stringify(data) }),
+  markAvailable: (id) => request(`/inventario/${id}/disponible`, { method: 'PATCH' }),
+  delete: (id) => request(`/inventario/${id}`, { method: 'DELETE' }),
+  reactivate: (id) => request(`/inventario/${id}/reactivar`, { method: 'PATCH' }),
 };
 
 // ─── Empleados ───────────────────────────────────────────────────────────────

@@ -19,6 +19,7 @@ import { ClientModal } from '../components/modals/ClientModal';
 import { DocumentPreviewModal } from '../components/modals/DocumentPreviewModal';
 import { ContractDetailModal } from '../components/modals/ContractDetailModal';
 import { RenewContractModal } from '../components/modals/RenewContractModal';
+import { TransferToInventoryModal } from '../components/modals/TransferToInventoryModal';
 import { Toast } from '../components/ui/Toast';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { ActionBtn } from '../components/ui/ActionBtn';
@@ -33,6 +34,7 @@ const cardHover = { type: "spring", damping: 10, stiffness: 100 };
 
 export const ContractsPage = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [contracts, setContracts] = useState([]);
   const [clients, setClients] = useState([]);
   const [employees, setEmployees] = useState([]);
@@ -43,7 +45,7 @@ export const ContractsPage = () => {
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [startDate, setStartDate] = useState('2010-01-01');
   const [endDate, setEndDate] = useState(new Date(Date.now() + 86400000).toISOString().slice(0, 10));
-  const [statusFilter, setStatusFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState(() => location.state?.statusFilter || '');
   const [moraMonthsFilter, setMoraMonthsFilter] = useState('3');
 
   // Pagination states
@@ -86,6 +88,7 @@ export const ContractsPage = () => {
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
   const [contractForDetail, setContractForDetail] = useState(null);
   const [contractToRenewModal, setContractToRenewModal] = useState(null);
+  const [contractForTransfer, setContractForTransfer] = useState(null);
   const [isRenewingContract, setIsRenewingContract] = useState(false);
 
   const [toast, setToast] = useState({ message: '', type: 'success' });
@@ -175,7 +178,14 @@ export const ContractsPage = () => {
     loadContracts(page, limit);
   }, [page, limit, debouncedSearch, startDate, endDate, statusFilter, moraMonthsFilter]);
 
-  const location = useLocation();
+  useEffect(() => {
+    if (location.state?.statusFilter) {
+      setStatusFilter(location.state.statusFilter);
+      setPage(1);
+      navigate(location.pathname, { replace: true, state: {} });
+    }
+  }, [location.state, location.pathname, navigate]);
+
   useEffect(() => {
     if (location.state?.selectedContractId) {
       const found = contracts.find(c => String(c.idContrato) === String(location.state.selectedContractId));
@@ -418,6 +428,7 @@ export const ContractsPage = () => {
             <RefreshCw size={16} />
           </ActionBtn>
         )}
+
 
         {!isInactive && (
           <ActionBtn variant="status" tip="Cambiar estado"
@@ -967,6 +978,7 @@ export const ContractsPage = () => {
         }}
         onRenew={handleRenewContract}
         onDuplicate={handleDuplicateContract}
+        onTransferToInventory={(c) => setContractForTransfer(c)}
         onDownloadDoc={handleDownloadWordDoc}
         downloadingDoc={downloadingDoc}
       />
@@ -1003,6 +1015,21 @@ export const ContractsPage = () => {
           handleDuplicateContract(c);
         }}
         onClientCreated={loadMetadata}
+        onTransferToInventory={(c) => setContractForTransfer(c)}
+      />
+
+      <TransferToInventoryModal
+        isOpen={!!contractForTransfer}
+        onClose={() => setContractForTransfer(null)}
+        contract={contractForTransfer}
+        clientName={clients.find((cli) => String(cli.idCliente) === String(contractForTransfer?.idCliente))?.nombreCliente || ''}
+        onSuccess={(msg) => {
+          setToast({ message: msg, type: 'success' });
+          setIsContractModalOpen(false);
+          setSelectedContract(null);
+          loadContracts(page, limit);
+        }}
+        onError={(msg) => setToast({ message: msg, type: 'error' })}
       />
 
       <ContractStatusModal

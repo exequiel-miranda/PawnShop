@@ -1,7 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { X, Calendar, User, Phone, Tag, DollarSign, Clock, CheckCircle2 } from 'lucide-react';
+import {
+  X, Calendar, User, Phone, Tag, DollarSign, Clock, CheckCircle2, UserPlus,
+  Package, ShoppingBag, ArrowLeft, Search, Loader2, Check
+} from 'lucide-react';
 import { formatCurrency } from '../../utils/formatCurrency';
+import { ClientModal } from './ClientModal';
+import { clientService } from '../../services/clientService';
+import { inventoryService } from '../../services/inventoryService';
+import { purchaseService } from '../../services/purchaseService';
 
 export const ApartadoModal = ({
   isOpen,
@@ -10,6 +17,7 @@ export const ApartadoModal = ({
   apartado = null,
   clients = [],
   employees = [],
+  onClientCreated = null,
 }) => {
   const activeEmployees = (employees || []).filter(
     (e) => e && e.estado !== false && e.activo !== false && e.estado !== 'Inactivo'
@@ -35,7 +43,126 @@ export const ApartadoModal = ({
 
   const [clientSearch, setClientSearch] = useState('');
   const [showClientSuggestions, setShowClientSuggestions] = useState(false);
+  const [localClients, setLocalClients] = useState(clients);
+  const [isNewClientModalOpen, setIsNewClientModalOpen] = useState(false);
   const [errors, setErrors] = useState({});
+
+  // Product picker state (choose between Inventario and Compras Directas)
+  const productPickerRef = useRef(null);
+  const [isProductPickerOpen, setIsProductPickerOpen] = useState(false);
+  const [productPickerSource, setProductPickerSource] = useState(null); // null | 'inventario' | 'compras'
+  const [productPickerSearch, setProductPickerSearch] = useState('');
+  const [inventoryItems, setInventoryItems] = useState(null);
+  const [purchaseItems, setPurchaseItems] = useState(null);
+  const [loadingSource, setLoadingSource] = useState(false);
+  const [sourceError, setSourceError] = useState('');
+
+  useEffect(() => {
+    if (!isProductPickerOpen) return;
+    const handleOutside = (e) => {
+      if (productPickerRef.current && !productPickerRef.current.contains(e.target)) {
+        setIsProductPickerOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [isProductPickerOpen]);
+
+  const handleChooseProductSource = async (source) => {
+    setProductPickerSource(source);
+    setProductPickerSearch('');
+    setSourceError('');
+
+    if (source === 'inventario' && inventoryItems === null) {
+      setLoadingSource(true);
+      try {
+        const res = await inventoryService.getPaginated({ page: 1, limit: 200, estado: 'Disponible' });
+        const list = Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : []);
+        setInventoryItems(list.filter((it) => it && it.activo !== false && it.estado === 'Disponible'));
+      } catch (err) {
+        setSourceError(err.message || 'No se pudo cargar el inventario.');
+        setInventoryItems([]);
+      } finally {
+        setLoadingSource(false);
+      }
+    } else if (source === 'compras' && purchaseItems === null) {
+      setLoadingSource(true);
+      try {
+        const list = await purchaseService.getAll();
+        const available = (Array.isArray(list) ? list : []).filter(
+          (p) =>
+            p &&
+            p.activo !== false &&
+            p.estado !== 'Inactivo' &&
+            p.estado !== 'Cancelado' &&
+            (p.valorVenta === undefined || p.valorVenta === null || p.valorVenta === '')
+        );
+        setPurchaseItems(available);
+      } catch (err) {
+        setSourceError(err.message || 'No se pudieron cargar las compras directas.');
+        setPurchaseItems([]);
+      } finally {
+        setLoadingSource(false);
+      }
+    }
+  };
+
+  const handlePickInventoryItem = (item) => {
+    setFormData((prev) => ({
+      ...prev,
+      descripcionProducto: item.descripcion || '',
+    }));
+    setErrors((prev) => ({ ...prev, descripcionProducto: undefined }));
+    setIsProductPickerOpen(false);
+    setProductPickerSource(null);
+    setProductPickerSearch('');
+  };
+
+  const handlePickPurchaseItem = (p) => {
+    const desc = p.descripcionProducto || p.descripcion || p.prenda || '';
+    const brandParts = [p.marca, p.modelo].filter((v) => v && String(v).trim());
+    setFormData((prev) => ({
+      ...prev,
+      descripcionProducto: desc,
+      marca: brandParts.length > 0 ? brandParts.join(' ') : prev.marca,
+    }));
+    setErrors((prev) => ({ ...prev, descripcionProducto: undefined }));
+    setIsProductPickerOpen(false);
+    setProductPickerSource(null);
+    setProductPickerSearch('');
+  };
+
+  const filteredPickerItems = (() => {
+    const q = productPickerSearch.trim().toLowerCase();
+    if (productPickerSource === 'inventario') {
+      const list = inventoryItems || [];
+      if (!q) return list;
+      return list.filter(
+        (it) =>
+          (it.descripcion || '').toLowerCase().includes(q) ||
+          (it.codigoArticulo || '').toLowerCase().includes(q) ||
+          (it.nombreCliente || '').toLowerCase().includes(q) ||
+          String(it.idContrato || '').includes(q)
+      );
+    }
+    if (productPickerSource === 'compras') {
+      const list = purchaseItems || [];
+      if (!q) return list;
+      return list.filter(
+        (p) =>
+          (p.descripcionProducto || p.descripcion || p.prenda || '').toLowerCase().includes(q) ||
+          (p.marca || '').toLowerCase().includes(q) ||
+          (p.modelo || '').toLowerCase().includes(q) ||
+          (p.numeroRecibo || '').toLowerCase().includes(q) ||
+          String(p.idCompra || '').includes(q)
+      );
+    }
+    return [];
+  })();
+
+  useEffect(() => {
+    setLocalClients(clients);
+  }, [clients]);
 
   useEffect(() => {
     if (apartado) {
@@ -125,7 +252,7 @@ export const ApartadoModal = ({
     setShowClientSuggestions(false);
   };
 
-  const filteredClients = clients.filter((c) =>
+  const filteredClients = localClients.filter((c) =>
     (c.nombreCliente && c.nombreCliente.toLowerCase().includes(clientSearch.toLowerCase())) ||
     (c.duiCliente && c.duiCliente.includes(clientSearch)) ||
     (c.telefonoCliente && c.telefonoCliente.includes(clientSearch))
@@ -172,8 +299,9 @@ export const ApartadoModal = ({
   };
 
   return (
+    <>
     <AnimatePresence>
-      <div className="fixed inset-0 z-[999] flex items-center justify-center p-0 sm:p-3 md:p-4 bg-black/60 backdrop-blur-xs">
+      <div className="fixed inset-0 z-[450] flex items-center justify-center p-0 sm:p-3 md:p-4 bg-black/60 backdrop-blur-xs">
         <motion.div
           initial={{ opacity: 0, scale: 0.95, y: 15 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -235,18 +363,34 @@ export const ApartadoModal = ({
                         errors.nombreCliente ? 'border-red-500' : 'border-slate-300'
                       } bg-white text-slate-900 outline-none focus:border-[#059669] focus:ring-1 focus:ring-[#059669]`}
                     />
-                    {showClientSuggestions && filteredClients.length > 0 && (
-                      <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-lg shadow-lg z-50 max-h-48 overflow-y-auto">
+                    {showClientSuggestions && (
+                      <div className="absolute left-0 right-0 top-full mt-1 bg-(--bg-surface) border-[1.5px] border-(--border) rounded-xl shadow-lg z-50 max-h-60 overflow-y-auto">
+                        <div
+                          onClick={() => {
+                            setShowClientSuggestions(false);
+                            setIsNewClientModalOpen(true);
+                          }}
+                          className="py-2.5 px-4 bg-(--accent-light) text-(--accent) font-bold text-sm cursor-pointer hover:bg-(--accent) hover:text-white transition-colors flex items-center gap-2 border-b border-(--border-light) sticky top-0"
+                        >
+                          <UserPlus size={16} /> Agregar nuevo cliente
+                        </div>
                         {filteredClients.map((c) => (
                           <div
                             key={c.idCliente}
                             onClick={() => handleSelectClient(c)}
-                            className="px-3 py-2 hover:bg-emerald-50 cursor-pointer text-xs text-slate-700 flex justify-between items-center"
+                            className="py-2 px-4 hover:bg-(--bg-hover) cursor-pointer border-b border-(--border-light) last:border-b-0 text-sm text-(--text-primary) transition-colors"
                           >
-                            <span className="font-semibold text-slate-900">{c.nombreCliente}</span>
-                            <span className="text-slate-400 font-mono">{c.telefonoCliente || c.duiCliente || ''}</span>
+                            <div className="font-semibold text-slate-900">{c.nombreCliente}</div>
+                            <div className="text-xs text-(--text-muted)">
+                              {c.duiCliente ? `DUI: ${c.duiCliente}` : (c.telefonoCliente ? `Tel: ${c.telefonoCliente}` : 'Sin DUI')}
+                            </div>
                           </div>
                         ))}
+                        {filteredClients.length === 0 && (
+                          <div className="py-3 px-4 text-sm text-(--text-muted) text-center">
+                            No se encontraron clientes
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
@@ -280,19 +424,228 @@ export const ApartadoModal = ({
               </span>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                <div className="md:col-span-2">
+                <div className="md:col-span-2 relative" ref={productPickerRef}>
                   <label className="block text-xs font-medium text-slate-700 mb-1">
                     Descripción de la Prenda / Producto *
                   </label>
                   <input
                     type="text"
                     value={formData.descripcionProducto}
-                    onChange={(e) => setFormData({ ...formData, descripcionProducto: e.target.value })}
-                    placeholder="Ej: 1 Torre de Sonido marca LG, color negro"
+                    onFocus={() => setIsProductPickerOpen(true)}
+                    onClick={() => setIsProductPickerOpen(true)}
+                    onChange={(e) => {
+                      setFormData({ ...formData, descripcionProducto: e.target.value });
+                      if (errors.descripcionProducto) {
+                        setErrors((prev) => ({ ...prev, descripcionProducto: undefined }));
+                      }
+                    }}
+                    placeholder="Escribe una descripción o elige de Inventario / Compras..."
                     className={`w-full px-3 py-2 text-sm rounded-lg border ${
                       errors.descripcionProducto ? 'border-red-500' : 'border-slate-300'
                     } bg-white text-slate-900 outline-none focus:border-[#059669] focus:ring-1 focus:ring-[#059669]`}
                   />
+
+                  {isProductPickerOpen && (
+                    <div className="absolute left-0 right-0 top-full mt-1.5 bg-white border border-slate-200 rounded-2xl shadow-xl z-50 overflow-hidden">
+                      {!productPickerSource ? (
+                        <div className="p-3.5">
+                          <div className="flex items-center justify-between mb-2.5">
+                            <span className="text-[0.7rem] font-extrabold uppercase tracking-wider text-slate-500">
+                              ¿Traer producto existente?
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setIsProductPickerOpen(false)}
+                              className="w-6 h-6 rounded-full flex items-center justify-center text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer transition"
+                              aria-label="Cerrar selector"
+                            >
+                              <X size={13} />
+                            </button>
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <button
+                              type="button"
+                              onClick={() => handleChooseProductSource('inventario')}
+                              className="group flex items-start gap-3 p-3 rounded-xl border border-emerald-200 bg-emerald-50/60 hover:bg-emerald-100/80 hover:border-emerald-400 text-left cursor-pointer transition-all"
+                            >
+                              <div className="w-9 h-9 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform">
+                                <Package size={18} />
+                              </div>
+                              <div className="min-w-0">
+                                <div className="text-xs font-extrabold text-emerald-900">Desde Inventario</div>
+                                <div className="text-[0.7rem] text-emerald-700/80 leading-snug mt-0.5">
+                                  Prendas de contratos en mora o manuales
+                                </div>
+                              </div>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => handleChooseProductSource('compras')}
+                              className="group flex items-start gap-3 p-3 rounded-xl border border-violet-200 bg-violet-50/60 hover:bg-violet-100/80 hover:border-violet-400 text-left cursor-pointer transition-all"
+                            >
+                              <div className="w-9 h-9 rounded-lg bg-violet-600 text-white flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform">
+                                <ShoppingBag size={18} />
+                              </div>
+                              <div className="min-w-0">
+                                <div className="text-xs font-extrabold text-violet-900">Desde Compras Directas</div>
+                                <div className="text-[0.7rem] text-violet-700/80 leading-snug mt-0.5">
+                                  Artículos disponibles comprados directamente
+                                </div>
+                              </div>
+                            </button>
+                          </div>
+
+                          <p className="text-[0.68rem] text-slate-400 mt-2.5 text-center">
+                            O sigue escribiendo arriba para ingresar una prenda manualmente.
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="flex flex-col max-h-72">
+                          {/* Sticky Header */}
+                          <div className="px-3.5 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setProductPickerSource(null);
+                                  setProductPickerSearch('');
+                                  setSourceError('');
+                                }}
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[0.7rem] font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 cursor-pointer transition"
+                              >
+                                <ArrowLeft size={12} /> Volver
+                              </button>
+                              <span
+                                className={`text-[0.7rem] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full ${
+                                  productPickerSource === 'inventario'
+                                    ? 'bg-emerald-100 text-emerald-800'
+                                    : 'bg-violet-100 text-violet-800'
+                                }`}
+                              >
+                                {productPickerSource === 'inventario' ? 'Inventario disponible' : 'Compras directas disponibles'}
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setIsProductPickerOpen(false)}
+                              className="w-6 h-6 rounded-full flex items-center justify-center text-slate-400 hover:bg-slate-200/70 hover:text-slate-700 cursor-pointer transition shrink-0"
+                              aria-label="Cerrar selector"
+                            >
+                              <X size={13} />
+                            </button>
+                          </div>
+
+                          {/* Filter Input */}
+                          <div className="px-3 py-2 border-b border-slate-100 bg-white shrink-0">
+                            <div className="relative">
+                              <Search size={13} className="text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                              <input
+                                type="text"
+                                value={productPickerSearch}
+                                onChange={(e) => setProductPickerSearch(e.target.value)}
+                                placeholder={
+                                  productPickerSource === 'inventario'
+                                    ? 'Filtrar por código (M1, 883-A), descripción...'
+                                    : 'Filtrar por descripción, marca, recibo...'
+                                }
+                                className="w-full pl-8 pr-3 py-1.5 text-xs rounded-full bg-slate-50 border border-slate-200 text-slate-800 outline-none focus:border-[#059669] focus:bg-white"
+                                autoFocus
+                              />
+                            </div>
+                          </div>
+
+                          {/* Results List */}
+                          <div className="overflow-y-auto flex-1 divide-y divide-slate-100">
+                            {loadingSource ? (
+                              <div className="py-8 flex flex-col items-center justify-center gap-2 text-slate-500 text-xs">
+                                <Loader2 size={18} className="animate-spin text-[#059669]" />
+                                <span>Cargando productos...</span>
+                              </div>
+                            ) : sourceError ? (
+                              <div className="py-6 px-4 text-center text-xs text-rose-600 font-medium">
+                                {sourceError}
+                              </div>
+                            ) : filteredPickerItems.length === 0 ? (
+                              <div className="py-6 px-4 text-center text-xs text-slate-400">
+                                No se encontraron productos disponibles.
+                              </div>
+                            ) : productPickerSource === 'inventario' ? (
+                              filteredPickerItems.map((it) => (
+                                <button
+                                  key={it.idInventario}
+                                  type="button"
+                                  onClick={() => handlePickInventoryItem(it)}
+                                  className="w-full px-3.5 py-2.5 text-left hover:bg-emerald-50/70 cursor-pointer transition flex items-center justify-between gap-3 group"
+                                >
+                                  <div className="min-w-0 flex-1">
+                                    <div className="flex items-center gap-1.5 flex-wrap">
+                                      <span className="font-mono text-[0.68rem] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                        {it.codigoArticulo}
+                                      </span>
+                                      <span className="text-[0.68rem] text-slate-400 font-medium">
+                                        {it.origen === 'manual' ? 'Manual' : `Contrato #${it.idContrato || ''}`}
+                                      </span>
+                                    </div>
+                                    <div className="text-xs font-semibold text-slate-800 mt-0.5 line-clamp-1 group-hover:text-emerald-900">
+                                      {it.descripcion}
+                                    </div>
+                                  </div>
+                                  <div className="flex items-center gap-2 shrink-0">
+                                    <span className="text-xs font-bold text-slate-700">
+                                      {formatCurrency(it.costo || 0)}
+                                    </span>
+                                    <span className="inline-flex items-center gap-0.5 text-[0.68rem] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full opacity-80 group-hover:opacity-100 group-hover:bg-emerald-600 group-hover:text-white group-hover:border-emerald-600 transition">
+                                      <Check size={10} /> Elegir
+                                    </span>
+                                  </div>
+                                </button>
+                              ))
+                            ) : (
+                              filteredPickerItems.map((p) => {
+                                const desc = p.descripcionProducto || p.descripcion || p.prenda || 'Producto sin descripción';
+                                const precio = parseFloat(p.precioCompra || p.precio) || 0;
+                                return (
+                                  <button
+                                    key={p.idCompra}
+                                    type="button"
+                                    onClick={() => handlePickPurchaseItem(p)}
+                                    className="w-full px-3.5 py-2.5 text-left hover:bg-violet-50/70 cursor-pointer transition flex items-center justify-between gap-3 group"
+                                  >
+                                    <div className="min-w-0 flex-1">
+                                      <div className="flex items-center gap-1.5 flex-wrap">
+                                        <span className="font-mono text-[0.68rem] font-bold px-1.5 py-0.5 rounded bg-violet-100 text-violet-800 border border-violet-200">
+                                          {p.numeroRecibo || `COMP-${p.idCompra}`}
+                                        </span>
+                                        {(p.marca || p.modelo) && (
+                                          <span className="text-[0.68rem] text-slate-500 font-medium">
+                                            {[p.marca, p.modelo].filter(Boolean).join(' · ')}
+                                          </span>
+                                        )}
+                                      </div>
+                                      <div className="text-xs font-semibold text-slate-800 mt-0.5 line-clamp-1 group-hover:text-violet-900">
+                                        {desc}
+                                      </div>
+                                    </div>
+                                    <div className="flex items-center gap-2 shrink-0">
+                                      <span className="text-xs font-bold text-slate-700">
+                                        {formatCurrency(precio)}
+                                      </span>
+                                      <span className="inline-flex items-center gap-0.5 text-[0.68rem] font-bold text-violet-700 bg-violet-50 border border-violet-200 px-2 py-0.5 rounded-full opacity-80 group-hover:opacity-100 group-hover:bg-violet-600 group-hover:text-white group-hover:border-violet-600 transition">
+                                        <Check size={10} /> Elegir
+                                      </span>
+                                    </div>
+                                  </button>
+                                );
+                              })
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   {errors.descripcionProducto && (
                     <p className="text-xs text-red-500 mt-1">{errors.descripcionProducto}</p>
                   )}
@@ -569,5 +922,19 @@ export const ApartadoModal = ({
         </motion.div>
       </div>
     </AnimatePresence>
+
+    <ClientModal
+      isOpen={isNewClientModalOpen}
+      onClose={() => setIsNewClientModalOpen(false)}
+      client={null}
+      onSave={async (cliData) => {
+        const newClient = await clientService.create(cliData);
+        setLocalClients((prev) => [newClient, ...prev.filter((c) => String(c.idCliente) !== String(newClient.idCliente))]);
+        handleSelectClient(newClient);
+        setIsNewClientModalOpen(false);
+        if (onClientCreated) onClientCreated(newClient);
+      }}
+    />
+    </>
   );
 };

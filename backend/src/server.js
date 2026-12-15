@@ -13,6 +13,7 @@ import backupRoutes from './routes/backupRoutes.js';
 import apartadoRoutes from './routes/apartadoRoutes.js';
 import importSqlRoute from './routes/importSqlRoute.js';
 import plantillaRoutes from './routes/plantillaRoutes.js';
+import inventoryRoutes from './routes/inventoryRoutes.js';
 import devRoutes, { recordBackendError, getCustomDuiDir } from './routes/devRoutes.js';
 import { ensureAllPasswordsHashed } from './routes/employeeRoutes.js';
 import fs from 'fs';
@@ -108,6 +109,7 @@ app.use('/api/backup', backupRoutes);
 app.use('/api/backup', importSqlRoute);
 app.use('/api/apartados', apartadoRoutes);
 app.use('/api/plantillas', plantillaRoutes);
+app.use('/api/inventario', inventoryRoutes);
 app.use('/api/dev', devRoutes);
 
 // Global Error Handler

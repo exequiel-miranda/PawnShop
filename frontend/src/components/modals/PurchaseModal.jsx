@@ -7,6 +7,7 @@ import { CameraCaptureModal } from './CameraCaptureModal';
 import { clientService } from '../../services/clientService';
 import { Toast } from '../ui/Toast';
 import { getDuiUrl } from '../../utils/duiUrl';
+import { formatDui } from '../../utils/formatDui';
 
 export const PurchaseModal = ({ isOpen, onClose, purchase = null, clients = [], employees = [], onSave, onClientCreated }) => {
   const isEditing = !!purchase;
@@ -564,8 +565,17 @@ export const PurchaseModal = ({ isOpen, onClose, purchase = null, clients = [], 
               }}
               onFocus={() => setIsClientDropdownOpen(true)}
             />
-            {isClientDropdownOpen && filteredClients.length > 0 && (
-              <ul className="absolute left-0 right-0 top-full mt-1 bg-(--bg-surface) border border-(--border) rounded-xl shadow-lg max-h-48 overflow-y-auto z-50">
+            {isClientDropdownOpen && (
+              <ul className="absolute left-0 right-0 top-full mt-1 bg-(--bg-surface) border-[1.5px] border-(--border) rounded-xl shadow-lg max-h-60 overflow-y-auto z-50">
+                <li
+                  onClick={() => {
+                    setIsClientDropdownOpen(false);
+                    setIsClientModalOpen(true);
+                  }}
+                  className="py-2.5 px-4 bg-(--accent-light) text-(--accent) font-bold text-sm cursor-pointer hover:bg-(--accent) hover:text-white transition-colors flex items-center gap-2 border-b border-(--border-light) sticky top-0"
+                >
+                  <UserPlus size={16} /> Agregar nuevo cliente
+                </li>
                 {filteredClients.map((cli) => (
                   <li
                     key={cli.idCliente}
@@ -576,6 +586,11 @@ export const PurchaseModal = ({ isOpen, onClose, purchase = null, clients = [], 
                     <span className="text-(--text-muted) font-mono">{cli.duiCliente || 'Sin DUI'}</span>
                   </li>
                 ))}
+                {filteredClients.length === 0 && (
+                  <li className="py-3 px-4 text-sm text-(--text-muted) text-center">
+                    No se encontraron clientes
+                  </li>
+                )}
               </ul>
             )}
           </div>
@@ -606,7 +621,9 @@ export const PurchaseModal = ({ isOpen, onClose, purchase = null, clients = [], 
                 className="w-full py-[0.55rem] px-3.5 bg-(--bg-surface) border border-(--border) rounded-full text-(--text-primary) text-sm outline-none transition-[border-color,box-shadow] focus:border-(--accent) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)] placeholder:text-(--text-dim)"
                 placeholder="00000000-0"
                 value={formData.duiCliente}
-                onChange={handleChange}
+                onChange={(e) => handleChange({ target: { name: 'duiCliente', value: formatDui(e.target.value) } })}
+                maxLength={10}
+                inputMode="numeric"
               />
             </div>
 

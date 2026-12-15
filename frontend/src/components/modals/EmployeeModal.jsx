@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Modal } from '../ui/Modal';
 import { DatePicker } from '../ui/DatePicker';
 import { Check, ShieldCheck, KeyRound, Lock } from 'lucide-react';
+import { formatDui } from '../../utils/formatDui';
 
 export const EmployeeModal = ({ isOpen, onClose, employee = null, currentUser = null, onSave }) => {
   const isEditing = !!employee;
@@ -217,7 +218,9 @@ export const EmployeeModal = ({ isOpen, onClose, employee = null, currentUser = 
               className="w-full py-[0.6rem] px-4 bg-(--bg-input) border-[1.5px] border-(--border) rounded-full text-(--text-primary) text-sm outline-none transition-[border-color,box-shadow,background] duration-150 font-sans focus:border-(--accent) focus:bg-(--bg-surface) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)] placeholder:text-(--text-dim) disabled:bg-(--bg-muted) disabled:text-(--text-muted) disabled:cursor-not-allowed read-only:bg-(--bg-muted) read-only:text-(--text-muted) read-only:cursor-not-allowed"
               placeholder="00000000-0"
               value={formData.duiEmpleado}
-              onChange={handleChange}
+              onChange={(e) => handleChange({ target: { name: 'duiEmpleado', value: formatDui(e.target.value) } })}
+              maxLength={10}
+              inputMode="numeric"
               required
             />
           </div>

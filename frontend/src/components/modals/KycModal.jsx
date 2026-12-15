@@ -5,6 +5,7 @@ import { clientService } from '../../services/clientService';
 import { documentApi } from '../../services/apiClient';
 import { authService } from '../../services/authService';
 import { Search, UserCheck, FileText, X, Loader2 } from 'lucide-react';
+import { formatDui } from '../../utils/formatDui';
 
 const INITIAL_FORM = {
   nombreCliente: '',
@@ -361,7 +362,14 @@ export const KycModal = ({ isOpen, onClose, onNotify }) => {
                 className={inputCls}
                 placeholder="Ej. 01234567-8"
                 value={formData.duiCliente}
-                onChange={handleChange}
+                onChange={(e) => handleChange({
+                  target: {
+                    name: 'duiCliente',
+                    value: String(formData.tipoDocumento) === '1' ? formatDui(e.target.value) : e.target.value
+                  }
+                })}
+                maxLength={String(formData.tipoDocumento) === '1' ? 10 : undefined}
+                inputMode={String(formData.tipoDocumento) === '1' ? 'numeric' : undefined}
               />
             </div>
 

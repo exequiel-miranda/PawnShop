@@ -3,6 +3,7 @@ import { KeyRound, UserPlus } from 'lucide-react';
 import { Modal } from '../ui/Modal';
 import { authService } from '../../services/authService';
 import { friendlyError } from '../../utils/friendlyError';
+import { formatDui } from '../../utils/formatDui';
 
 export const FirstSetupModal = ({ isOpen, onClose, onSetupSuccess }) => {
   const [form, setForm] = useState({
@@ -125,7 +126,9 @@ export const FirstSetupModal = ({ isOpen, onClose, onSetupSuccess }) => {
             <input
               type="text"
               value={form.duiEmpleado}
-              onChange={(e) => updateField('duiEmpleado', e.target.value)}
+              onChange={(e) => updateField('duiEmpleado', formatDui(e.target.value))}
+              maxLength={10}
+              inputMode="numeric"
               placeholder="00000000-0 (opcional)"
               className="w-full px-3.5 py-2 text-sm rounded-xl bg-(--surface-muted) border border-(--border) text-(--text-primary) outline-none focus:border-(--accent)"
             />

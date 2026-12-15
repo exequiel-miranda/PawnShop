@@ -65,11 +65,11 @@ export const ApartadoDetailModal = ({
 
   return (
     <div
-      className="fixed inset-0 bg-[rgba(15,23,42,0.5)] backdrop-blur-xs z-500 flex items-center justify-center p-4 animate-[fadeIn_0.15s_ease]"
+      className="fixed inset-0 bg-[rgba(15,23,42,0.5)] backdrop-blur-xs z-500 flex items-center justify-center p-0 sm:p-3 md:p-4 animate-[fadeIn_0.15s_ease]"
       onClick={onClose}
     >
       <div
-        className="bg-(--bg-surface) rounded-2xl border border-(--border-light) shadow-[0_24px_64px_rgba(0,0,0,0.2)] w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden animate-[modalIn_0.2s_ease]"
+        className="bg-(--bg-surface) rounded-none sm:rounded-(--r-2xl) md:rounded-(--r-3xl) border-0 sm:border border-(--border-light) shadow-[0_24px_64px_rgba(0,0,0,0.2)] w-full max-w-[96vw] h-dvh sm:h-auto max-h-dvh sm:max-h-[94vh] flex flex-col overflow-hidden animate-[modalIn_0.2s_ease]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -105,156 +105,177 @@ export const ApartadoDetailModal = ({
           </div>
         </div>
 
-        {/* Scrollable Body */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-6">
-          {/* SECCIÓN: Financiero / Saldo */}
-          <div>
-            <SectionTitle icon={DollarSign}>Estado de Cuenta y Saldos</SectionTitle>
-            <div className="bg-(--bg-muted) rounded-xl p-4 flex flex-col gap-2.5 border border-(--border-light)">
-              <div className="flex justify-between items-center text-sm">
-                <span className="text-(--text-secondary) font-medium">Precio de Venta</span>
-                <span className="text-base font-bold text-(--text-primary)">
-                  {formatCurrency(precio)}
-                </span>
-              </div>
-              <div className="flex justify-between items-center text-sm">
-                <span className="text-(--text-secondary) font-medium">Saldo Anterior</span>
-                <span className="font-semibold text-(--text-secondary)">
-                  {formatCurrency(item.saldoAnterior !== undefined ? item.saldoAnterior : precio)}
-                </span>
-              </div>
-              <div className="flex justify-between items-center text-sm">
-                <span className="text-(--text-secondary) font-medium">Abono de este Recibo</span>
-                <span className={`text-base font-bold ${abono > 0 ? 'text-emerald-600' : 'text-slate-400'}`}>
-                  {abono > 0 ? `+${formatCurrency(abono)}` : formatCurrency(0)}
-                </span>
-              </div>
-              {item.idOriginal && totalAbonadoPrenda > abono && (
-                <div className="flex justify-between items-center text-sm">
-                  <span className="text-(--text-secondary) font-medium">Total Abonado Acumulado</span>
-                  <span className="text-base font-extrabold text-emerald-700">
-                    {formatCurrency(totalAbonadoPrenda)}
+        {/* 2-Column Responsive Body */}
+        <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
+          {/* Columna Izquierda: Información del Apartado (8-9 cols) */}
+          <div className="lg:col-span-8 xl:col-span-9 flex flex-col gap-5">
+            {/* SECCIÓN: Financiero / Saldo */}
+            <div>
+              <SectionTitle icon={DollarSign}>Estado de Cuenta y Saldos</SectionTitle>
+              <div className="bg-(--bg-muted) rounded-xl p-4 border border-(--border-light) grid grid-cols-2 sm:grid-cols-4 gap-4 items-center">
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-[0.68rem] font-bold uppercase tracking-wider text-(--text-muted)">Precio de Venta</span>
+                  <span className="text-lg font-bold text-(--text-primary)">
+                    {formatCurrency(precio)}
                   </span>
                 </div>
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-[0.68rem] font-bold uppercase tracking-wider text-(--text-muted)">Saldo Anterior</span>
+                  <span className="text-base font-semibold text-(--text-secondary)">
+                    {formatCurrency(item.saldoAnterior !== undefined ? item.saldoAnterior : precio)}
+                  </span>
+                </div>
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-[0.68rem] font-bold uppercase tracking-wider text-(--text-muted)">Abono de este Recibo</span>
+                  <span className={`text-lg font-bold ${abono > 0 ? 'text-emerald-600' : 'text-slate-400'}`}>
+                    {abono > 0 ? `+${formatCurrency(abono)}` : formatCurrency(0)}
+                  </span>
+                </div>
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-[0.68rem] font-bold uppercase tracking-wider text-[#0f172a]">Saldo Pendiente</span>
+                  <span className="text-xl font-black text-rose-600">
+                    {formatCurrency(saldoAct)}
+                  </span>
+                </div>
+                {item.idOriginal && totalAbonadoPrenda > abono && (
+                  <div className="col-span-2 sm:col-span-4 flex justify-between items-center text-sm pt-2.5 border-t border-(--border-light)">
+                    <span className="text-(--text-secondary) font-medium">Total Abonado Acumulado</span>
+                    <span className="text-base font-extrabold text-emerald-700">
+                      {formatCurrency(totalAbonadoPrenda)}
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              <div className="text-xs text-slate-600 bg-amber-50/80 p-3 rounded-xl border border-amber-200 mt-3 flex items-center gap-2">
+                <AlertCircle size={15} className="text-amber-700 shrink-0" />
+                <span>
+                  Si el cliente desiste de la compra se le descontará <strong className="text-slate-900">{formatCurrency(desistir)}</strong> del anticipo.
+                </span>
+              </div>
+            </div>
+
+            {/* Fila 2: Producto, Cliente, Plazos y Fechas */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
+              {/* SECCIÓN: Producto */}
+              <div className="flex flex-col">
+                <SectionTitle icon={Tag}>Prenda / Producto Reservado</SectionTitle>
+                <div className="grid grid-cols-1 gap-3.5 bg-(--bg-surface) p-4 rounded-xl border border-(--border-light) flex-1">
+                  <Field label="Descripción de Producto" value={item.descripcionProducto} />
+                  <Field label="Marca" value={item.marca || '—'} />
+                </div>
+              </div>
+
+              {/* SECCIÓN: Cliente */}
+              <div className="flex flex-col">
+                <SectionTitle icon={User}>Cliente</SectionTitle>
+                <div className="grid grid-cols-1 gap-3.5 bg-(--bg-surface) p-4 rounded-xl border border-(--border-light) flex-1">
+                  <Field label="Nombre Completo" value={item.nombreCliente} />
+                  <Field label="Teléfono de Contacto" value={item.telefonoCliente || '—'} />
+                </div>
+              </div>
+
+              {/* SECCIÓN: Fechas */}
+              <div className="flex flex-col">
+                <SectionTitle icon={Calendar}>Plazos y Fechas</SectionTitle>
+                <div className="grid grid-cols-1 gap-3.5 bg-(--bg-surface) p-4 rounded-xl border border-(--border-light) flex-1">
+                  <Field label="Fecha de Apartado" value={formatDate(item.fechaApartado)} />
+                  <Field label="Vencimiento de la Reserva" value={formatDate(item.fechaVencimientoReserva)} highlight="#d97706" />
+                </div>
+              </div>
+            </div>
+
+            {/* Notas */}
+            {item.notas && (
+              <div>
+                <div className="text-[0.68rem] font-bold uppercase tracking-wider text-(--text-muted) mb-1">
+                  Notas / Observaciones
+                </div>
+                <div className="text-xs text-(--text-secondary) italic bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                  {item.notas}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Columna Derecha: Panel Lateral de Acciones */}
+          <div className="lg:col-span-4 xl:col-span-3 flex flex-col gap-4 lg:sticky lg:top-0">
+            <div className="bg-(--bg-muted) border border-(--border-light) rounded-2xl p-5 flex flex-col gap-3 shadow-sm">
+              <div className="flex items-center justify-between pb-2 border-b border-(--border-light)">
+                <span className="text-xs font-black uppercase tracking-wider text-[#0f172a]">
+                  Acciones Rápidas
+                </span>
+                <span className="text-[0.7rem] text-(--text-muted)">
+                  {item.numeroRecibo ? `Recibo ${item.numeroRecibo}` : `Apartado ${item.idApartado}`}
+                </span>
+              </div>
+
+              {!inactive && onAbonar && saldoAct > 0 && item.estado !== 'Abonado' && (
+                <button
+                  type="button"
+                  className="w-full inline-flex items-center justify-center gap-1.5 py-3 px-4 rounded-xl text-xs font-extrabold text-white bg-emerald-600 hover:bg-emerald-700 cursor-pointer shadow-md shadow-emerald-600/20 transition border-none"
+                  onClick={() => { onClose(); onAbonar(item); }}
+                >
+                  <DollarSign size={14} /> Registrar Abono
+                </button>
               )}
-              <div className="flex justify-between items-center pt-2.5 border-t border-(--border-light) mt-1">
-                <span className="text-xs font-extrabold uppercase tracking-wider text-[#0f172a]">
-                  Saldo Actual Pendiente
-                </span>
-                <span className="text-xl font-black text-rose-600">
-                  {formatCurrency(saldoAct)}
-                </span>
-              </div>
-            </div>
 
-            <div className="text-xs text-slate-600 bg-amber-50/80 p-3 rounded-xl border border-amber-200 mt-2.5 flex items-center gap-2">
-              <AlertCircle size={15} className="text-amber-700 shrink-0" />
-              <span>
-                Si el cliente desiste de la compra se le descontará <strong className="text-slate-900">{formatCurrency(desistir)}</strong> del anticipo.
-              </span>
-            </div>
-          </div>
+              {onPrintRecibo && (
+                <button
+                  type="button"
+                  className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 cursor-pointer shadow-xs transition border-none"
+                  onClick={() => { onClose(); onPrintRecibo(item); }}
+                >
+                  <Printer size={14} /> Ver / Imprimir Recibo
+                </button>
+              )}
 
-          {/* SECCIÓN: Producto */}
-          <div>
-            <SectionTitle icon={Tag}>Prenda / Producto Reservado</SectionTitle>
-            <div className="grid grid-cols-2 gap-3.5 bg-(--bg-surface) p-3 rounded-xl border border-(--border-light)">
-              <Field label="Descripción de Producto" value={item.descripcionProducto} />
-              <Field label="Marca" value={item.marca || '—'} />
-            </div>
-          </div>
+              {onDownloadWord && (
+                <button
+                  type="button"
+                  className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 cursor-pointer transition"
+                  onClick={() => onDownloadWord(item)}
+                >
+                  <FileDown size={14} /> Descargar Word (.docx)
+                </button>
+              )}
 
-          {/* SECCIÓN: Cliente */}
-          <div>
-            <SectionTitle icon={User}>Cliente</SectionTitle>
-            <div className="grid grid-cols-2 gap-3.5 bg-(--bg-surface) p-3 rounded-xl border border-(--border-light)">
-              <Field label="Nombre Completo" value={item.nombreCliente} />
-              <Field label="Teléfono de Contacto" value={item.telefonoCliente || '—'} />
-            </div>
-          </div>
+              {onEdit && (
+                <button
+                  type="button"
+                  className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-300 cursor-pointer transition"
+                  onClick={() => { onClose(); onEdit(item); }}
+                >
+                  <Pencil size={14} /> Editar
+                </button>
+              )}
 
-          {/* SECCIÓN: Fechas */}
-          <div>
-            <SectionTitle icon={Calendar}>Plazos y Fechas</SectionTitle>
-            <div className="grid grid-cols-2 gap-3 bg-(--bg-surface) p-3 rounded-xl border border-(--border-light)">
-              <Field label="Fecha de Apartado" value={formatDate(item.fechaApartado)} />
-              <Field label="Vencimiento de la Reserva" value={formatDate(item.fechaVencimientoReserva)} highlight="#d97706" />
-            </div>
-          </div>
+              {!inactive && onCancel ? (
+                <button
+                  type="button"
+                  className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 cursor-pointer transition"
+                  onClick={() => { onClose(); onCancel(item.idApartado); }}
+                >
+                  <Trash2 size={14} /> Cancelar Reserva
+                </button>
+              ) : inactive && onReactivate ? (
+                <button
+                  type="button"
+                  className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 cursor-pointer transition"
+                  onClick={() => { onClose(); onReactivate(item.idApartado); }}
+                >
+                  <RotateCcw size={14} /> Reactivar Apartado
+                </button>
+              ) : null}
 
-          {/* Notas */}
-          {item.notas && (
-            <div>
-              <div className="text-[0.68rem] font-bold uppercase tracking-wider text-(--text-muted) mb-1">
-                Notas / Observaciones
-              </div>
-              <div className="text-xs text-(--text-secondary) italic bg-slate-50 p-3 rounded-xl border border-slate-200">
-                {item.notas}
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Footer Actions */}
-        <div className="p-4 px-6 border-t border-(--border-light) bg-(--bg-muted) flex flex-col gap-2.5 shrink-0">
-          <div className="flex flex-wrap items-center gap-2">
-            {!inactive && onAbonar && saldoAct > 0 && item.estado !== 'Abonado' && (
               <button
                 type="button"
-                className="flex-1 min-w-[120px] inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-full text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 cursor-pointer shadow-xs transition"
-                onClick={() => { onClose(); onAbonar(item); }}
+                className="w-full py-2.5 px-4 rounded-xl text-xs font-semibold text-slate-700 bg-(--bg-surface) hover:bg-(--bg-hover) border border-(--border) cursor-pointer transition mt-1"
+                onClick={onClose}
               >
-                <DollarSign size={13} /> Registrar Abono
+                Cerrar
               </button>
-            )}
-
-            {onPrintRecibo && (
-              <button
-                type="button"
-                className="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-full text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 cursor-pointer shadow-xs transition"
-                onClick={() => { onClose(); onPrintRecibo(item); }}
-              >
-                <Printer size={13} /> Ver / Imprimir Recibo
-              </button>
-            )}
-
-            {onDownloadWord && (
-              <button
-                type="button"
-                className="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-full text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 cursor-pointer transition"
-                onClick={() => onDownloadWord(item)}
-              >
-                <FileDown size={13} /> Descargar Word (.docx)
-              </button>
-            )}
-
-            {onEdit && (
-              <button
-                type="button"
-                className="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-full text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-300 cursor-pointer transition"
-                onClick={() => { onClose(); onEdit(item); }}
-              >
-                <Pencil size={13} /> Editar
-              </button>
-            )}
-
-            {!inactive && onCancel ? (
-              <button
-                type="button"
-                className="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-full text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 cursor-pointer transition"
-                onClick={() => { onClose(); onCancel(item.idApartado); }}
-              >
-                <Trash2 size={13} /> Cancelar Reserva
-              </button>
-            ) : inactive && onReactivate ? (
-              <button
-                type="button"
-                className="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-full text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 cursor-pointer transition"
-                onClick={() => { onClose(); onReactivate(item.idApartado); }}
-              >
-                <RotateCcw size={13} /> Reactivar Apartado
-              </button>
-            ) : null}
+            </div>
           </div>
         </div>
       </div>

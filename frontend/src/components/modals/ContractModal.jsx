@@ -4,7 +4,7 @@ import { AlertModal } from '../ui/AlertModal';
 import { DatePicker } from '../ui/DatePicker';
 import { contractService, calculateContractFields, calculateProratedInterest, getContractStartDate } from '../../services/contractService';
 import { clientService } from '../../services/clientService';
-import { User, FileText, Printer, Copy, RotateCw, RefreshCw, Check, XCircle, UserPlus, Pencil, Loader2, ShieldAlert, ArrowDownUp, Zap } from 'lucide-react';
+import { User, FileText, Printer, Copy, RotateCw, RefreshCw, Check, XCircle, UserPlus, Pencil, Loader2, ShieldAlert, ArrowDownUp, Zap, Plus, Trash2, PackageCheck, Sparkles, PackagePlus } from 'lucide-react';
 import { formatCurrency } from '../../utils/formatCurrency';
 import { ClientModal } from './ClientModal';
 import { authService } from '../../services/authService';
@@ -26,6 +26,34 @@ const parseAmount = (val) => {
   const normalized = String(val).replace(',', '.');
   const num = parseFloat(normalized);
   return isNaN(num) ? 0 : num;
+};
+
+const makeEmptyPrenda = (idx = 0, desc = '') => ({
+  idPrenda: `P${idx + 1}_${Date.now().toString(36)}`,
+  descripcion: desc,
+  orden: idx + 1,
+  trasladadaAInventario: false,
+  idInventario: null,
+  codigoArticulo: '',
+  fechaTraslado: null
+});
+
+const buildInitialPrendas = (contract, isDupOrRen = false) => {
+  if (contract && Array.isArray(contract.prendas) && contract.prendas.length > 0) {
+    return contract.prendas.map((item, idx) => ({
+      idPrenda: isDupOrRen ? `P${idx + 1}_${Date.now().toString(36)}` : (item.idPrenda || `P${idx + 1}`),
+      descripcion: item.descripcion || '',
+      orden: idx + 1,
+      trasladadaAInventario: isDupOrRen ? false : Boolean(item.trasladadaAInventario),
+      idInventario: isDupOrRen ? null : (item.idInventario ?? null),
+      codigoArticulo: isDupOrRen ? '' : (item.codigoArticulo || ''),
+      fechaTraslado: isDupOrRen ? null : (item.fechaTraslado || null)
+    }));
+  }
+  if (contract && contract.prenda && String(contract.prenda).trim()) {
+    return [makeEmptyPrenda(0, String(contract.prenda).trim())];
+  }
+  return [makeEmptyPrenda(0)];
 };
 
 const getLocalTodayStr = () => {
@@ -52,6 +80,7 @@ export const ContractModal = ({
   onClientCreated,
   onRenew,
   onCancel = null,
+  onTransferToInventory = null,
   simplified = false
 }) => {
   const [isDuplicateMode, setIsDuplicateMode] = useState(false);
@@ -126,6 +155,7 @@ export const ContractModal = ({
     iva: '',
     cantidadPagar: '',
     prenda: '',
+    prendas: [makeEmptyPrenda(0)],
     motivo: '',
     comentarios: '',
     notas: '',
@@ -144,6 +174,7 @@ export const ContractModal = ({
 
   // Temporary, isolated date used solely for payment simulation (never saved or synced to formData)
   const [simulatedDate, setSimulatedDate] = useState('');
+  const [isLoanAmountEdited, setIsLoanAmountEdited] = useState(false);
 
   // Load contracts of the currently selected client
   useEffect(() => {
@@ -180,6 +211,8 @@ export const ContractModal = ({
 
     // Reset simulation date to today whenever modal opens or contract changes
     setSimulatedDate('');
+    setIsLoanAmountEdited(false);
+    setLegacyHint(null);
 
     if (contract) {
       const mode = contract._mode;
@@ -260,6 +293,7 @@ export const ContractModal = ({
         iva: isClosed ? '' : ivaVal,
         cantidadPagar: contract.cantidadPagar != null ? contract.cantidadPagar : '',
         prenda: contract.prenda || '',
+        prendas: buildInitialPrendas(contract, isDup || isRen),
         motivo: contract.motivo || '',
         comentarios: contract.comentarios || '',
         notas: notasVal,
@@ -304,6 +338,7 @@ export const ContractModal = ({
         iva: '',
         cantidadPagar: '',
         prenda: '',
+        prendas: [makeEmptyPrenda(0)],
         motivo: '',
         comentarios: '',
         notas: '',
@@ -390,6 +425,7 @@ export const ContractModal = ({
   );
   const isSimulating = isViewing && !isClosedContractView;
   const isSimulationActive = isSimulating && Boolean(simulatedDate) && simulatedDate !== todayStr;
+  const isCalcHighlightActive = isSimulationActive || (isLoanAmountEdited && (parseFloat(formData.cantidadPrestada) || 0) > 0);
 
   const simulationResult = useMemo(() => {
     if (!isSimulating || !simulatedDate) return null;
@@ -416,6 +452,56 @@ export const ContractModal = ({
     ? simulationResult.cantidadPagar
     : (formData.cantidadPagar || '');
 
+  const [legacyHint, setLegacyHint] = useState(null);
+  const [analyzingLegacy, setAnalyzingLegacy] = useState(false);
+
+  const syncPrendasToForm = (nextPrendas) => {
+    const reindexed = nextPrendas.map((item, idx) => ({ ...item, orden: idx + 1 }));
+    const joined = reindexed.map((item) => String(item.descripcion || '').trim()).filter(Boolean).join(', ');
+    setIsDirty(true);
+    setFormData((prev) => ({
+      ...prev,
+      prendas: reindexed,
+      prenda: joined
+    }));
+  };
+
+  const handlePrendaDescChange = (idx, value) => {
+    const next = (formData.prendas || []).map((item, i) => (i === idx ? { ...item, descripcion: value } : item));
+    syncPrendasToForm(next);
+  };
+
+  const handleAddPrendaRow = () => {
+    const current = Array.isArray(formData.prendas) ? formData.prendas : [];
+    syncPrendasToForm([...current, makeEmptyPrenda(current.length)]);
+  };
+
+  const handleRemovePrendaRow = (idx) => {
+    const current = Array.isArray(formData.prendas) ? formData.prendas : [];
+    if (current.length <= 1 || current[idx]?.trasladadaAInventario) return;
+    syncPrendasToForm(current.filter((_, i) => i !== idx));
+  };
+
+  const handleAnalyzeLegacyPrenda = async () => {
+    if (!formData.idContrato) return;
+    setAnalyzingLegacy(true);
+    try {
+      const res = await contractService.analyzePrendas(formData.idContrato);
+      const proposals = res?.analysis?.proposals || [];
+      if (proposals.length > 1) {
+        setLegacyHint({ status: res.analysis.status, reason: res.analysis.reason, proposals });
+        const next = proposals.map((desc, idx) => makeEmptyPrenda(idx, desc));
+        syncPrendasToForm(next);
+      } else {
+        setLegacyHint({ status: 'single', reason: res?.analysis?.reason || 'Se detectó una única prenda.', proposals: [] });
+      }
+    } catch (err) {
+      setAlertModal({ isOpen: true, title: 'Error al analizar descripción', message: err.message, variant: 'danger', closeParentOnClose: false });
+    } finally {
+      setAnalyzingLegacy(false);
+    }
+  };
+
   const handleChange = (e) => {
     const { name, value } = e.target;
     e.target.setCustomValidity?.('');
@@ -428,6 +514,9 @@ export const ContractModal = ({
     // Reset manual overrides when the base calculation inputs change
     if (name === 'cantidadPrestada' || name === 'interes') {
       setUserEditedCalcFields(new Set());
+    }
+    if (name === 'cantidadPrestada') {
+      setIsLoanAmountEdited(Boolean(value && (parseFloat(value) || 0) > 0));
     }
 
     setFormData((prev) => {
@@ -1214,8 +1303,8 @@ export const ContractModal = ({
                   type="text"
                   name="renovar"
                   className={`w-full py-[0.6rem] px-4 border-[1.5px] rounded-full text-sm outline-none transition-[border-color,box-shadow,background] duration-150 font-sans placeholder:text-(--text-dim) ${
-                    isSimulationActive
-                      ? 'bg-amber-50/70 border-amber-300 text-amber-950 font-semibold cursor-default'
+                    isCalcHighlightActive
+                      ? `bg-amber-50/70 border-amber-300 text-amber-950 font-semibold ${isSimulationActive ? 'cursor-default' : ''}`
                       : 'bg-(--bg-input) border-(--border) text-(--text-primary) focus:border-(--accent) focus:bg-(--bg-surface) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)]'
                   }`}
                   value={displayedRenovar}
@@ -1231,8 +1320,8 @@ export const ContractModal = ({
                   type="text"
                   name="iva"
                   className={`w-full py-[0.6rem] px-4 border-[1.5px] rounded-full text-sm outline-none transition-[border-color,box-shadow,background] duration-150 font-sans placeholder:text-(--text-dim) ${
-                    isSimulationActive
-                      ? 'bg-amber-50/70 border-amber-300 text-amber-950 font-semibold cursor-default'
+                    isCalcHighlightActive
+                      ? `bg-amber-50/70 border-amber-300 text-amber-950 font-semibold ${isSimulationActive ? 'cursor-default' : ''}`
                       : 'bg-(--bg-input) border-(--border) text-(--text-primary) focus:border-(--accent) focus:bg-(--bg-surface) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)]'
                   }`}
                   placeholder="0.00"
@@ -1251,8 +1340,8 @@ export const ContractModal = ({
                   type="text"
                   name="aPagarRenovar"
                   className={`w-full py-[0.6rem] px-4 border-[1.5px] rounded-full text-sm outline-none transition-[border-color,box-shadow,background] duration-150 font-sans placeholder:text-(--text-dim) ${
-                    isSimulationActive
-                      ? 'bg-amber-50/70 border-amber-300 text-amber-950 font-semibold cursor-default'
+                    isCalcHighlightActive
+                      ? `bg-amber-50/70 border-amber-300 text-amber-950 font-semibold ${isSimulationActive ? 'cursor-default' : ''}`
                       : 'bg-(--bg-input) border-(--border) text-(--text-primary) focus:border-(--accent) focus:bg-(--bg-surface) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)]'
                   }`}
                   placeholder="0.00"
@@ -1273,8 +1362,8 @@ export const ContractModal = ({
                   type="text"
                   name="cantidadPagar"
                   className={`w-full py-[0.6rem] px-4 border-[1.5px] rounded-full text-sm outline-none transition-[border-color,box-shadow,background] duration-150 font-sans placeholder:text-(--text-dim) ${
-                    isSimulationActive
-                      ? 'bg-amber-50/70 border-amber-300 text-amber-950 font-semibold cursor-default'
+                    isCalcHighlightActive
+                      ? `bg-amber-50/70 border-amber-300 text-amber-950 font-semibold ${isSimulationActive ? 'cursor-default' : ''}`
                       : 'bg-(--bg-input) border-(--border) text-(--text-primary) focus:border-(--accent) focus:bg-(--bg-surface) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)]'
                   }`}
                   placeholder="0.00"
@@ -1284,18 +1373,89 @@ export const ContractModal = ({
                 />
               </div>
 
-              {/* 17. Descripción de prenda (ancho completo) */}
-              <div className="flex flex-col gap-[0.4rem] mb-[0.6rem] md:col-span-2 xl:col-span-3">
-                <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">Descripción de prenda</label>
-                <textarea
-                  name="prenda"
-                  className="w-full py-[0.6rem] px-4 bg-(--bg-input) border-[1.5px] border-(--border) rounded-2xl min-h-22.5 resize-y text-(--text-primary) text-sm outline-none transition-[border-color,box-shadow,background] duration-150 font-sans focus:border-(--accent) focus:bg-(--bg-surface) focus:shadow-[0_0_0_3px_rgba(5,150,105,0.1)] placeholder:text-(--text-dim) disabled:bg-(--bg-muted) disabled:text-(--text-muted) disabled:cursor-not-allowed"
-                  rows="3"
-                  placeholder="Describa minuciosamente la prenda (Marca, modelo, serie, estado físico, joyas, etc.)"
-                  value={formData.prenda}
-                  onChange={handleChange}
-                  required
-                />
+              {/* 17. Prendas del contrato (múltiples prendas estructuradas) */}
+              <div className="flex flex-col gap-2 mb-[0.6rem] md:col-span-2 xl:col-span-3">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <label className="text-[0.8rem] font-semibold tracking-[-0.01em] text-(--text-secondary)">
+                    Prendas del contrato
+                  </label>
+                  {isViewing && (!contract?.prendas || contract.prendas.length === 0) && formData.prenda && (
+                    <button
+                      type="button"
+                      onClick={handleAnalyzeLegacyPrenda}
+                      disabled={analyzingLegacy}
+                      className="inline-flex items-center gap-1.5 text-[0.72rem] font-semibold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-full px-3 py-1 cursor-pointer transition disabled:opacity-60"
+                    >
+                      {analyzingLegacy ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />}
+                      Detectar y separar múltiples prendas
+                    </button>
+                  )}
+                </div>
+
+                {legacyHint && (
+                  <div className={`text-xs px-3 py-2 rounded-xl border ${legacyHint.status === 'ambiguous' ? 'bg-amber-50 border-amber-200 text-amber-900' : 'bg-emerald-50 border-emerald-200 text-emerald-900'}`}>
+                    <strong>{legacyHint.proposals?.length > 1 ? "Propuesta de separación:" : "Análisis:"}</strong> {legacyHint.reason} {legacyHint.proposals?.length > 1 ? "Revise las filas y presione Guardar Cambios para confirmar." : ""}
+                  </div>
+                )}
+
+                <div className="border border-(--border) rounded-2xl overflow-hidden bg-(--bg-surface)">
+                  <table className="w-full text-left text-xs border-collapse">
+                    <thead>
+                      <tr className="bg-(--bg-muted) text-(--text-muted) uppercase tracking-wider text-[0.68rem]">
+                        <th className="py-2 px-3 w-10 text-center border-b border-(--border-light)">#</th>
+                        <th className="py-2 px-3 border-b border-(--border-light)">Descripción de la prenda</th>
+                        <th className="py-2 px-3 w-36 text-right border-b border-(--border-light)">Acción</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(formData.prendas || []).map((item, idx) => (
+                        <tr key={item.idPrenda || idx} className="border-b border-(--border-light) last:border-b-0">
+                          <td className="py-2 px-3 text-center font-bold text-(--text-muted) align-middle">{idx + 1}</td>
+                          <td className="py-2 px-2 align-middle">
+                            <input
+                              type="text"
+                              required
+                              disabled={item.trasladadaAInventario}
+                              className="w-full py-1.5 px-3 bg-(--bg-input) border border-(--border) rounded-full text-(--text-primary) text-sm outline-none focus:border-(--accent) focus:bg-(--bg-surface) disabled:bg-(--bg-muted) disabled:text-(--text-muted) disabled:cursor-not-allowed"
+                              placeholder="Ej. Televisor Samsung 43 pulgadas, serie..."
+                              value={item.descripcion}
+                              onChange={(e) => handlePrendaDescChange(idx, e.target.value)}
+                            />
+                          </td>
+                          <td className="py-2 px-3 text-right align-middle">
+                            {item.trasladadaAInventario ? (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[0.68rem] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
+                                <PackageCheck size={12} /> {item.codigoArticulo || "En Inventario"}
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled={(formData.prendas || []).length <= 1}
+                                onClick={() => handleRemovePrendaRow(idx)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[0.72rem] font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 cursor-pointer transition disabled:opacity-40 disabled:cursor-not-allowed"
+                                title="Eliminar prenda"
+                              >
+                                <Trash2 size={12} /> Eliminar
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <div className="px-3 py-2 bg-(--bg-muted)/50 border-t border-(--border-light) flex items-center justify-between flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={handleAddPrendaRow}
+                      className="inline-flex items-center gap-1.5 py-1.5 px-3.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 cursor-pointer transition"
+                    >
+                      <Plus size={14} /> Agregar otra prenda
+                    </button>
+                    <span className="text-[0.7rem] text-(--text-muted)">
+                      {(formData.prendas || []).length} {(formData.prendas || []).length === 1 ? "prenda registrada" : "prendas registradas"}
+                    </span>
+                  </div>
+                </div>
               </div>
 
               {/* 18. Motivo de prestamo (ancho completo) */}
@@ -1511,6 +1671,17 @@ export const ContractModal = ({
                   onClick={handleRenewClick}
                 >
                   <RefreshCw size={15} /> Renovar Contrato
+                </button>
+              )}
+
+              {/* Botón Trasladar a Inventario (contratos en mora o con retraso) */}
+              {isViewing && !isRenewMode && !isDuplicateMode && onTransferToInventory && ['Mora', 'Activo con Retraso'].includes(formData.estado || contract?.estado) && (
+                <button
+                  type="button"
+                  onClick={() => onTransferToInventory({ ...contract, ...formData })}
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl cursor-pointer font-bold py-2.5 px-4 text-xs bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-100 active:scale-[0.99] transition-all"
+                >
+                  <PackagePlus size={15} /> Trasladar prendas a Inventario
                 </button>
               )}
 

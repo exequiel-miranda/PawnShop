@@ -32,7 +32,7 @@ export const ApartadosPage = () => {
 
   // Filters & Search
   const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState('activas');
+  const [statusFilter, setStatusFilter] = useState('todas');
   const [viewMode, setViewMode] = useState('table');
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
   const [apartadoForDetail, setApartadoForDetail] = useState(null);
@@ -318,8 +318,8 @@ export const ApartadosPage = () => {
 
         {/* Status filter tabs */}
         <div className="flex items-center gap-1 bg-(--bg-muted) rounded-full p-1 self-start flex-wrap">
-          <button className={tabClass(statusFilter === 'activas')} onClick={() => setStatusFilter('activas')}>
-            Activas <span className="bg-white/20 rounded-full px-1.5 py-0 text-[0.7rem]">{countActivas}</span>
+          <button className={tabClass(statusFilter === 'todas')} onClick={() => setStatusFilter('todas')}>
+            Todas <span className="bg-white/20 rounded-full px-1.5 py-0 text-[0.7rem]">{apartados.length}</span>
           </button>
           <button className={tabClass(statusFilter === 'pagadas')} onClick={() => setStatusFilter('pagadas')}>
             Pagadas <span className="bg-white/20 rounded-full px-1.5 py-0 text-[0.7rem]">{countPagadas}</span>
@@ -330,8 +330,8 @@ export const ApartadosPage = () => {
           <button className={tabClass(statusFilter === 'canceladas')} onClick={() => setStatusFilter('canceladas')}>
             Canceladas <span className="bg-white/20 rounded-full px-1.5 py-0 text-[0.7rem]">{countCanceladas}</span>
           </button>
-          <button className={tabClass(statusFilter === 'todas')} onClick={() => setStatusFilter('todas')}>
-            Todas <span className="bg-white/20 rounded-full px-1.5 py-0 text-[0.7rem]">{apartados.length}</span>
+          <button className={tabClass(statusFilter === 'activas')} onClick={() => setStatusFilter('activas')}>
+            Activas <span className="bg-white/20 rounded-full px-1.5 py-0 text-[0.7rem]">{countActivas}</span>
           </button>
         </div>
       </div>
@@ -339,378 +339,380 @@ export const ApartadosPage = () => {
       {/* Main Content Area */}
       <div>
         {loading ? (
-            <div className="py-20 text-center text-(--text-muted) flex flex-col items-center justify-center gap-2">
-              <RefreshCw className="w-6 h-6 animate-spin text-[#059669]" />
-              <span className="text-xs">Cargando inventario de prendas...</span>
-            </div>
-          ) : viewMode === 'table' ? (
-            /* TABLE VIEW */
-            <div className="bg-(--bg-surface) border border-(--border-light) rounded-2xl overflow-hidden shadow-(--shadow-xs)">
-              <div className="overflow-x-auto table-scroll-wrapper">
-                <table className="w-full text-left text-sm [border-collapse:collapse]">
-                  <thead>
-                    <tr className="bg-(--bg-muted)">
-                      <th className="text-(--text-muted) text-[0.72rem] font-bold uppercase tracking-wider py-3 px-4 border-b border-(--border-light) whitespace-nowrap">
-                        Recibo / ID
-                      </th>
-                      <th className="text-(--text-muted) text-[0.72rem] font-bold uppercase tracking-wider py-3 px-4 border-b border-(--border-light) whitespace-nowrap">
-                        Fecha / Vence
-                      </th>
-                      <th className="text-(--text-muted) text-[0.72rem] font-bold uppercase tracking-wider py-3 px-4 border-b border-(--border-light) whitespace-nowrap">
-                        Cliente / Teléfono
-                      </th>
-                      <th className="text-(--text-muted) text-[0.72rem] font-bold uppercase tracking-wider py-3 px-4 border-b border-(--border-light)">
-                        Prenda
-                      </th>
-                      <th className="text-(--text-muted) text-[0.72rem] font-bold uppercase tracking-wider py-3 px-4 border-b border-(--border-light) whitespace-nowrap text-right">
-                        Precio Venta
-                      </th>
-                      <th className="text-(--text-muted) text-[0.72rem] font-bold uppercase tracking-wider py-3 px-4 border-b border-(--border-light) whitespace-nowrap text-right">
-                        Abono
-                      </th>
-                      <th className="text-(--text-muted) text-[0.72rem] font-bold uppercase tracking-wider py-3 px-4 border-b border-(--border-light) whitespace-nowrap text-right">
-                        Saldo Pendiente
-                      </th>
-                      <th className="text-(--text-muted) text-[0.72rem] font-bold uppercase tracking-wider py-3 px-4 border-b border-(--border-light) whitespace-nowrap text-center">
-                        Estado
-                      </th>
-                      <th className="text-(--text-muted) text-[0.72rem] font-bold uppercase tracking-wider py-3 px-4 border-b border-(--border-light) whitespace-nowrap text-right pr-5">
-                        Acciones
-                      </th>
+          <div className="py-20 text-center text-(--text-muted) flex flex-col items-center justify-center gap-2">
+            <RefreshCw className="w-6 h-6 animate-spin text-[#059669]" />
+            <span className="text-xs">Cargando inventario de prendas...</span>
+          </div>
+        ) : viewMode === 'table' ? (
+          /* TABLE VIEW */
+          <div className="bg-(--bg-surface) border border-(--border-light) rounded-2xl overflow-hidden shadow-(--shadow-xs)">
+            <div className="overflow-x-auto table-scroll-wrapper">
+              <table className="w-full text-left text-sm [border-collapse:collapse]">
+                <thead>
+                  <tr className="bg-(--bg-muted)">
+                    <th className="text-(--text-muted) text-[0.72rem] font-bold uppercase tracking-wider py-3 px-4 border-b border-(--border-light) whitespace-nowrap">
+                      ID
+                    </th>
+                    <th className="text-(--text-muted) text-[0.72rem] font-bold uppercase tracking-wider py-3 px-4 border-b border-(--border-light) whitespace-nowrap">
+                      Original
+                    </th>
+                    <th className="text-(--text-muted) text-[0.72rem] font-bold uppercase tracking-wider py-3 px-4 border-b border-(--border-light) whitespace-nowrap">
+                      Vencimiento
+                    </th>
+                    <th className="text-(--text-muted) text-[0.72rem] font-bold uppercase tracking-wider py-3 px-4 border-b border-(--border-light) whitespace-nowrap">
+                      Reservado el
+                    </th>
+                    <th className="text-(--text-muted) text-[0.72rem] font-bold uppercase tracking-wider py-3 px-4 border-b border-(--border-light) whitespace-nowrap">
+                      Cliente / Teléfono
+                    </th>
+                    <th className="text-(--text-muted) text-[0.72rem] font-bold uppercase tracking-wider py-3 px-4 border-b border-(--border-light)">
+                      Prenda
+                    </th>
+                    <th className="text-(--text-muted) text-[0.72rem] font-bold uppercase tracking-wider py-3 px-4 border-b border-(--border-light) whitespace-nowrap text-right">
+                      Precio Venta
+                    </th>
+                    <th className="text-(--text-muted) text-[0.72rem] font-bold uppercase tracking-wider py-3 px-4 border-b border-(--border-light) whitespace-nowrap text-right">
+                      Abono
+                    </th>
+                    <th className="text-(--text-muted) text-[0.72rem] font-bold uppercase tracking-wider py-3 px-4 border-b border-(--border-light) whitespace-nowrap text-right">
+                      Saldo Pendiente
+                    </th>
+                    <th className="text-(--text-muted) text-[0.72rem] font-bold uppercase tracking-wider py-3 px-4 border-b border-(--border-light) whitespace-nowrap text-center">
+                      Estado
+                    </th>
+                    <th className="text-(--text-muted) text-[0.72rem] font-bold uppercase tracking-wider py-3 px-4 border-b border-(--border-light) whitespace-nowrap text-right pr-5">
+                      Acciones
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredApartados.length === 0 ? (
+                    <tr>
+                      <td colSpan="11" className="text-center py-14 px-8 text-(--text-muted)">
+                        No se encontraron prendas registradas.
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {filteredApartados.length === 0 ? (
-                      <tr>
-                        <td colSpan="9" className="text-center py-14 px-8 text-(--text-muted)">
-                          No se encontraron prendas registradas.
-                        </td>
-                      </tr>
-                    ) : (
-                      filteredApartados.map((item) => {
-                        const inactive = isInactive(item);
-                        const precio = parseFloat(item.precioVenta) || 0;
-                        const abono = parseFloat(item.abono) || 0;
-                        const saldoAnt = item.saldoAnterior !== undefined ? parseFloat(item.saldoAnterior) : precio;
-                        const saldoAct = item.saldoActual !== undefined ? parseFloat(item.saldoActual) : Math.max(0, saldoAnt - abono);
-                        const totalAbonadoPrenda = Math.max(0, precio - (item.estado === 'Pagado' ? 0 : saldoAct));
+                  ) : (
+                    filteredApartados.map((item) => {
+                      const inactive = isInactive(item);
+                      const precio = parseFloat(item.precioVenta) || 0;
+                      const abono = parseFloat(item.abono) || 0;
+                      const saldoAnt = item.saldoAnterior !== undefined ? parseFloat(item.saldoAnterior) : precio;
+                      const saldoAct = item.saldoActual !== undefined ? parseFloat(item.saldoActual) : Math.max(0, saldoAnt - abono);
+                      const totalAbonadoPrenda = Math.max(0, precio - (item.estado === 'Pagado' ? 0 : saldoAct));
 
-                        return (
-                          <tr
-                            key={item.idApartado}
-                            onClick={() => { setApartadoForDetail(item); setIsDetailModalOpen(true); }}
-                            className={`cursor-pointer transition-colors border-b border-(--border-light) last:border-b-0 ${
-                              inactive
-                                ? 'opacity-60 bg-(--bg-muted)'
-                                : 'hover:bg-slate-50/80'
+                      return (
+                        <tr
+                          key={item.idApartado}
+                          onClick={() => { setApartadoForDetail(item); setIsDetailModalOpen(true); }}
+                          className={`cursor-pointer transition-colors border-b border-(--border-light) last:border-b-0 ${inactive
+                              ? 'opacity-60 bg-(--bg-muted)'
+                              : 'hover:bg-slate-50/80'
                             }`}
-                          >
-                            {/* Recibo / ID */}
-                            <td className="py-3.5 px-4 align-middle whitespace-nowrap">
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                <span className="font-bold text-[#0f172a] text-xs">{item.idApartado}</span>
-                                {item.idOriginal && (
-                                  <span className="inline-flex items-center px-1.5 py-0.2 rounded-full text-[0.65rem] font-bold bg-blue-50 text-blue-700 border border-blue-200" title={`Vinculado a Reserva Original ${item.idOriginal}`}>
-                                    Orig: {item.idOriginal}
-                                  </span>
-                                )}
-                              </div>
-                              {item.numeroRecibo && (
-                                <div className="text-[0.68rem] font-medium text-slate-500 font-mono mt-0.5">
-                                  {item.numeroRecibo}
-                                </div>
-                              )}
-                            </td>
+                        >
+                          {/* ID */}
+                          <td className="py-3.5 px-4 align-middle whitespace-nowrap">
+                            <span className="font-bold text-[#0f172a] text-xs">{item.idApartado}</span>
+                          </td>
 
-                            {/* Fecha / Vence */}
-                            <td className="py-3.5 px-4 text-(--text-secondary) align-middle text-xs whitespace-nowrap">
-                              <div className="font-medium text-slate-800">{formatDate(item.fechaApartado)}</div>
-                              {item.fechaVencimientoReserva && (
-                                <div className="text-[0.68rem] text-amber-600 flex items-center gap-1 mt-0.5">
-                                  <Clock size={10} /> {formatDate(item.fechaVencimientoReserva)}
-                                </div>
-                              )}
-                            </td>
+                          {/* Original */}
+                          <td className="py-3.5 px-4 align-middle whitespace-nowrap text-xs text-slate-600 font-medium">
+                            {item.idOriginal || "—"}
+                          </td>
 
-                            {/* Cliente / Teléfono */}
-                            <td className="py-3.5 px-4 text-(--text-secondary) align-middle">
-                              <div className="font-bold text-slate-900 text-xs">{item.nombreCliente || 'Sin cliente'}</div>
-                              {item.telefonoCliente ? (
-                                <div className="text-[0.7rem] text-slate-500 font-mono flex items-center gap-1 mt-0.5">
-                                  <Phone size={10} /> {item.telefonoCliente}
-                                </div>
-                              ) : (
-                                <div className="text-[0.7rem] text-slate-400">Sin teléfono</div>
-                              )}
-                            </td>
-
-                            {/* Descripción Prenda */}
-                            <td className={`py-3.5 px-4 align-middle font-medium text-slate-800 text-xs max-w-xs ${inactive ? 'line-through' : ''}`}>
-                              <div className="line-clamp-2 leading-snug">{item.descripcionProducto}</div>
-                              {item.marca && (
-                                <div className="text-[0.68rem] text-slate-400">Marca: {item.marca}</div>
-                              )}
-                            </td>
-
-                            {/* Precio Venta */}
-                            <td className="py-3.5 px-4 align-middle font-semibold text-slate-800 text-xs text-right whitespace-nowrap">
-                              {formatCurrency(precio)}
-                            </td>
-
-                            {/* Abono */}
-                            <td className={`py-3.5 px-4 align-middle text-xs text-right whitespace-nowrap ${abono > 0 || totalAbonadoPrenda > 0 ? 'font-bold text-[#059669]' : 'text-slate-400 font-medium'}`}>
-                              <div>{abono > 0 ? `+${formatCurrency(abono)}` : formatCurrency(0)}</div>
-                              {item.idOriginal && totalAbonadoPrenda > abono && (
-                                <div className="text-[0.65rem] text-slate-400 font-normal mt-0.5" title={`Total acumulado abonado a la prenda: ${formatCurrency(totalAbonadoPrenda)}`}>
-                                  Tot: {formatCurrency(totalAbonadoPrenda)}
-                                </div>
-                              )}
-                            </td>
-
-                            {/* Saldo Actual Pendiente */}
-                            <td className="py-3.5 px-4 align-middle font-extrabold text-[#e11d48] text-xs text-right whitespace-nowrap">
-                              {formatCurrency(saldoAct)}
-                            </td>
-
-                            {/* Estado */}
-                            <td className="py-3.5 px-4 align-middle text-center whitespace-nowrap">
-                              {getStatusBadge(item.estado)}
-                            </td>
-
-                            {/* Acciones */}
-                            <td className="py-3.5 px-4 align-middle text-right pr-5" onClick={(e) => e.stopPropagation()}>
-                              <div className="inline-flex items-center gap-1.5">
-                                {/* Ver Detalle */}
-                                <ActionBtn
-                                  variant="view"
-                                  tip="Ver detalle de prenda"
-                                  onClick={() => {
-                                    setApartadoForDetail(item);
-                                    setIsDetailModalOpen(true);
-                                  }}
-                                >
-                                  <Eye size={17} />
-                                </ActionBtn>
-
-                                {/* Abonar */}
-                                {!inactive && item.estado !== 'Pagado' && item.estado !== 'Abonado' && (
-                                  <ActionBtn
-                                    variant="special"
-                                    tip="Registrar abono"
-                                    onClick={() => {
-                                      setApartadoForAbono(item);
-                                      setIsAbonoModalOpen(true);
-                                    }}
-                                  >
-                                    <DollarSign size={17} />
-                                  </ActionBtn>
-                                )}
-
-                                {/* Recibo */}
-                                <ActionBtn
-                                  variant="print"
-                                  tip="Ver / Imprimir Recibo"
-                                  onClick={() => {
-                                    setApartadoForRecibo(item);
-                                    setIsReciboModalOpen(true);
-                                  }}
-                                >
-                                  <Printer size={17} />
-                                </ActionBtn>
-
-                                {/* Descargar Word */}
-                                <ActionBtn
-                                  variant="doc"
-                                  tip="Descargar Word (.docx)"
-                                  onClick={() => handleDownloadWordDoc(item)}
-                                >
-                                  <FileDown size={17} />
-                                </ActionBtn>
-
-                                {/* Editar (disponible incluso si está Cancelado) */}
-                                <ActionBtn
-                                  variant="edit"
-                                  tip="Editar prenda"
-                                  onClick={() => {
-                                    setSelectedApartado(item);
-                                    setIsApartadoModalOpen(true);
-                                  }}
-                                >
-                                  <Pencil size={16} />
-                                </ActionBtn>
-
-                                {/* Cancelar */}
-                                {!inactive && (
-                                  <ActionBtn
-                                    variant="danger"
-                                    tip="Cancelar / Desactivar"
-                                    onClick={() => setConfirmDelete({ isOpen: true, id: item.idApartado })}
-                                  >
-                                    <Trash2 size={16} />
-                                  </ActionBtn>
-                                )}
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          ) : (
-            /* CARDS VIEW */
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {filteredApartados.map((item) => {
-                const inactive = isInactive(item);
-                const precio = parseFloat(item.precioVenta) || 0;
-                const abono = parseFloat(item.abono) || 0;
-                const saldoAct = item.saldoActual !== undefined ? parseFloat(item.saldoActual) : Math.max(0, precio - abono);
-                const totalAbonadoPrenda = Math.max(0, precio - (item.estado === 'Pagado' ? 0 : saldoAct));
-
-                return (
-                  <div
-                    key={item.idApartado}
-                    onClick={() => {
-                      setApartadoForDetail(item);
-                      setIsDetailModalOpen(true);
-                    }}
-                    className="cursor-pointer bg-(--bg-surface) border border-(--border-light) rounded-2xl p-5 shadow-(--shadow-xs) flex flex-col justify-between space-y-4 hover:shadow-md transition"
-                  >
-                    <div>
-                      <div className="flex items-center justify-between pb-3 border-b border-(--border-light)">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="font-bold text-[#0f172a] text-xs">
-                            Recibo {item.numeroRecibo || item.idApartado}
-                          </span>
-                          {item.idOriginal && (
-                            <span className="inline-flex items-center px-1.5 py-0.2 rounded-full text-[0.65rem] font-bold bg-blue-50 text-blue-700 border border-blue-200">
-                              Orig: {item.idOriginal}
+                          {/* Fecha de Vencimiento */}
+                          <td className="py-3.5 px-4 text-(--text-secondary) align-middle text-xs whitespace-nowrap">
+                            <span className="font-semibold text-slate-800">
+                              {item.fechaVencimientoReserva ? formatDate(item.fechaVencimientoReserva) : "—"}
                             </span>
-                          )}
-                        </div>
-                        {getStatusBadge(item.estado)}
-                      </div>
+                          </td>
 
-                      <div className="pt-3 space-y-2">
-                        <div>
-                          <h3 className="font-bold text-slate-900 text-sm">{item.descripcionProducto}</h3>
-                          {item.marca && <div className="text-xs text-slate-400">Marca: {item.marca}</div>}
-                        </div>
+                          {/* Reservado el */}
+                          <td className="py-3.5 px-4 text-(--text-secondary) align-middle text-xs whitespace-nowrap">
+                            <span className="font-medium text-slate-700">
+                              {item.fechaApartado ? formatDate(item.fechaApartado) : "—"}
+                            </span>
+                          </td>
 
-                        <div className="text-xs text-(--text-secondary) space-y-1 pt-1">
-                          <div className="flex items-center gap-1.5">
-                            <User size={13} className="text-slate-400" />
-                            <span className="font-medium">{item.nombreCliente}</span>
-                          </div>
-                          {item.telefonoCliente && (
-                            <div className="flex items-center gap-1.5">
-                              <Phone size={13} className="text-slate-400" />
-                              <span>{item.telefonoCliente}</span>
+                          {/* Cliente / Teléfono */}
+                          <td className="py-3.5 px-4 text-(--text-secondary) align-middle">
+                            <div className="font-bold text-slate-900 text-xs">{item.nombreCliente || 'Sin cliente'}</div>
+                            {item.telefonoCliente ? (
+                              <div className="text-[0.7rem] text-slate-500 font-mono flex items-center gap-1 mt-0.5">
+                                <Phone size={10} /> {item.telefonoCliente}
+                              </div>
+                            ) : (
+                              <div className="text-[0.7rem] text-slate-400">Sin teléfono</div>
+                            )}
+                          </td>
+
+                          {/* Descripción Prenda */}
+                          <td className={`py-3.5 px-4 align-middle font-medium text-slate-800 text-xs max-w-xs ${inactive ? 'line-through' : ''}`}>
+                            <div className="line-clamp-2 leading-snug">{item.descripcionProducto}</div>
+                            {item.marca && (
+                              <div className="text-[0.68rem] text-slate-400">Marca: {item.marca}</div>
+                            )}
+                          </td>
+
+                          {/* Precio Venta */}
+                          <td className="py-3.5 px-4 align-middle font-semibold text-slate-800 text-xs text-right whitespace-nowrap">
+                            {formatCurrency(precio)}
+                          </td>
+
+                          {/* Abono */}
+                          <td className={`py-3.5 px-4 align-middle text-xs text-right whitespace-nowrap ${abono > 0 || totalAbonadoPrenda > 0 ? 'font-bold text-[#059669]' : 'text-slate-400 font-medium'}`}>
+                            <div>{abono > 0 ? `+${formatCurrency(abono)}` : formatCurrency(0)}</div>
+                            {item.idOriginal && totalAbonadoPrenda > abono && (
+                              <div className="text-[0.65rem] text-slate-400 font-normal mt-0.5" title={`Total acumulado abonado a la prenda: ${formatCurrency(totalAbonadoPrenda)}`}>
+                                Tot: {formatCurrency(totalAbonadoPrenda)}
+                              </div>
+                            )}
+                          </td>
+
+                          {/* Saldo Actual Pendiente */}
+                          <td className="py-3.5 px-4 align-middle font-extrabold text-[#e11d48] text-xs text-right whitespace-nowrap">
+                            {formatCurrency(saldoAct)}
+                          </td>
+
+                          {/* Estado */}
+                          <td className="py-3.5 px-4 align-middle text-center whitespace-nowrap">
+                            {getStatusBadge(item.estado)}
+                          </td>
+
+                          {/* Acciones */}
+                          <td className="py-3.5 px-4 align-middle text-right pr-5" onClick={(e) => e.stopPropagation()}>
+                            <div className="inline-flex items-center gap-1.5">
+                              {/* Ver Detalle */}
+                              <ActionBtn
+                                variant="view"
+                                tip="Ver detalle de prenda"
+                                onClick={() => {
+                                  setApartadoForDetail(item);
+                                  setIsDetailModalOpen(true);
+                                }}
+                              >
+                                <Eye size={17} />
+                              </ActionBtn>
+
+                              {/* Abonar */}
+                              {!inactive && item.estado !== 'Pagado' && item.estado !== 'Abonado' && (
+                                <ActionBtn
+                                  variant="special"
+                                  tip="Registrar abono"
+                                  onClick={() => {
+                                    setApartadoForAbono(item);
+                                    setIsAbonoModalOpen(true);
+                                  }}
+                                >
+                                  <DollarSign size={17} />
+                                </ActionBtn>
+                              )}
+
+                              {/* Recibo */}
+                              <ActionBtn
+                                variant="print"
+                                tip="Ver / Imprimir Recibo"
+                                onClick={() => {
+                                  setApartadoForRecibo(item);
+                                  setIsReciboModalOpen(true);
+                                }}
+                              >
+                                <Printer size={17} />
+                              </ActionBtn>
+
+                              {/* Descargar Word */}
+                              <ActionBtn
+                                variant="doc"
+                                tip="Descargar Word (.docx)"
+                                onClick={() => handleDownloadWordDoc(item)}
+                              >
+                                <FileDown size={17} />
+                              </ActionBtn>
+
+                              {/* Editar (disponible incluso si está Cancelado) */}
+                              <ActionBtn
+                                variant="edit"
+                                tip="Editar prenda"
+                                onClick={() => {
+                                  setSelectedApartado(item);
+                                  setIsApartadoModalOpen(true);
+                                }}
+                              >
+                                <Pencil size={16} />
+                              </ActionBtn>
+
+                              {/* Cancelar */}
+                              {!inactive && (
+                                <ActionBtn
+                                  variant="danger"
+                                  tip="Cancelar / Desactivar"
+                                  onClick={() => setConfirmDelete({ isOpen: true, id: item.idApartado })}
+                                >
+                                  <Trash2 size={16} />
+                                </ActionBtn>
+                              )}
                             </div>
-                          )}
-                          <div className="flex items-center gap-1.5 text-amber-600">
-                            <Clock size={13} />
-                            <span>Vence: {formatDate(item.fechaVencimientoReserva)}</span>
-                          </div>
-                        </div>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ) : (
+          /* CARDS VIEW */
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {filteredApartados.map((item) => {
+              const inactive = isInactive(item);
+              const precio = parseFloat(item.precioVenta) || 0;
+              const abono = parseFloat(item.abono) || 0;
+              const saldoAct = item.saldoActual !== undefined ? parseFloat(item.saldoActual) : Math.max(0, precio - abono);
+              const totalAbonadoPrenda = Math.max(0, precio - (item.estado === 'Pagado' ? 0 : saldoAct));
 
-                        {/* Financial summary card */}
-                        <div className="mt-3 p-3 bg-(--bg-muted) rounded-xl space-y-1.5 text-xs">
-                          <div className="flex justify-between">
-                            <span className="text-(--text-muted)">Precio Venta:</span>
-                            <span className="font-semibold text-slate-800">{formatCurrency(precio)}</span>
-                          </div>
-                          <div className="flex justify-between">
-                            <span className="text-(--text-muted)">Abono:</span>
-                            <span className={abono > 0 ? "font-bold text-[#059669]" : "font-medium text-slate-400"}>
-                              {abono > 0 ? `+${formatCurrency(abono)}` : formatCurrency(0)}
-                              {item.idOriginal && totalAbonadoPrenda > abono && (
-                                <span className="text-[0.68rem] text-slate-400 font-normal ml-1">
-                                  (Tot: {formatCurrency(totalAbonadoPrenda)})
-                                </span>
-                              )}
-                            </span>
-                          </div>
-                          <div className="flex justify-between pt-1 border-t border-(--border-light) font-bold">
-                            <span className="text-slate-800">Saldo Pendiente:</span>
-                            <span className="text-[#e11d48]">{formatCurrency(saldoAct)}</span>
-                          </div>
-                        </div>
+              return (
+                <div
+                  key={item.idApartado}
+                  onClick={() => {
+                    setApartadoForDetail(item);
+                    setIsDetailModalOpen(true);
+                  }}
+                  className="cursor-pointer bg-(--bg-surface) border border-(--border-light) rounded-2xl p-5 shadow-(--shadow-xs) flex flex-col justify-between space-y-4 hover:shadow-md transition"
+                >
+                  <div>
+                    <div className="flex items-center justify-between pb-3 border-b border-(--border-light)">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="font-bold text-[#0f172a] text-xs">
+                          Recibo {item.numeroRecibo || item.idApartado}
+                        </span>
+                        {item.idOriginal && (
+                          <span className="inline-flex items-center px-1.5 py-0.2 rounded-full text-[0.65rem] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                            Orig: {item.idOriginal}
+                          </span>
+                        )}
                       </div>
+                      {getStatusBadge(item.estado)}
                     </div>
 
-                    {/* Card Actions */}
-                    <div className="pt-3 border-t border-(--border-light) flex items-center justify-between gap-1.5 flex-wrap" onClick={(e) => e.stopPropagation()}>
-                      <button
-                        onClick={() => {
-                          setApartadoForDetail(item);
-                          setIsDetailModalOpen(true);
-                        }}
-                        className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-full transition cursor-pointer"
-                        title="Ver Detalle"
-                      >
-                        <Eye size={15} />
-                      </button>
+                    <div className="pt-3 space-y-2">
+                      <div>
+                        <h3 className="font-bold text-slate-900 text-sm">{item.descripcionProducto}</h3>
+                        {item.marca && <div className="text-xs text-slate-400">Marca: {item.marca}</div>}
+                      </div>
 
-                      <button
-                        onClick={() => {
-                          setApartadoForRecibo(item);
-                          setIsReciboModalOpen(true);
-                        }}
-                        className="py-1.5 px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-full text-xs font-semibold flex items-center justify-center gap-1 transition cursor-pointer"
-                      >
-                        <Printer size={13} /> Recibo
-                      </button>
+                      <div className="text-xs text-(--text-secondary) space-y-1 pt-1">
+                        <div className="flex items-center gap-1.5">
+                          <User size={13} className="text-slate-400" />
+                          <span className="font-medium">{item.nombreCliente}</span>
+                        </div>
+                        {item.telefonoCliente && (
+                          <div className="flex items-center gap-1.5">
+                            <Phone size={13} className="text-slate-400" />
+                            <span>{item.telefonoCliente}</span>
+                          </div>
+                        )}
+                        <div className="flex items-center gap-1.5 text-amber-600">
+                          <Clock size={13} />
+                          <span>Vence: {formatDate(item.fechaVencimientoReserva)}</span>
+                        </div>
+                      </div>
 
-                      {!inactive && item.estado !== 'Pagado' && item.estado !== 'Abonado' && (
-                        <button
-                          onClick={() => {
-                            setApartadoForAbono(item);
-                            setIsAbonoModalOpen(true);
-                          }}
-                          className="py-1.5 px-2.5 bg-[#ecfdf5] hover:bg-[#d1fae5] text-[#059669] rounded-full text-xs font-semibold flex items-center justify-center gap-1 transition cursor-pointer"
-                        >
-                          <DollarSign size={13} /> Abonar
-                        </button>
-                      )}
-
-                      <button
-                        onClick={() => handleDownloadWordDoc(item)}
-                        className="p-1.5 text-[#2563eb] hover:bg-[#eff6ff] rounded-full transition cursor-pointer"
-                        title="Descargar Word"
-                      >
-                        <FileDown size={15} />
-                      </button>
-
-                      {/* Editar (disponible incluso si está Cancelado) */}
-                      <button
-                        onClick={() => {
-                          setSelectedApartado(item);
-                          setIsApartadoModalOpen(true);
-                        }}
-                        className="p-1.5 text-(--text-muted) hover:text-(--accent) rounded-full transition cursor-pointer"
-                        title="Editar"
-                      >
-                        <Pencil size={15} />
-                      </button>
-
-                      {!inactive && (
-                        <button
-                          onClick={() => setConfirmDelete({ isOpen: true, id: item.idApartado })}
-                          className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-full transition cursor-pointer"
-                          title="Cancelar Prenda"
-                        >
-                          <Trash2 size={15} />
-                        </button>
-                      )}
+                      {/* Financial summary card */}
+                      <div className="mt-3 p-3 bg-(--bg-muted) rounded-xl space-y-1.5 text-xs">
+                        <div className="flex justify-between">
+                          <span className="text-(--text-muted)">Precio Venta:</span>
+                          <span className="font-semibold text-slate-800">{formatCurrency(precio)}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-(--text-muted)">Abono:</span>
+                          <span className={abono > 0 ? "font-bold text-[#059669]" : "font-medium text-slate-400"}>
+                            {abono > 0 ? `+${formatCurrency(abono)}` : formatCurrency(0)}
+                            {item.idOriginal && totalAbonadoPrenda > abono && (
+                              <span className="text-[0.68rem] text-slate-400 font-normal ml-1">
+                                (Tot: {formatCurrency(totalAbonadoPrenda)})
+                              </span>
+                            )}
+                          </span>
+                        </div>
+                        <div className="flex justify-between pt-1 border-t border-(--border-light) font-bold">
+                          <span className="text-slate-800">Saldo Pendiente:</span>
+                          <span className="text-[#e11d48]">{formatCurrency(saldoAct)}</span>
+                        </div>
+                      </div>
                     </div>
                   </div>
-                );
-              })}
-            </div>
-          )}
+
+                  {/* Card Actions */}
+                  <div className="pt-3 border-t border-(--border-light) flex items-center justify-between gap-1.5 flex-wrap" onClick={(e) => e.stopPropagation()}>
+                    <button
+                      onClick={() => {
+                        setApartadoForDetail(item);
+                        setIsDetailModalOpen(true);
+                      }}
+                      className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-full transition cursor-pointer"
+                      title="Ver Detalle"
+                    >
+                      <Eye size={15} />
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        setApartadoForRecibo(item);
+                        setIsReciboModalOpen(true);
+                      }}
+                      className="py-1.5 px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-full text-xs font-semibold flex items-center justify-center gap-1 transition cursor-pointer"
+                    >
+                      <Printer size={13} /> Recibo
+                    </button>
+
+                    {!inactive && item.estado !== 'Pagado' && item.estado !== 'Abonado' && (
+                      <button
+                        onClick={() => {
+                          setApartadoForAbono(item);
+                          setIsAbonoModalOpen(true);
+                        }}
+                        className="py-1.5 px-2.5 bg-[#ecfdf5] hover:bg-[#d1fae5] text-[#059669] rounded-full text-xs font-semibold flex items-center justify-center gap-1 transition cursor-pointer"
+                      >
+                        <DollarSign size={13} /> Abonar
+                      </button>
+                    )}
+
+                    <button
+                      onClick={() => handleDownloadWordDoc(item)}
+                      className="p-1.5 text-[#2563eb] hover:bg-[#eff6ff] rounded-full transition cursor-pointer"
+                      title="Descargar Word"
+                    >
+                      <FileDown size={15} />
+                    </button>
+
+                    {/* Editar (disponible incluso si está Cancelado) */}
+                    <button
+                      onClick={() => {
+                        setSelectedApartado(item);
+                        setIsApartadoModalOpen(true);
+                      }}
+                      className="p-1.5 text-(--text-muted) hover:text-(--accent) rounded-full transition cursor-pointer"
+                      title="Editar"
+                    >
+                      <Pencil size={15} />
+                    </button>
+
+                    {!inactive && (
+                      <button
+                        onClick={() => setConfirmDelete({ isOpen: true, id: item.idApartado })}
+                        className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-full transition cursor-pointer"
+                        title="Cancelar Prenda"
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Modal: Apartado Create / Edit */}
@@ -724,6 +726,11 @@ export const ApartadosPage = () => {
         apartado={selectedApartado}
         clients={clients}
         employees={employees}
+        onClientCreated={(newCli) => {
+          if (newCli) {
+            setClients((prev) => [newCli, ...prev.filter((c) => String(c.idCliente) !== String(newCli.idCliente))]);
+          }
+        }}
       />
 
       {/* Modal: Registrar Abono */}

@@ -8,6 +8,7 @@ import { getDuiUrl } from '../../utils/duiUrl';
 import { documentApi } from '../../services/apiClient';
 import { authService } from '../../services/authService';
 import { printDocxBlob } from '../../utils/printDocx';
+import { formatDui } from '../../utils/formatDui';
 
 const PRESET_FRECUENCIAS = ['Semanal', 'Quincenal', 'Mensual', 'Bimestral', 'Trimestral', 'Al vencimiento'];
 
@@ -145,6 +146,11 @@ export const ClientModal = ({ isOpen, onClose, client = null, onSave, disableBac
     const { name, value } = e.target;
     setFormData((prev) => {
       const next = { ...prev, [name]: value };
+      if (name === 'duiCliente' && String(next.tipoDocumento) === '1') {
+        next.duiCliente = formatDui(value);
+      } else if (name === 'tipoDocumento' && String(value) === '1' && next.duiCliente) {
+        next.duiCliente = formatDui(next.duiCliente);
+      }
       if (name === 'fechaNacimientoCliente') {
         next.edadCliente = calculateAge(value);
       }
@@ -387,6 +393,8 @@ export const ClientModal = ({ isOpen, onClose, client = null, onSave, disableBac
               placeholder="00000000-0"
               value={formData.duiCliente}
               onChange={handleChange}
+              maxLength={String(formData.tipoDocumento) === '1' ? 10 : undefined}
+              inputMode={String(formData.tipoDocumento) === '1' ? 'numeric' : undefined}
               required
             />
           </div>

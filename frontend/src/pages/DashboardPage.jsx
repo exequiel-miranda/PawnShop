@@ -29,6 +29,69 @@ const StatCard = ({ label, value, color, link, linkLabel, note }) => (
   </motion.div>
 );
 
+const ContractsStatCard = ({ activeContracts, moraContracts, onClickActive, onClickMora, link, linkLabel }) => (
+  <motion.div
+    whileHover={{ y: -3 }}
+    transition={cardHover}
+    className="bg-(--bg-surface) border border-(--border-light) rounded-(--r-xl) p-4 flex flex-col justify-between shadow-(--shadow-xs) transition-shadow duration-200 relative overflow-hidden hover:shadow-(--shadow-md) h-full"
+  >
+    <div>
+      <div className="flex items-center justify-between">
+        <div className="text-[0.68rem] font-bold text-(--text-muted) uppercase tracking-[0.05em]">
+          Contratos
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2 mt-2">
+        {/* Contratos Activos */}
+        <div
+          onClick={onClickActive}
+          className="bg-[#ecfdf5] border border-[#a7f3d0]/70 rounded-lg p-2.5 flex flex-col justify-between cursor-pointer transition hover:border-[#34d399] hover:shadow-xs"
+          title="Ver contratos activos al día"
+        >
+          <div className="flex items-center gap-1.5 text-[0.65rem] font-bold text-[#065f46] uppercase tracking-[0.02em]">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#059669] shrink-0" />
+            <span className="truncate">Activos</span>
+          </div>
+          <div className="text-[1.4rem] font-extrabold [font-family:var(--font-heading)] text-[#047857] tracking-[-0.03em] leading-none mt-1">
+            {activeContracts}
+          </div>
+          <div className="text-[0.65rem] text-[#065f46]/80 font-medium mt-1 truncate">
+            Al día
+          </div>
+        </div>
+
+        {/* Contratos en Mora */}
+        <div
+          onClick={onClickMora}
+          className="bg-[#fff1f2] border border-[#fecdd3]/70 rounded-xl p-2.5 flex flex-col justify-between cursor-pointer transition hover:border-[#fb7185] hover:shadow-xs"
+          title="Clic para ver contratos en estado de Mora"
+        >
+          <div className="flex items-center gap-1.5 text-[0.65rem] font-bold text-[#9f1239] uppercase tracking-[0.02em]">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#e11d48] shrink-0" />
+            <span className="truncate">En Mora</span>
+          </div>
+          <div className="text-[1.4rem] font-extrabold [font-family:var(--font-heading)] text-[#be123c] tracking-[-0.03em] leading-none mt-1">
+            {moraContracts}
+          </div>
+          <div className="text-[0.65rem] text-[#be123c]/80 font-medium mt-1 truncate flex items-center gap-1">
+            Ver en mora <ArrowRight size={10} />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {link && (
+      <Link
+        to={link}
+        className="text-[0.75rem] font-semibold text-(--accent) cursor-pointer mt-auto flex items-center gap-1 transition-[gap] duration-150 hover:gap-[0.35rem] pt-2"
+      >
+        {linkLabel} <ArrowRight size={12} />
+      </Link>
+    )}
+  </motion.div>
+);
+
 const ClientsStatCard = ({ totalClients, activeClients, lateClients, link, linkLabel }) => (
   <motion.div
     whileHover={{ y: -3 }}
@@ -439,6 +502,7 @@ export const DashboardPage = () => {
   const navigate = useNavigate();
   const [stats, setStats] = useState({
     activeContracts: 0,
+    moraContracts: 0,
     lateContracts: 0,
     totalInvestment: 0,
     totalClients: 0,
@@ -473,6 +537,7 @@ export const DashboardPage = () => {
       ]);
 
       const active = contracts.filter((c) => c.estado === 'Activo');
+      const mora   = contracts.filter((c) => c.estado === 'Mora');
       const late   = contracts.filter((c) => ['Activo con Retraso', 'Mora'].includes(c.estado));
       const investment = contractService.calculateTotalInvestment(contracts);
 
@@ -496,6 +561,7 @@ export const DashboardPage = () => {
 
       setStats({
         activeContracts: active.length,
+        moraContracts: mora.length,
         lateContracts: late.length,
         totalInvestment: investment,
         totalClients: clients.length,
@@ -573,10 +639,11 @@ export const DashboardPage = () => {
             color="#d97706"
             note="Monto total prestado en curso"
           />
-          <StatCard
-            label="Contratos Activos"
-            value={stats.activeContracts}
-            color="#059669"
+          <ContractsStatCard
+            activeContracts={stats.activeContracts}
+            moraContracts={stats.moraContracts}
+            onClickActive={() => navigate('/contratos', { state: { statusFilter: 'Activo' } })}
+            onClickMora={() => navigate('/contratos', { state: { statusFilter: 'Mora' } })}
             link="/contratos"
             linkLabel="Ver contratos al día"
           />

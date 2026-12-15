@@ -11,6 +11,7 @@ import { ClientsPage } from './pages/ClientsPage';
 import { ClientContractsPage } from './pages/ClientContractsPage';
 import { PurchasesPage } from './pages/PurchasesPage';
 import { ApartadosPage } from './pages/ApartadosPage';
+import { InventoryPage } from './pages/InventoryPage';
 import { EmployeesPage } from './pages/EmployeesPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { ReportsPage } from './pages/ReportsPage';
@@ -116,6 +117,15 @@ export function App() {
           <Route
             path="/apartados"
             element={<Navigate to="/prendas" replace />}
+          />
+
+          <Route
+            path="/inventario"
+            element={
+              <ProtectedRoute onLogout={handleLogout}>
+                <InventoryPage />
+              </ProtectedRoute>
+            }
           />
 
           <Route

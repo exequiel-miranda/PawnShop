@@ -21,6 +21,7 @@ import { getDuiUrl } from '../utils/duiUrl';
 
 import { Badge } from '../components/ui/Badge';
 import { ContractModal } from '../components/modals/ContractModal';
+import { TransferToInventoryModal } from '../components/modals/TransferToInventoryModal';
 import { ContractStatusModal } from '../components/modals/ContractStatusModal';
 import { DocumentPreviewModal } from '../components/modals/DocumentPreviewModal';
 import { ClientModal } from '../components/modals/ClientModal';
@@ -350,6 +351,7 @@ export const ClientContractsPage = () => {
   const [toRenew, setToRenew] = useState([]);
   const [toCancel, setToCancel] = useState([]);
   const [contractToRenewModal, setContractToRenewModal] = useState(null);
+  const [contractForTransfer, setContractForTransfer] = useState(null);
   const [renewModalPrefill, setRenewModalPrefill] = useState({ tipoTransaccion: '', montoTransaccion: '' });
   const [isFinalizingBatch, setIsFinalizingBatch] = useState(false);
   const [isFinalizeConfirmOpen, setIsFinalizeConfirmOpen] = useState(false);
@@ -1944,6 +1946,7 @@ export const ClientContractsPage = () => {
           setContractToRenewModal(c);
         }}
         onDuplicate={handleDuplicateContract}
+        onTransferToInventory={(c) => setContractForTransfer(c)}
         onDownloadDoc={handleDownloadWordDoc}
         downloadingDoc={downloadingDoc}
       />
@@ -1965,6 +1968,21 @@ export const ClientContractsPage = () => {
         onRenew={(c, prefill) => handleDirectRenewFromEdit(c, prefill)}
         onCancel={(c) => handleAddToCancel(c)}
         simplified={true}
+        onTransferToInventory={(c) => setContractForTransfer(c)}
+      />
+
+      <TransferToInventoryModal
+        isOpen={!!contractForTransfer}
+        onClose={() => setContractForTransfer(null)}
+        contract={contractForTransfer}
+        clientName={client?.nombreCliente || ''}
+        onSuccess={(msg) => {
+          setToast({ message: msg, type: 'success' });
+          setIsContractModalOpen(false);
+          setSelectedContract(null);
+          loadClientData();
+        }}
+        onError={(msg) => setToast({ message: msg, type: 'error' })}
       />
 
       <ContractStatusModal
